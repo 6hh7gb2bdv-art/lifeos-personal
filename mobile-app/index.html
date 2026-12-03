@@ -41,6 +41,13 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 .page-title{font-size:42px;letter-spacing:-2px;margin:15px 0}
 .form{display:grid;gap:10px;margin-top:20px}
 .goal{margin-top:11px}.goal strong{font-size:14px}.goal small{display:block;color:var(--muted);margin-top:8px}
+.goal-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px}
+.goal-steps{margin-top:12px;border-top:1px solid var(--line);padding-top:7px}
+.milestone{display:flex;align-items:center;gap:9px;padding:8px 0;color:var(--muted);font-size:12px}
+.milestone input{width:17px;height:17px;padding:0;accent-color:var(--blue)}
+.milestone.done span{text-decoration:line-through;opacity:.65}
+.goal-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.goal-actions button{background:transparent;border:1px solid var(--line);border-radius:9px;color:var(--muted);padding:7px 10px;font-size:11px}
 .entry{white-space:pre-wrap;font-size:13px;color:#c5d0df}
 .delete{margin-left:auto;background:none;border:0;color:var(--muted);font-size:18px}
 </style>
@@ -77,7 +84,7 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 <section class="view" id="objectives">
 <div class="eyebrow">DIRECTION</div><h1 class="page-title">Tes <em>objectifs.</em></h1>
 <p class="muted">Définis un état souhaité, puis rends-le observable.</p>
-<form class="card form" id="goalForm"><label class="stat">Nouvel objectif</label><input id="goalInput" placeholder="Ex. : terminer un projet"><select id="area"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select><button class="primary">Créer l'objectif</button></form>
+<form class="card form" id="goalForm"><label class="stat">Nouvel objectif</label><input id="goalInput" placeholder="Ex. : terminer un projet" maxlength="120" required><select id="area"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select><label class="stat" for="goalDeadline">Échéance (facultative)</label><input id="goalDeadline" type="date"><label class="stat" for="goalSteps">Étapes concrètes — une par ligne</label><textarea id="goalSteps" rows="4" placeholder="Définir le plan&#10;Réaliser la première étape&#10;Finaliser"></textarea><button class="primary">Créer l'objectif</button></form>
 <div id="goalList"></div>
 </section>
 
@@ -116,7 +123,7 @@ $("quick").onsubmit=e=>{e.preventDefault();addTask($("quickInput").value);$("qui
 $("taskForm").onsubmit=e=>{e.preventDefault();addTask($("taskInput").value);$("taskInput").value=""};
 function taskHTML(t){return '<div class="task '+(t.done?"done":"")+'"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><span>'+safe(t.text)+'</span><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
 function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){t.done=x.checked;t.completedAt=x.checked?Date.now():null}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()})}
-$("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;data.goals.unshift({name,area:$("area").value,progress:0});$("goalInput").value="";save();render()};
+$("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false}));data.goals.unshift({id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()});$("goalInput").value="";$("goalDeadline").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({body,date:new Date().toLocaleString("fr-FR")});$("note").value="";save();render()};
 function render(){
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
@@ -131,8 +138,9 @@ $("goalSummary").textContent=data.goals.length+" actif(s)";
 $("goalChart").innerHTML=data.goals.length?data.goals.slice(0,5).map(g=>'<div class="goal-meter"><span>'+safe(g.area)+'</span><div class="bar"><span style="width:'+Math.max(0,Math.min(100,Number(g.progress)||0))+'%"></span></div><b>'+Math.round(Number(g.progress)||0)+'%</b></div>').join(""):'<p class="muted">Ajoute un objectif pour suivre sa progression ici.</p>';
 $("homeTasks").innerHTML=data.tasks.filter(t=>!t.done).slice(0,4).map(taskHTML).join("")||'<p class="muted">Aucune priorité. Ajoute une action.</p>';
 $("tasks").innerHTML=data.tasks.map(taskHTML).join("")||'<p class="muted">Aucune action enregistrée.</p>';bindTasks();
-$("goalList").innerHTML=data.goals.map((g,i)=>'<div class="card goal"><strong>'+safe(g.name)+'</strong><small>'+safe(g.area)+' · '+g.progress+'%</small><div class="bar"><span style="width:'+g.progress+'%"></span></div><button data-progress="'+i+'">+10 %</button></div>').join("")||'<p class="muted">Aucun objectif enregistré.</p>';
-document.querySelectorAll("[data-progress]").forEach(b=>b.onclick=()=>{let g=data.goals[+b.dataset.progress];g.progress=Math.min(100,g.progress+10);save();render()});
+$("goalList").innerHTML=data.goals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area)+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<label class="milestone '+(s.done?'done':'')+'"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'</span></label>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions"><button data-goal-delete="'+i+'">Supprimer l’objectif</button></div></div>'}).join("")||'<p class="muted">Aucun objectif enregistré.</p>';
+document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){g.steps[j].done=x.checked;g.progress=Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100);save();render()}});
+document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalDelete);if(confirm("Supprimer cet objectif et ses étapes ?")){data.goals.splice(i,1);save();render()}});
 $("notes").innerHTML=data.notes.map(n=>'<div class="card goal"><small>'+safe(n.date)+'</small><p class="entry">'+safe(n.body)+'</p></div>').join("");
 }
 $("export").onclick=()=>{let a=document.createElement("a");let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="lifeos-backup.json";a.click();URL.revokeObjectURL(u)};
