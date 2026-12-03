@@ -46,7 +46,7 @@ async function send(env, chatId, text, markup) {
   });
 }
 function parisDateTimeToISO(value) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
   const [year, month, day, hour, minute] = match.slice(1).map(Number);
   const target = Date.UTC(year, month - 1, day, hour, minute);
@@ -124,7 +124,7 @@ async function handleUpdate(update, env) {
   if (update.message?.text) {
     const msg = update.message;
     const chatId = String(msg.chat.id);
-    const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
+    const command = msg.text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
     if (command === "/start") return handleStart(msg, env);
     const authorized = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?").bind(String(msg.from.id), chatId).first();
     if (!authorized) { await send(env, chatId, "Compte non associé. Ouvre INES-OS et utilise la fonction de liaison Telegram."); return; }
