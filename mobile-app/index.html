@@ -331,10 +331,11 @@ $("savingForm").onsubmit=e=>{e.preventDefault();const target=Number($("savingTar
 
 
 function localDay(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day}
+function toggleHabitCompletion(habit,checked,today){if(!Array.isArray(habit.logs))habit.logs=[];if(!Array.isArray(habit.xpAwardedDays))habit.xpAwardedDays=[];const at=habit.logs.indexOf(today);if(checked){if(at<0)habit.logs.push(today);if(!habit.xpAwardedDays.includes(today)){const reward=5;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;habit.xpAwardedDays.push(today);logXP("gain",reward,"Habitude réalisée : "+habit.name)}}else if(at>=0){habit.logs.splice(at,1)}save()}
 function renderHomeHabits(){
  const today=localDay();
  $("homeHabits").innerHTML=data.habits.length?data.habits.map((habit,i)=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
- document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;if(!Array.isArray(habit.logs))habit.logs=[];const at=habit.logs.indexOf(today);if(box.checked&&at<0)habit.logs.push(today);if(!box.checked&&at>=0)habit.logs.splice(at,1);save();render()});
+ document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
 }
 function renderHabits(){
  const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
@@ -344,7 +345,7 @@ function renderHabits(){
  $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
  $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+(data.habits.length*7);
  $("habitList").innerHTML=data.habits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
- document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;if(!Array.isArray(habit.logs))habit.logs=[];const at=habit.logs.indexOf(today);if(box.checked&&at<0)habit.logs.push(today);if(!box.checked&&at>=0)habit.logs.splice(at,1);save();renderHabits()});
+ document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);renderHabits();renderHomeHabits()});
  document.querySelectorAll("[data-habit-delete]").forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.habitDelete);if(confirm("Supprimer cette habitude et son historique ?")){data.habits.splice(i,1);save();renderHabits()}});
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;data.habits.unshift({id:Date.now()+Math.random(),name,createdAt:Date.now(),logs:[]});$("habitName").value="";save();renderHabits()};
