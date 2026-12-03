@@ -1492,7 +1492,7 @@ const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const hasLocalSnapshot=localStorage.getItem(KEY)!==null;
-const storedLocalUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY);
+const storedLocalUpdatedAt=hasLocalSnapshot?localStorage.getItem(LOCAL_UPDATED_AT_KEY):null;
 let localUpdatedAt=storedLocalUpdatedAt||(hasLocalSnapshot?new Date().toISOString():new Date(0).toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=hasLocalSnapshot?new Date().toISOString():new Date(0).toISOString();
 localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
@@ -1551,11 +1551,16 @@ async function accountRequest(path,options={}){
 function cloudStateHasData(value){
  return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length>0;
 }
+function accountStableStringify(value){
+ if(Array.isArray(value))return "["+value.map(accountStableStringify).join(",")+"]";
+ if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+accountStableStringify(value[key])).join(",")+"}";
+ return JSON.stringify(value);
+}
 function accountSnapshotsEqual(left,right){
  try{
   const a=normalizeDataState(JSON.parse(JSON.stringify(left)));
   const b=normalizeDataState(JSON.parse(JSON.stringify(right)));
-  return JSON.stringify(a)===JSON.stringify(b);
+  return accountStableStringify(a)===accountStableStringify(b);
  }catch(_){return false}
 }
 function normalizeCloudState(value){return normalizeDataState(value)}
