@@ -1028,6 +1028,67 @@ nav button:active,
 .progress-head #percent {
   text-shadow: none !important;
 }
+
+
+/* Harmonisation des champs — formulaires Actions et Priorités */
+.grid,
+.quick-detail-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.grid > div,
+.quick-detail-grid > div,
+#taskForm > *,
+#quickDetails > * {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+#taskForm input,
+#taskForm select,
+#quickDetails input,
+#quickDetails select {
+  display: block;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#taskDeadline,
+#taskTime,
+#taskPriority,
+#taskDifficulty,
+#taskImportance,
+#taskMinutes,
+#taskArea,
+#quickDeadline,
+#quickTime,
+#quickPriority,
+#quickDifficulty,
+#quickImportance,
+#quickMinutes,
+#quickArea {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#taskForm .grid > div,
+#quickDetails .quick-detail-grid > div {
+  min-width: 0 !important;
+  overflow: hidden;
+}
+
+#taskForm input[type="date"],
+#taskForm input[type="time"],
+#quickDetails input[type="date"],
+#quickDetails input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: center;
+}
 </style>
 
 </head>
