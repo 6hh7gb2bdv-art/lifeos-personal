@@ -1,4 +1,4 @@
-const CACHE = "ines-os-health-icons-centered-v1";
+const CACHE = "ines-os-telegram-link-v2";
 
 const FILES = [
   "./",
