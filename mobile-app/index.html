@@ -105,7 +105,7 @@ button,input,textarea,select{touch-action:manipulation}
 @keyframes ringPulse{0%{stroke-width:7}45%{stroke-width:11}100%{stroke-width:7}}
 @keyframes levelFlash{0%{stroke-width:7;opacity:1}35%{stroke-width:14;opacity:1}100%{stroke-width:7;opacity:.9}}
 
-/* INES-OS — Obsidian tactile visual system */
+/* Legacy interaction and spacing rules; shared colors come from the canonical tokens */
 html{background:var(--bg);scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
 body{
  background:
@@ -231,7 +231,7 @@ nav button.active b{filter:drop-shadow(0 0 5px rgba(240,120,104,.35))}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
-/* INES-OS — futuristic HUD typography */
+/* Legacy text sizing; font family is supplied by the Apple system layer */
 body{font-size:17px;font-weight:500}
 button,input,textarea,select{font-size:16px;font-weight:600}
 .logo,.hero-ring-center strong,h1,.page-title{letter-spacing:.05em}
@@ -269,7 +269,7 @@ main,.view,.card,.progress-hero,.section,.goal,.task,.habit-row{min-width:0;max-
 /* Audio / haptic control */
 header{gap:12px}
 .header-controls{display:flex;align-items:center;gap:10px;flex:0 0 auto}
-.sfx-toggle{border:1px solid rgba(240,120,104,.34);border-radius:8px;background:rgba(240,120,104,.09);color:#f18a7f;padding:6px 8px;font:600 10px/1 "Share Tech Mono",monospace;letter-spacing:.06em;white-space:nowrap;min-width:58px}
+.sfx-toggle{border:1px solid var(--tab-border);border-radius:8px;background:var(--tab-soft);color:var(--tab-accent);padding:6px 8px;font:600 10px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.06em;white-space:nowrap;min-width:58px}
 .sfx-toggle[aria-pressed="false"]{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.035)}
 @media(max-width:390px){header{gap:7px}.header-controls{gap:6px}.status{font-size:9px}.sfx-toggle{font-size:9px;padding:6px 6px;min-width:52px}}
 
@@ -306,10 +306,6 @@ input[type="checkbox"]:checked{background:var(--blue)!important;border-color:var
 .hero-ring-wrap.xp-pulse .hero-ring-progress,.hero-ring-wrap.level-up .hero-ring-progress{stroke:#00D4FF!important;filter:drop-shadow(0 0 10px rgba(0,212,255,.6))!important}
 
 
-/* INES-OS — Native Apple typography */
-html,body,body *{
- 
-}
 body{
  font-size:16px;
  line-height:1.5;
@@ -414,10 +410,6 @@ nav button,nav button *{max-width:100%!important}
 
 
 /* INES-OS — typography restored to the reference appearance */
-html,body,body *{
- 
- font-variant-numeric:normal;
-}
 body{font-size:16px!important;line-height:1.5!important;font-weight:400!important}
 .logo{
  font-size:28px!important;font-weight:750!important;line-height:1.05!important;
@@ -722,7 +714,7 @@ button.primary:active,form>button.primary:active{
 }
 
 
-/* Borderless surface system — CSS only */
+/* Flat wrapper containers — inner cards use the Bento surface layer */
 .goal-list,
 #homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,
 #healthMetrics,#savingList{
@@ -759,10 +751,10 @@ button.primary,.form>button.primary,form>button.primary,.add button.primary{
  border:1px solid rgba(56,189,248,.4)!important;
  box-shadow:none!important;
 }
-.card:hover{box-shadow:none!important;transform:none!important}
+.card:hover{transform:none!important}
 
 /* INES-OS — Mana Organique design system */
-:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--surface-flat:#0B1326;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none;--ease-tactile:cubic-bezier(.2,.8,.2,1);--radius-card:20px;--radius-inner:14px;--radius-pill:9999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--surface-shadow:0 8px 20px rgba(0,0,0,.22);--surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);--surface-inset:inset 0 1px 0 rgba(255,255,255,.07);--surface-border-mix:28%;--surface-padding:16px;--tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);--tactile-shadow-active:0 1px 0 rgba(0,0,0,.48)}
+:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none;--ease-tactile:cubic-bezier(.2,.8,.2,1);--radius-card:20px;--radius-inner:14px;--radius-pill:9999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--surface-shadow:0 8px 20px rgba(0,0,0,.22);--surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);--surface-inset:inset 0 1px 0 rgba(255,255,255,.07);--surface-border-mix:28%;--surface-padding:16px;--tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);--tactile-shadow-active:0 1px 0 rgba(0,0,0,.48)}
 html{background:var(--bg)!important}
 body{background:radial-gradient(ellipse 82% 30% at 50% -10%,rgba(0,212,255,.075),transparent 72%),var(--bg)!important;color:var(--text)!important}
 header{border-bottom-color:var(--line-soft)!important}
