@@ -1583,8 +1583,13 @@ async function pushLocalCloudState(){
    body:JSON.stringify({data:snapshot,updatedAt:snapshotTime})
   });
   if(response.status===409&&result.conflict){
-   applyCloudSnapshot(result.data,result.updatedAt);
-   accountSetStatus("Synchronisé");
+   if(localUpdatedAt===snapshotTime){
+    applyCloudSnapshot(result.data,result.updatedAt);
+    accountSetStatus("Synchronisé");
+   }else{
+    cloudSyncQueued=true;
+    accountSetStatus("Synchronisation...");
+   }
   }else if(!response.ok||!result.ok){
    throw new Error(result.error||"Synchronisation impossible");
   }else{
@@ -1616,6 +1621,7 @@ async function reconcileCloudSession(){
    localStorage.removeItem(ACCOUNT_USERNAME_KEY);
    cloudStatusLabel="Session expirée. Reconnecte-toi.";
    accountRender();
+   accountSetMessage("Session expirée. Connecte-toi à nouveau.");
    return;
   }
   if(!response.ok||!result.ok)throw new Error(result.error||"Synchronisation impossible");
