@@ -70,7 +70,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .health-guide li strong{color:var(--text)}
 .health-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1725;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:11px;color:#c5d0df}
 
-</style>
+.health-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.health-help-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid #40516a;border-radius:50%;background:#172438;color:#8ab4ff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}.health-guide[hidden]{display:none!important}</style>
 </head>
 <body>
 <main>
@@ -125,8 +125,8 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <input class="import-file" id="healthImport" type="file">
 <div class="health-date" id="healthUpdated">Aucune importation effectuée.</div>
 </div>
-<div class="section"><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Créer le raccourci « LifeOS — Pas »</h2></div>
-<div class="card health-guide">
+<div class="section health-guide-heading"><div><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Raccourci « LifeOS — Pas »</h2></div><button type="button" class="health-help-toggle" id="healthHelpToggle" aria-expanded="false" aria-controls="healthGuide" aria-label="Afficher le tutoriel">?</button></div>
+<div class="card health-guide" id="healthGuide" hidden>
 <p class="muted">On va le faire en deux temps. Pour l’instant, configure uniquement les pas du jour. Suis les étapes dans l’ordre ; tu n’as pas besoin de comprendre les variables.</p>
 <div class="card" style="margin:12px 0;border-color:#82adf566">
 <strong>Tu es déjà dans « Rechercher des échantillons de santé » ?</strong>
@@ -219,6 +219,7 @@ function renderHealth(){
  const labels=[["Pas","steps","pas"],["Distance","walkingDistanceKm","km"],["Calories actives","activeCalories","kcal"],["Exercice","exerciseMinutes","min"],["Sommeil","sleepHours","h"],["FC au repos","restingHeartRate","bpm"],["Entraînements","workouts",""]];
  $("healthMetrics").innerHTML=labels.map(([label,key,unit])=>{let v=latest[key];if(key==="workouts"&&Array.isArray(v))v=v.length;const n=healthNumber(v);return '<div class="card"><span class="stat">'+label+'</span><strong class="health-value">'+(n===null?"—":(Number.isInteger(n)?n:n.toFixed(1)))+'<span class="health-unit">'+unit+'</span></strong></div>'}).join("")+'<div class="card wide health-date">Date des mesures : '+safe(latest.date||"Non précisée")+'</div>';
 }
+$("healthHelpToggle").onclick=()=>{const panel=$("healthGuide");const open=panel.hidden;panel.hidden=!open;$("healthHelpToggle").setAttribute("aria-expanded",String(open));$("healthHelpToggle").setAttribute("aria-label",open?"Masquer le tutoriel":"Afficher le tutoriel");};
 $("healthImport").onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  try{
