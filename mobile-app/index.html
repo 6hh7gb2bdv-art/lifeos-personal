@@ -1565,7 +1565,7 @@ async function inesEditRecord(title,fields){
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
   [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));
   Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
-  actions.append(cancel,submit);panel.append(heading,form,actions);overlay.append(panel);document.body.append(overlay);
+  actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
   cancel.onclick=()=>finish(null);overlay.addEventListener("click",e=>{if(e.target===overlay)finish(null)});
   form.onsubmit=e=>{e.preventDefault();const result={};for(const field of fields){const value=controls[field.name].value;if(field.required&&!String(value).trim()){controls[field.name].focus();return}result[field.name]=value}finish(result)};
@@ -1578,6 +1578,25 @@ const INES_PRIORITIES=[{value:"high",label:"Haute"},{value:"normal",label:"Norma
 const INES_DIFFICULTIES=[{value:"1",label:"Facile"},{value:"2",label:"Modérée"},{value:"3",label:"Difficile"},{value:"4",label:"Très difficile"}];
 const INES_IMPORTANCE=[{value:"1",label:"Secondaire"},{value:"2",label:"Normale"},{value:"3",label:"Importante"},{value:"4",label:"Prioritaire"}];
 const INES_MINUTES=[{value:"15",label:"15 minutes"},{value:"30",label:"30 minutes"},{value:"60",label:"1 heure"},{value:"90",label:"1 h 30"},{value:"120",label:"2 heures ou plus"}];
+ 
+async function inesEditGoalStep(collection,gi,si){
+ const g=collection[gi],s=g?.steps?.[si];if(!g||!s)return;
+ const v=await inesEditRecord("Modifier l’étape",[
+  {name:"text",label:"Intitulé",type:"text",value:s.text,required:true,full:true},
+  {name:"area",label:"Domaine",type:"select",value:s.area||g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x}))},
+  {name:"priority",label:"Priorité",type:"select",value:s.priority||"normal",options:INES_PRIORITIES},
+  {name:"deadline",label:"Échéance",type:"date",value:s.deadline||""},
+  {name:"time",label:"Heure prévue",type:"time",value:s.time||""},
+  {name:"difficulty",label:"Difficulté",type:"select",value:String(s.difficulty||2),options:INES_DIFFICULTIES},
+  {name:"importance",label:"Importance",type:"select",value:String(s.importance||2),options:INES_IMPORTANCE},
+  {name:"minutes",label:"Temps estimé",type:"select",value:String(s.minutes||30),options:INES_MINUTES}
+ ]);
+ if(!v)return;
+ s.text=v.text.trim();s.area=v.area;s.priority=v.priority;s.deadline=v.deadline||null;s.time=v.time||null;
+ s.difficulty=Number(v.difficulty);s.importance=Number(v.importance);s.minutes=Number(v.minutes);
+ save();render();
+}
+
 
 function taskHTML(t){const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";const late=!t.done&&t.deadline&&t.deadline<localDay();const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale";return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+'</small>'+(t.deadline&&!t.done?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
 function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){if(x.checked){t.done=true;t.completedAt=Date.now();awardTask(t)}else{t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=async()=>{
@@ -1607,10 +1626,11 @@ if(currentPage==="home"){
 const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
 const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>!x.s.done));
 const taskMarkup=openTasks.map(taskHTML).join("");
-const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const remaining=s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div></div>'}).join("");
+const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const remaining=s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div><button class="delete" type="button" data-home-step-edit="'+gi+':'+si+'" aria-label="Modifier l’étape">✎</button></div>'}).join("");
 $("homeTasks").innerHTML=(taskMarkup+milestoneMarkup)?'<div class="home-priority-scroll" aria-label="Toutes les actions et étapes à réaliser">'+taskMarkup+milestoneMarkup+'</div>':'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
 bindTasks();
 document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){toggleGoalStep(g,g.steps[si],x.checked);save();render()}});
+document.querySelectorAll("[data-home-step-edit]").forEach(b=>b.onclick=()=>{const [gi,si]=b.dataset.homeStepEdit.split(":").map(Number);inesEditGoalStep(data.goals,gi,si)});
 }
 if(currentPage==="work"){
 const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString().slice(0,10);let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
@@ -1638,20 +1658,7 @@ document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=
  g.steps.push({id:Date.now()+Math.random(),text:v.text.trim(),done:false,area:v.area,priority:v.priority,deadline:v.deadline||null,time:v.time||null,difficulty:Number(v.difficulty),importance:Number(v.importance),minutes:Number(v.minutes),createdAt:Date.now()});
  save();render();
  });
- document.querySelectorAll("[data-step-edit]").forEach(b=>b.onclick=async()=>{
- const [i,j]=b.dataset.stepEdit.split(":").map(Number),g=data.goals[i],s=g?.steps?.[j];if(!s)return;
- const v=await inesEditRecord("Modifier l’étape",[
-  {name:"text",label:"Intitulé",type:"text",value:s.text,required:true,full:true},
-  {name:"area",label:"Domaine",type:"select",value:s.area||g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x}))},
-  {name:"priority",label:"Priorité",type:"select",value:s.priority||"normal",options:INES_PRIORITIES},
-  {name:"deadline",label:"Échéance",type:"date",value:s.deadline||""},
-  {name:"time",label:"Heure prévue",type:"time",value:s.time||""},
-  {name:"difficulty",label:"Difficulté",type:"select",value:String(s.difficulty||2),options:INES_DIFFICULTIES},
-  {name:"importance",label:"Importance",type:"select",value:String(s.importance||2),options:INES_IMPORTANCE},
-  {name:"minutes",label:"Temps estimé",type:"select",value:String(s.minutes||30),options:INES_MINUTES}
- ]);
- if(!v)return;s.text=v.text.trim();s.area=v.area;s.priority=v.priority;s.deadline=v.deadline||null;s.time=v.time||null;s.difficulty=Number(v.difficulty);s.importance=Number(v.importance);s.minutes=Number(v.minutes);save();render();
- });
+ document.querySelectorAll("[data-step-edit]").forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.stepEdit.split(":").map(Number);inesEditGoalStep(goalView==="active"?data.goals:data.completedGoals,i,j)});
  document.querySelectorAll("[data-step-deadline]").forEach(input=>input.onchange=()=>{const [i,j]=input.dataset.stepDeadline.split(":").map(Number),step=data.goals[i]?.steps?.[j];if(!step)return;step.deadline=input.value||null;save();render()});
  document.querySelectorAll("[data-step-del]").forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.stepDel.split(":").map(Number);const g=data.goals[i];if(!g?.steps?.[j])return;if(confirm("Supprimer cette étape ?")){g.steps.splice(j,1);g.progress=g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0;save();render()}});
 document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalDelete);if(confirm("Supprimer cet objectif et ses étapes ?")){(goalView==="active"?data.goals:data.completedGoals).splice(i,1);save();render()}});
