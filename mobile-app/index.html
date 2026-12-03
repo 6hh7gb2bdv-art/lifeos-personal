@@ -92,6 +92,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="card wide analytics"><div class="chart-head"><span class="stat">Activité des 7 derniers jours</span><strong id="weekTotal">0 action</strong></div><div id="weeklyChart" class="chart" aria-label="Graphique des actions terminées sur les sept derniers jours"></div><div class="chart-labels" id="weekLabels"></div></div>
 <div class="card wide"><div class="chart-head"><span class="stat">État des objectifs</span><strong id="goalSummary">0 actif</strong></div><div id="goalChart"></div></div>
 </div>
+<div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
 <div class="section"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
 </section>
@@ -241,7 +242,7 @@ function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onch
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budget=Number($("goalBudget").value)||0;if(budget>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,target:budget,current:0,deadline:goal.deadline,goalId:goal.id};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
 function render(){
-applyMissedDeadlines();renderProgression();renderHabits();
+applyMissedDeadlines();renderProgression();renderHabits();renderHomeHabits();
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
 $("open").textContent=data.tasks.filter(t=>!t.done).length;$("goals").textContent=data.goals.length;
 let pct=data.tasks.length?Math.round(data.tasks.filter(t=>t.done).length/data.tasks.length*100):0;$("percent").textContent=pct+"%";$("bar").style.width=pct+"%";
@@ -330,6 +331,11 @@ $("savingForm").onsubmit=e=>{e.preventDefault();const target=Number($("savingTar
 
 
 function localDay(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day}
+function renderHomeHabits(){
+ const today=localDay();
+ $("homeHabits").innerHTML=data.habits.length?data.habits.map((habit,i)=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
+ document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;if(!Array.isArray(habit.logs))habit.logs=[];const at=habit.logs.indexOf(today);if(box.checked&&at<0)habit.logs.push(today);if(!box.checked&&at>=0)habit.logs.splice(at,1);save();render()});
+}
 function renderHabits(){
  const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
  const totals=days.map(day=>data.habits.filter(h=>(h.logs||[]).includes(day)).length);
