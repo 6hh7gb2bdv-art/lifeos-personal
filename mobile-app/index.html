@@ -1546,6 +1546,17 @@ input[type="checkbox"]:checked::after{
   border-color:var(--bg)!important;
 }
 
+
+
+/* Respect system reduced-motion preferences across all existing visual effects */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation:none!important;
+    transition-duration:.01ms!important;
+  }
+}
+
 </style>
 </head>
 <body data-page="home">
