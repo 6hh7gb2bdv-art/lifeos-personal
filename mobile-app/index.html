@@ -93,7 +93,7 @@ button,input,textarea,select{touch-action:manipulation}
 .hero-ring-center strong{font-size:clamp(39px,12vw,55px);line-height:1;font-weight:650;letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
 .hero-ring-center span{font-size:8px;letter-spacing:1.7px;color:var(--muted);font-weight:700}
 .hero-streak{font-size:9px;letter-spacing:1.1px;color:var(--muted);font-weight:700}.hero-streak span:last-child{font-variant-numeric:tabular-nums}
-.radar-card{padding:13px 10px 15px}.radar-wrap{width:100%;max-width:380px;margin:0 auto}.radar-wrap svg{width:100%;height:auto;overflow:visible}.radar-grid{fill:none;stroke:#ffffff19;stroke-width:1}.radar-axes{fill:none;stroke:#ffffff13;stroke-width:1}.radar-shape{fill:#e37b7440;stroke:#e88a81;stroke-width:2;stroke-linejoin:round;}.radar-labels{fill:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}.radar-footnote{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
+.radar-card{padding:13px 10px 15px}.radar-wrap{width:100%;max-width:440px;margin:0 auto}.radar-wrap svg{width:100%;height:auto;overflow:visible}.radar-grid{fill:none;stroke:#ffffff19;stroke-width:1}.radar-axes{fill:none;stroke:#ffffff13;stroke-width:1}.radar-shape{fill:#e37b7440;stroke:#e88a81;stroke-width:2;stroke-linejoin:round;}.radar-labels{fill:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}.radar-footnote{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
 @media(max-height:740px){.progress-hero{min-height: min(47svh,350px);gap:8px;padding:13px 16px}.hero-ring-wrap{width:min(42vw,170px)}}
 </style>
 </head>
@@ -206,6 +206,15 @@ button,input,textarea,select{touch-action:manipulation}
 
 <section class="view" id="space">
 <div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Mon <em>espace.</em></h1>
+<div class="section"><div class="eyebrow">PROGRESSION RPG</div><h2>Attributs</h2></div>
+<div class="card radar-card"><div class="radar-wrap"><svg id="attributeRadar" viewBox="0 0 420 300" role="img" aria-label="Radar des six domaines">
+<polygon class="radar-grid" points="210,49 302,102 302,208 210,261 118,208 118,102"/>
+<polygon class="radar-grid" points="210,88 268,121 268,189 210,222 152,189 152,121"/>
+<polygon class="radar-grid" points="210,131 231,143 231,167 210,179 189,167 189,143"/>
+<g class="radar-axes"><path d="M210 49V261 M118 102L302 208 M302 102L118 208"/></g>
+<polygon id="radarShape" class="radar-shape" points="210,261 210,261 210,261 210,261 210,261 210,261"/>
+<g class="radar-labels"><text x="210" y="30" text-anchor="middle">SANTÉ</text><text x="314" y="99" text-anchor="start">TRAVAIL</text><text x="314" y="220" text-anchor="start">CRÉATION</text><text x="210" y="286" text-anchor="middle">FINANCES</text><text x="106" y="220" text-anchor="end">APPRENTISSAGE</text><text x="106" y="99" text-anchor="end">RELATIONS</text></g>
+</svg></div><div class="radar-footnote">Progression calculée à partir des actions et habitudes associées à chaque domaine.</div></div>
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
@@ -226,15 +235,7 @@ button,input,textarea,select{touch-action:manipulation}
 <strong>Où sont stockées tes données ?</strong>
 <p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
 </div>
-<div class="section"><div class="eyebrow">PROGRESSION RPG</div><h2>Attributs</h2></div>
-<div class="card radar-card"><div class="radar-wrap"><svg id="attributeRadar" viewBox="0 0 320 286" role="img" aria-label="Radar des six domaines">
-<polygon class="radar-grid" points="160,28 260,85 260,201 160,258 60,201 60,85"/>
-<polygon class="radar-grid" points="160,74 220,108 220,178 160,212 100,178 100,108"/>
-<polygon class="radar-grid" points="160,120 180,131 180,155 160,166 140,155 140,131"/>
-<g class="radar-axes"><path d="M160 28V258 M60 85L260 201 M260 85L60 201"/></g>
-<polygon id="radarShape" class="radar-shape" points="160,258 160,258 160,258 160,258 160,258 160,258"/>
-<g class="radar-labels"><text x="160" y="15" text-anchor="middle">SANTÉ</text><text x="270" y="79" text-anchor="start">TRAVAIL</text><text x="270" y="218" text-anchor="start">CRÉATION</text><text x="160" y="278" text-anchor="middle">FINANCES</text><text x="49" y="218" text-anchor="end">APPRENTISSAGE</text><text x="49" y="79" text-anchor="end">RELATIONS</text></g>
-</svg></div><div class="radar-footnote">Progression calculée à partir des actions et habitudes associées à chaque domaine.</div></div></section>
+</section>
 </main>
 
 <nav>
@@ -344,12 +345,14 @@ if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
-if(currentPage==="home"){renderProgression();
+renderProgression();
+if(currentPage==="home"){
 const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")}).slice(0,4);
 const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>!x.s.done)).slice(0,8);
 const taskMarkup=openTasks.map(taskHTML).join("");
 const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>'<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><span><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small>'+safe(s.text)+'</span></div>').join("");
 $("homeTasks").innerHTML=taskMarkup+milestoneMarkup||'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
+bindTasks();
 }
 if(currentPage==="work"){
 const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString().slice(0,10);let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
@@ -449,7 +452,7 @@ function renderAttributeRadar(){
   const done=tasks.filter(t=>t.done).length+habits.filter(h=>Array.isArray(h.logs)&&h.logs.includes(localDay())).length;
   return Math.max(0,Math.min(100,done/total*100));
  });
- const cx=160,cy=143,r=115;
+ const cx=210,cy=155,r=106;
  const points=values.map((v,i)=>{const a=(-Math.PI/2)+(i*Math.PI/3),rr=r*v/100;return (cx+Math.cos(a)*rr).toFixed(1)+","+(cy+Math.sin(a)*rr).toFixed(1)}).join(" ");
  $("radarShape").setAttribute("points",points);
 }
