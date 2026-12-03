@@ -1,4 +1,4 @@
-const CACHE = "ines-os-icon-navigation-v1";
+const CACHE = "ines-os-home-priority-scroll-v1";
 
 const FILES = [
   "./",
