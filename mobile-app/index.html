@@ -276,36 +276,6 @@ header{gap:12px}
 
 .attribute-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 4px 10px}.attribute-row{min-width:0}.attribute-row>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}.attribute-row strong{font-size:13px;color:var(--text)}.attribute-row .bar{height:5px;margin:6px 0 4px}.attribute-row small{font-size:9px;color:var(--muted)}@media(max-width:360px){.attribute-details{grid-template-columns:minmax(0,1fr)}}
 
-/* INES-OS — Nothing Tech / Mana System */
-html,body{background-color:var(--bg);color:var(--text);font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
-*,*::before,*::after{font-variant-numeric:tabular-nums}
-body{background:radial-gradient(ellipse 85% 38% at 50% -8%,rgba(0,212,255,.10),transparent 72%),radial-gradient(ellipse 65% 45% at 50% 0%,rgba(56,189,248,.06),transparent 80%),var(--bg);color:var(--text)}
-.logo span,h1 em,.page-title em{color:var(--blue)}
-/* Removed legacy global 16px typography override to restore per-component type scale. */
-.tagline,.muted,.stat,.eyebrow,.hero-xp-label,.hero-streak,.radar-footnote,.deadline-time,.deadline-meta,.deadline-status,.health-unit,.health-date,.health-empty,.milestone-pill,.goal small,.habit-row small,.chart-labels{color:var(--muted)!important}
-h1,.page-title,.section h2,.chart-head strong,.number,.health-value,.hero-ring-center strong,.hero-xp-label strong,#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.deadline-head strong{color:var(--text)}
-.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.task-card,.note-card,.work-accordion,.progress-hero{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow-card)!important}
-.progress-hero{background:radial-gradient(ellipse at 50% 48%,rgba(0,212,255,.10),transparent 58%),linear-gradient(150deg,rgba(10,22,46,.96),rgba(5,9,20,.98))!important}
-nav{background:rgba(7,17,36,.94)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow-card)}
-input,textarea,select,.goal-tabs button,.goal-actions button,.health-json,.import-file,.milestone-pill{background:rgba(5,14,30,.94)!important;border:1px solid var(--line)!important;color:var(--text)!important}
-input:focus,textarea:focus,select:focus{border-color:var(--blue)!important;box-shadow:0 0 0 3px rgba(0,212,255,.13),0 0 18px rgba(0,212,255,.12)!important}
-input::placeholder,textarea::placeholder{color:var(--muted)!important}
-.add button,.primary{background:var(--blue)!important;color:#04111f!important;border:1px solid var(--blue)!important;box-shadow:0 0 14px rgba(0,212,255,.22)}
-nav button.active,.goal-tabs button.active,.logo span,.hero-rank strong,.hero-ring-center span{color:var(--blue)!important}
-input[type="checkbox"]:checked{background:var(--blue)!important;border-color:var(--blue)!important;box-shadow:0 0 12px rgba(0,212,255,.32)!important}
-.bar,.hero-xp-track,.deadline-track{background:rgba(148,163,184,.18)!important}
-.bar span,.hero-xp-track span,.deadline-track span{background:linear-gradient(90deg,#00D4FF,#38BDF8)!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.5))!important}
-.hero-ring-progress{stroke:#00D4FF!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.5))!important}
-.hero-ring-center strong{color:#F8FAFC!important;text-shadow:0 0 20px rgba(0,212,255,.18)}
-.radar-shape{fill:rgba(0,212,255,.18)!important;stroke:#00D4FF!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.35))}
-.radar-grid,.radar-axes{stroke:rgba(148,163,184,.2)!important}
-.task,.milestone,.goal-steps,.deadline-item{border-color:var(--line-soft)!important}
-.task.done{background:rgba(0,212,255,.055)!important}
-.hero-state.validated,.hero-combo{color:var(--blue)!important;border-color:rgba(0,212,255,.4)!important;background:rgba(0,212,255,.09)!important}
-.hero-xp-float{color:var(--blue)!important;text-shadow:0 0 16px rgba(0,212,255,.5)!important}
-.hero-ring-wrap.xp-pulse .hero-ring-progress,.hero-ring-wrap.level-up .hero-ring-progress{stroke:#00D4FF!important;filter:drop-shadow(0 0 10px rgba(0,212,255,.6))!important}
-
-
 body{
  font-size:16px;
  line-height:1.5;
@@ -754,13 +724,13 @@ button.primary,.form>button.primary,form>button.primary,.add button.primary{
 .card:hover{transform:none!important}
 
 /* INES-OS — Mana Organique design system */
-:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none;--ease-tactile:cubic-bezier(.2,.8,.2,1);--radius-card:20px;--radius-inner:14px;--radius-pill:9999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--surface-shadow:0 8px 20px rgba(0,0,0,.22);--surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);--surface-inset:inset 0 1px 0 rgba(255,255,255,.07);--surface-border-mix:28%;--surface-padding:16px;--tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);--tactile-shadow-active:0 1px 0 rgba(0,0,0,.48)}
+:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:var(--mana);--accent:var(--mana);--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:var(--mana);--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:var(--surface-shadow);--ease-tactile:cubic-bezier(.2,.8,.2,1);--radius-card:20px;--radius-inner:14px;--radius-pill:9999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--surface-shadow:0 8px 20px rgba(0,0,0,.22);--surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);--surface-inset:inset 0 1px 0 rgba(255,255,255,.07);--surface-border-mix:28%;--surface-padding:16px;--tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);--tactile-shadow-active:0 1px 0 rgba(0,0,0,.48)}
 html{background:var(--bg)!important}
 body{background:radial-gradient(ellipse 82% 30% at 50% -10%,rgba(0,212,255,.075),transparent 72%),var(--bg)!important;color:var(--text)!important}
 header{border-bottom-color:var(--line-soft)!important}
 .logo span,h1 em,.page-title em{color:var(--mana)!important}
 .tagline{color:var(--text-secondary)!important}.status{color:var(--success)!important}
-.eyebrow,.stat,.muted,.hero-xp-label,.hero-streak,.radar-footnote{color:var(--text-secondary)!important}
+.eyebrow,.stat,.muted,.hero-xp-label,.hero-streak,.radar-footnote,.health-empty{color:var(--text-secondary)!important}
 h1,.page-title,.section h2{color:var(--text-primary)!important}
 #homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
 .work-accordion summary{background:transparent!important}
@@ -1198,7 +1168,7 @@ main>*{min-width:0;max-width:100%}
 }
 
 /* Bento surfaces — dark, domain-tinted, with a restrained top highlight */
-.view :is(.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,
+.view :is(.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.task-card,.note-card,
 .work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,
 .health-empty,.health-metric,.finance-card,.stat-card,.form){
   border:1px solid var(--line-soft)!important;
@@ -1209,7 +1179,7 @@ main>*{min-width:0;max-width:100%}
   min-width:0;
 }
 /* Domain-tinted outlines and a restrained raised tier; visual-only overrides */
-body[data-page] .view :is(.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,.health-empty,.health-metric,.finance-card,.stat-card,.form){
+body[data-page] .view :is(.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.task-card,.note-card,.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,.health-empty,.health-metric,.finance-card,.stat-card,.form){
   border-color:color-mix(in srgb,var(--tab-accent) var(--surface-border-mix),var(--line-soft))!important;
 }
 body[data-page] .view :is(.progress-hero,.xp-card,.radar-card){
@@ -1236,9 +1206,6 @@ body[data-page] .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.s
 html,body,body *{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;font-variant-numeric:normal;}
 
 /* Native Apple typography and measured numeric hierarchy */
-html,body,body *{
-
-}
 h1,.page-title,.section h2,.logo,.hero-ring-center strong{
 
   line-height:1.15!important;
