@@ -48,7 +48,7 @@ async function send(env, chatId, text, markup) {
 async function handleStart(message, env) {
   const chatId = String(message.chat.id);
   const telegramUserId = String(message.from.id);
-  const payload = (message.text || "").trim().split(/\\s+/).slice(1)[0];
+  const payload = (message.text || "").trim().split(/\s+/).slice(1)[0];
 
   if (payload) {
     const codeHash = await digest(payload.toUpperCase());
@@ -84,7 +84,7 @@ async function handleUpdate(update, env) {
   if (update.message?.text) {
     const msg = update.message;
     const chatId = String(msg.chat.id);
-    const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
+    const command = msg.text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
     if (command === "/start") return handleStart(msg, env);
 
     const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?")
