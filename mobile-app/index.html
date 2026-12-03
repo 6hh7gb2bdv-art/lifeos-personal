@@ -1375,8 +1375,8 @@ if(!data.finance||typeof data.finance!=="object")data.finance={transactions:[],s
 if(!Array.isArray(data.finance.transactions))data.finance.transactions=[];
 if(!Array.isArray(data.finance.savings))data.finance.savings=[];
 if(!Array.isArray(data.finance.completedSavings))data.finance.completedSavings=[];
-if(!Array.isArray(data.progression.events))data.progression.events=[];
 if(!data.progression||typeof data.progression!=="object")data.progression={xp:0,cycleStart:new Date().toISOString().slice(0,10)};
+if(!Array.isArray(data.progression.events))data.progression.events=[];
 if(!Number.isFinite(data.progression.xp))data.progression.xp=0;
 let goalView="active";
 let savingView="active";
