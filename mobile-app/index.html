@@ -916,95 +916,6 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 .step-date{display:block;width:auto;max-width:170px;margin-top:7px;padding:6px 8px;font-size:11px;border-radius:8px;background:#0d1725;color:var(--muted)}
 .milestone .step-date-wrap{position:relative;flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(56,189,248,.35);border-radius:50%;background:#101D35;color:var(--muted);font-size:18px;line-height:1}.milestone .step-date{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;opacity:0;cursor:pointer;border:0!important;border-radius:50%;background:transparent}
 
-/* INES-OS — progression, statistiques, journal, formulaires et responsive finish
-   CSS-only: preserve all existing JS-driven widths, SVG strokes, data and markup. */
-
-/* Phase 3 — progression: sharper hierarchy; segmented fills remain CSS-rendered */
-.view :is(.progress-card,.xp-card,.progress-hero){
-  border-color:color-mix(in srgb,var(--tab-accent) 42%,var(--line-soft))!important;
-}
-.view .hero-xp-track{
-  height:7px!important;
-  background:rgba(248,250,252,.12)!important;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.42)!important;
-}
-.view :is(.bar,.deadline-track,.health-goal-progress){
-  min-height:7px;
-  background:rgba(248,250,252,.12)!important;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.42)!important;
-}
-.view :is(.bar span,.deadline-track span,.hero-xp-track span,.health-goal-progress span){
-  background-color:var(--tab-accent);
-  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 16px,transparent 16px 20px);
-  mask-image:repeating-linear-gradient(90deg,#000 0 16px,transparent 16px 20px);
-}
-.view .hero-ring-progress{stroke:var(--tab-accent)!important;stroke-width:8}
-.view .hero-ring-wrap.xp-pulse .hero-ring-progress,
-.view .hero-ring-wrap.level-up .hero-ring-progress{stroke:var(--tab-accent)!important}
-.view :is(.xp-value,.hero-ring-center strong,.hero-xp-label strong,#xpTotal,#heroLevelXP,#heroNextLevel,.progress-head #percent){
-  font-variant-numeric:tabular-nums!important;
-  font-feature-settings:"tnum" 1;
-}
-.view :is(.xp-value,#xpTotal,.hero-ring-center strong){font-weight:800!important;letter-spacing:-.04em}
-
-/* Phase 4 — statistics: align values and separate labels from measurements */
-.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid,.goal-meter){align-items:stretch}
-.view :is(.number,.health-value,.xp-value,.stat-card strong,.attribute-row strong,.chart-head b){
-  color:var(--text-primary)!important;
-  font-variant-numeric:tabular-nums!important;
-}
-.view :is(.stat,.eyebrow,.muted,.health-unit,.health-date,.chart-labels,.radar-footnote){color:var(--text-secondary)!important}
-.view :is(.attribute-row>div:first-child,.chart-head,.goal-meta,.deadline-head){
-  display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);
-}
-.view :is(.attribute-row,.stat-card,.health-metric,.finance-card){min-width:0}
-
-/* Phase 5 — journal: preserve chronological data order and existing entry content */
-#notes{isolation:isolate}
-#notes>.card.goal{
-  margin:0 0 var(--sp-4)!important;
-  padding:var(--sp-4)!important;
-  border-color:color-mix(in srgb,var(--tab-accent) 34%,var(--line-soft))!important;
-  background:linear-gradient(145deg,var(--panel-raised),var(--panel))!important;
-}
-#notes>.card.goal>small{
-  display:block;margin-bottom:var(--sp-2);color:var(--tab-accent)!important;font-variant-numeric:tabular-nums;
-}
-#notes>.card.goal>.entry{margin:0;line-height:1.6;overflow-wrap:anywhere}
-#notes>.card.goal>.goal-actions{margin-top:var(--sp-3)}
-
-/* Phase 6 — forms and interaction states */
-.view :is(input:not([type=checkbox]),textarea,select){min-width:0;max-width:100%;border-radius:var(--radius-inner)}
-.view :is(input:not([type=checkbox]),textarea,select):focus-visible{
-  outline:2px solid var(--tab-accent)!important;outline-offset:2px;border-color:var(--tab-accent)!important;
-}
-.view :is(button,.goal-tabs button,.goal-actions button,.milestone-pill,.sfx-toggle){touch-action:manipulation}
-.view button:disabled,.view input:disabled,.view select:disabled,.view textarea:disabled{opacity:.55;cursor:not-allowed}
-.view :is(.form,.planner-card,.planner-options){min-width:0}
-.view :is(.form,.planner-card) :is(input,textarea,select){width:100%}
-
-/* Phase 7 — viewport safety at 360, 375 and 430 px; navigation stays centered */
-html,body{max-width:100%;overscroll-behavior-x:none}
-main,.view,.view>*{min-width:0}
-.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
-nav{
-  left:50%!important;right:auto!important;width:min(calc(100% - 24px),650px)!important;
-  max-width:650px!important;box-sizing:border-box!important;
-  padding-bottom:calc(5px + env(safe-area-inset-bottom))!important;
-}
-nav button{flex:1 1 0!important;min-width:0!important}
-@media(max-width:375px){
-  main{padding-left:12px!important;padding-right:12px!important}
-  .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){gap:8px!important}
-  .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.stat-card){padding:12px!important}
-  nav{width:calc(100% - 16px)!important}
-}
-@media(min-width:376px) and (max-width:430px){
-  main{padding-left:16px!important;padding-right:16px!important}
-  nav{width:calc(100% - 24px)!important}
-}
-@media(min-width:431px){main{padding-left:19px!important;padding-right:19px!important}}
-
 </style>
 
 <style id="ines-arcade-tactile">
@@ -1658,6 +1569,96 @@ input[type="checkbox"]:checked::after{
     transition-duration:.01ms!important;
   }
 }
+
+/* INES-OS — progression, statistiques, journal, formulaires et responsive finish
+   CSS-only: preserve all existing JS-driven widths, SVG strokes, data and markup. */
+
+/* Phase 3 — progression: sharper hierarchy; segmented fills remain CSS-rendered */
+.view :is(.progress-card,.xp-card,.progress-hero){
+  border-color:color-mix(in srgb,var(--tab-accent) 42%,var(--line-soft))!important;
+}
+.view .hero-xp-track{
+  height:7px!important;
+  background:rgba(248,250,252,.12)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.42)!important;
+}
+.view :is(.bar,.deadline-track,.health-goal-progress){
+  min-height:7px;
+  background:rgba(248,250,252,.12)!important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.42)!important;
+}
+.view :is(.bar span,.deadline-track span,.hero-xp-track span,.health-goal-progress span){
+  background-color:var(--tab-accent);
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 16px,transparent 16px 20px);
+  mask-image:repeating-linear-gradient(90deg,#000 0 16px,transparent 16px 20px);
+}
+.view .hero-ring-progress{stroke:var(--tab-accent)!important;stroke-width:8}
+.view .hero-ring-wrap.xp-pulse .hero-ring-progress,
+.view .hero-ring-wrap.level-up .hero-ring-progress{stroke:var(--tab-accent)!important}
+.view :is(.xp-value,.hero-ring-center strong,.hero-xp-label strong,#xpTotal,#heroLevelXP,#heroNextLevel,.progress-head #percent){
+  font-variant-numeric:tabular-nums!important;
+  font-feature-settings:"tnum" 1;
+}
+.view :is(.xp-value,#xpTotal,.hero-ring-center strong){font-weight:800!important;letter-spacing:-.04em}
+
+/* Phase 4 — statistics: align values and separate labels from measurements */
+.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid,.goal-meter){align-items:stretch}
+.view :is(.number,.health-value,.xp-value,.stat-card strong,.attribute-row strong,.chart-head b){
+  color:var(--text-primary)!important;
+  font-variant-numeric:tabular-nums!important;
+}
+.view :is(.stat,.eyebrow,.muted,.health-unit,.health-date,.chart-labels,.radar-footnote){color:var(--text-secondary)!important}
+.view :is(.attribute-row>div:first-child,.chart-head,.goal-meta,.deadline-head){
+  display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);
+}
+.view :is(.attribute-row,.stat-card,.health-metric,.finance-card){min-width:0}
+
+/* Phase 5 — journal: preserve chronological data order and existing entry content */
+#notes{isolation:isolate}
+#notes>.card.goal{
+  margin:0 0 var(--sp-4)!important;
+  padding:var(--sp-4)!important;
+  border-color:color-mix(in srgb,var(--tab-accent) 34%,var(--line-soft))!important;
+  background:linear-gradient(145deg,var(--panel-raised),var(--panel))!important;
+}
+#notes>.card.goal>small{
+  display:block;margin-bottom:var(--sp-2);color:var(--tab-accent)!important;font-variant-numeric:tabular-nums;
+}
+#notes>.card.goal>.entry{margin:0;line-height:1.6;overflow-wrap:anywhere}
+#notes>.card.goal>.goal-actions{margin-top:var(--sp-3)}
+
+/* Phase 6 — forms and interaction states */
+.view :is(input:not([type=checkbox]),textarea,select){min-width:0;max-width:100%;border-radius:var(--radius-inner)}
+.view :is(input:not([type=checkbox]),textarea,select):focus-visible{
+  outline:2px solid var(--tab-accent)!important;outline-offset:2px;border-color:var(--tab-accent)!important;
+}
+.view :is(button,.goal-tabs button,.goal-actions button,.milestone-pill,.sfx-toggle){touch-action:manipulation}
+.view button:disabled,.view input:disabled,.view select:disabled,.view textarea:disabled{opacity:.55;cursor:not-allowed}
+.view :is(.form,.planner-card,.planner-options){min-width:0}
+.view :is(.form,.planner-card) :is(input,textarea,select){width:100%}
+
+/* Phase 7 — viewport safety at 360, 375 and 430 px; navigation stays centered */
+html,body{max-width:100%;overscroll-behavior-x:none}
+main,.view,.view>*{min-width:0}
+.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+nav{
+  left:50%!important;right:auto!important;width:min(calc(100% - 24px),650px)!important;
+  max-width:650px!important;box-sizing:border-box!important;
+  padding-bottom:calc(5px + env(safe-area-inset-bottom))!important;
+}
+nav button{flex:1 1 0!important;min-width:0!important}
+@media(max-width:375px){
+  main{padding-left:12px!important;padding-right:12px!important}
+  .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){gap:8px!important}
+  .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.stat-card){padding:12px!important}
+  nav{width:calc(100% - 16px)!important}
+}
+@media(min-width:376px) and (max-width:430px){
+  main{padding-left:16px!important;padding-right:16px!important}
+  nav{width:calc(100% - 24px)!important}
+}
+@media(min-width:431px){main{padding-left:19px!important;padding-right:19px!important}}
+
 
 </style>
 </head>
