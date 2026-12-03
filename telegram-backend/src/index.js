@@ -100,9 +100,11 @@ async function handleStart(message, env) {
 async function showItems(env, chatId, accountId, type) {
   const today = new Date().toISOString().slice(0, 10);
   const query = type === "habit"
-    ? "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
+    ? "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
     : "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC";
-  const result = await env.DB.prepare(query).bind(accountId).all();
+  const result = type === "habit"
+    ? await env.DB.prepare(query).bind(accountId, new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())).all()
+    : await env.DB.prepare(query).bind(accountId).all();
   const items = (result.results || []).filter(row => row.status !== "CANCELLED");
   if (!items.length) {
     await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS et actualise la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS et actualise la synchronisation.", keyboard());
