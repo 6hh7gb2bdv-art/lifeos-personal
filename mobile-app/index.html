@@ -795,6 +795,19 @@ nav{background:rgba(16,29,53,.82)!important;border:1px solid rgba(248,250,252,.1
 nav button{color:var(--text-secondary)!important}nav button.active{color:var(--mana)!important;background:rgba(0,212,255,.09)!important}
 button:focus-visible,nav button:focus-visible{outline-color:rgba(0,212,255,.8)!important}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--mana)!important}
+
+/* Home quick action: expandable full parameters */
+#quick{flex-wrap:wrap;align-items:stretch}
+#quick>input{flex:1 1 0;min-width:0}
+#quickExpand{flex:0 0 46px;min-width:46px;min-height:46px;font-size:23px;line-height:1}
+.quick-details{flex:1 0 100%;display:grid;gap:13px;padding:15px 0 2px}
+.quick-details[hidden]{display:none!important}
+.quick-detail-heading{font-size:10px;font-weight:750;letter-spacing:1.5px;color:var(--text-secondary)}
+.quick-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.quick-detail-grid>div{min-width:0;display:grid;gap:7px}
+.quick-detail-grid label{font-size:10px}
+.quick-detail-grid input,.quick-detail-grid select{min-width:0;padding:12px 10px;font-size:13px}
+.quick-create{width:100%;min-height:46px}
 </style>
 </head>
 <body>
@@ -821,7 +834,22 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
  <div class="hero-streak"><span id="heroStreak">SÉRIE : 0 JOUR</span><span id="heroComboText">COMBO ACTIF</span></div>
 </div>
 <div class="section" style="margin-top:22px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
-<div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
+<div class="card"><div id="homeTasks"></div><form class="add" id="quick">
+<input id="quickInput" placeholder="Ajouter une action…" maxlength="100" required>
+<button type="button" id="quickExpand" aria-expanded="false" aria-controls="quickDetails" aria-label="Afficher les paramètres de l’action">＋</button>
+<div id="quickDetails" class="quick-details" hidden>
+<div class="quick-detail-heading">PARAMÈTRES DE L’ACTION</div>
+<div class="quick-detail-grid">
+<div><label class="stat" for="quickArea">Domaine</label><select id="quickArea"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select></div>
+<div><label class="stat" for="quickDeadline">Échéance</label><input id="quickDeadline" type="date"></div>
+<div><label class="stat" for="quickPriority">Priorité</label><select id="quickPriority"><option value="normal">Normale</option><option value="high">Haute</option><option value="low">Basse</option></select></div>
+<div><label class="stat" for="quickDifficulty">Difficulté</label><select id="quickDifficulty"><option value="1">Facile</option><option value="2" selected>Modérée</option><option value="3">Difficile</option><option value="4">Très difficile</option></select></div>
+<div><label class="stat" for="quickImportance">Importance</label><select id="quickImportance"><option value="1">Secondaire</option><option value="2" selected>Normale</option><option value="3">Importante</option><option value="4">Prioritaire</option></select></div>
+<div><label class="stat" for="quickMinutes">Temps estimé</label><select id="quickMinutes"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">1 heure</option><option value="90">1 h 30</option><option value="120">2 heures ou plus</option></select></div>
+</div>
+<button class="primary quick-create" type="submit">Créer l’action</button>
+</div>
+</form></div>
 <div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
 <div class="section"><div class="eyebrow">TEMPS & PROGRESSION</div><h2>Mes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
 </section>
@@ -1102,7 +1130,8 @@ function renderHero(){
 function stepXP(step){return 10+(Math.max(1,Math.min(5,Number(step.difficulty)||2))-2)*5}
 function toggleGoalStep(g,step,checked){if(!g||!step)return;if(checked&&!step.done){step.done=true;if(!step.xpAwarded){const reward=stepXP(step);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;step.xpAwarded=true;step.xpAwardedAmount=reward;logXP("gain",reward,"Étape accomplie : "+step.text)}}else if(!checked&&step.done){step.done=false;data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="step-"+g.id+"-"+step.id);if(step.xpAwarded){const refund=Number(step.xpAwardedAmount)||stepXP(step);data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Étape décochée : "+step.text);step.xpAwarded=false;step.xpAwardedAmount=0}}g.progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0}
 function completeGoal(i){const g=data.goals[i];if(!g)return;g.completedAt=Date.now();if(!g.xpAwarded){const reward=60;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;g.xpAwarded=true;g.xpAwardedAmount=reward;logXP("gain",reward,"Objectif accompli : "+g.name)}data.completedGoals.unshift(g);data.goals.splice(i,1);save();render()}
-$("quick").onsubmit=e=>{e.preventDefault();addTask($("quickInput").value);$("quickInput").value=""};
+$("quickExpand").onclick=()=>{const panel=$("quickDetails"),open=panel.hidden;panel.hidden=!open;$("quickExpand").setAttribute("aria-expanded",String(open));$("quickExpand").setAttribute("aria-label",open?"Masquer les paramètres de l’action":"Afficher les paramètres de l’action");$("quickExpand").textContent=open?"−":"＋";if(open)$("quickArea").focus()};
+$("quick").onsubmit=e=>{e.preventDefault();const value=$("quickInput").value.trim();if(!value)return;addTask(value,{deadline:$("quickDeadline").value,priority:$("quickPriority").value,area:$("quickArea").value,difficulty:Number($("quickDifficulty").value),importance:Number($("quickImportance").value),minutes:Number($("quickMinutes").value)});$("quickInput").value="";$("quickDeadline").value="";$("quickPriority").value="normal";$("quickArea").value="Personnel";$("quickDifficulty").value="2";$("quickImportance").value="2";$("quickMinutes").value="30";$("quickDetails").hidden=true;$("quickExpand").textContent="＋";$("quickExpand").setAttribute("aria-expanded","false")};
 $("taskForm").onsubmit=e=>{e.preventDefault();addTask($("taskInput").value,{deadline:$("taskDeadline").value,priority:$("taskPriority").value,area:$("taskArea").value,difficulty:Number($("taskDifficulty").value),importance:Number($("taskImportance").value),minutes:Number($("taskMinutes").value)});$("taskInput").value="";$("taskDeadline").value="";$("taskPriority").value="normal";$("taskArea").value="Personnel"};
 $("taskFilter").onchange=()=>render();
 function deadlineMetrics(startValue,deadline){
