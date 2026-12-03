@@ -1,4 +1,4 @@
-const CACHE = "ines-os-telegram-sync-v6";
+const CACHE = "ines-os-telegram-sync-v7";
 
 const FILES = [
   "./",
