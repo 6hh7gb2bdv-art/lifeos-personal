@@ -1660,7 +1660,7 @@ function renderFinance(){
   const left=Math.max(0,cap-amount);
   const actions=savingView==="active"
    ?'<button data-saving-add="'+i+'">Actualiser l’épargne</button><button data-saving-undo="'+i+'" '+(!(Array.isArray(s.xpEntries)&&s.xpEntries.length)?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>'
-   :'<button data-saving-restore="'+i+'">Réactiver</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>';
+   :'<button data-saving-restore="'+i+'">Réactiver</button><button data-saving-undo="'+i+'" '+(!(Array.isArray(s.xpEntries)&&s.xpEntries.length)?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>';
   return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+money(amount)+' épargnés sur '+money(cap)+'</small><small>'+money(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+(s.completedAt?'<small class="muted">Accompli le : '+new Date(s.completedAt).toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions">'+actions+'</div></div>';
  }).join("")||(savingView==="active"?'<p class="muted">Aucun objectif d’épargne en cours.</p>':'<p class="muted">Aucun objectif d’épargne accompli pour le moment.</p>');
  document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{
@@ -1680,11 +1680,12 @@ function renderFinance(){
   save();renderFinance();renderProgression();
  });
  document.querySelectorAll("[data-saving-undo]").forEach(b=>b.onclick=()=>{
-  const s=active[Number(b.dataset.savingUndo)];if(!s||!Array.isArray(s.xpEntries)||!s.xpEntries.length)return;
+  const s=shown[Number(b.dataset.savingUndo)];if(!s||!Array.isArray(s.xpEntries)||!s.xpEntries.length)return;
   const entry=s.xpEntries.pop();
   s.current=Math.max(0,Number(s.current||0)-Number(entry.amount||0));
   const refund=Number(entry.xp)||0;
   if(refund){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Ajout d’épargne annulé : "+money(entry.amount))}
+  if(Number(s.current)<Number(s.target)){const doneIndex=completed.indexOf(s);if(doneIndex>=0){completed.splice(doneIndex,1);delete s.completedAt;active.unshift(s)}}
   save();renderFinance();renderProgression();
  });
  document.querySelectorAll("[data-saving-restore]").forEach(b=>b.onclick=()=>{
