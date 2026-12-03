@@ -9,7 +9,7 @@ function cors(request) {
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-headers": "content-type, x-ines-account",
     "vary": "Origin"
   };
 }
@@ -148,7 +148,37 @@ export default {
       await env.DB.prepare("INSERT INTO accounts (id, timezone) VALUES (?, 'Europe/Paris')").bind(accountId).run();
       await env.DB.prepare("INSERT INTO telegram_pairing_codes (code_hash, account_id, expires_at) VALUES (?, ?, ?)")
         .bind(codeHash, accountId, expires).run();
-      return reply({ ok: true, code, expiresAt: expires, instructions: `Dans Telegram, envoie /start ${code} au bot INES-OS.` }, 200, headers);
+      return reply({ ok: true, accountId, code, expiresAt: expires, instructions: `Dans Telegram, envoie /start ${code} au bot INES-OS.` }, 200, headers);
+    }
+
+    if ((request.method === "GET" || request.method === "POST") && url.pathname === "/api/sync") {
+      if (!env.DB) return reply({ error: "Database unavailable" }, 503, headers);
+      const accountId = request.headers.get("x-ines-account") || "";
+      if (!/^[a-f0-9]{32}$/.test(accountId)) return reply({ error: "Unauthorized" }, 401, headers);
+      const account = await env.DB.prepare("SELECT id FROM accounts WHERE id = ?").bind(accountId).first();
+      if (!account) return reply({ error: "Unauthorized" }, 401, headers);
+      if (request.method === "GET") {
+        const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC").bind(accountId).all();
+        return reply({ ok: true, items: (rows.results || []).map(row => ({ id: row.id, type: row.item_type, payload: JSON.parse(row.payload_json), status: row.status, scheduledAt: row.scheduled_at, revision: row.revision, updatedAt: row.updated_at })) }, 200, headers);
+      }
+      let body;
+      try { body = await request.json(); } catch { return reply({ error: "Invalid JSON" }, 400, headers); }
+      if (!Array.isArray(body.items) || body.items.length > 500) return reply({ error: "Invalid items" }, 400, headers);
+      const now = new Date().toISOString();
+      const statements = [];
+      for (const item of body.items) {
+        if (!item || !["task", "habit"].includes(item.type) || !["PENDING", "DONE", "MISSED", "POSTPONED", "CANCELLED"].includes(item.status)) continue;
+        const id = String(item.id || "");
+        if (!id || id.length > 100) continue;
+        const payload = JSON.stringify(item.payload || {});
+        const scheduledAt = item.scheduledAt ? String(item.scheduledAt) : null;
+        statements.push(env.DB.prepare(
+          "INSERT INTO sync_items (id, account_id, item_type, payload_json, status, scheduled_at, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(account_id, id) DO UPDATE SET item_type = excluded.item_type, payload_json = excluded.payload_json, status = excluded.status, scheduled_at = excluded.scheduled_at, revision = sync_items.revision + CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN 1 ELSE 0 END, updated_at = CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN excluded.updated_at ELSE sync_items.updated_at END"
+        ).bind(id, accountId, item.type, payload, item.status, scheduledAt, now));
+      }
+      if (statements.length) await env.DB.batch(statements);
+      const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC").bind(accountId).all();
+      return reply({ ok: true, items: (rows.results || []).map(row => ({ id: row.id, type: row.item_type, payload: JSON.parse(row.payload_json), status: row.status, scheduledAt: row.scheduled_at, revision: row.revision, updatedAt: row.updated_at })) }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/telegram/webhook") {
