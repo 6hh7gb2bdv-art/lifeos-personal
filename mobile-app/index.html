@@ -27,6 +27,7 @@ p{line-height:1.6}.muted{color:var(--muted);font-size:13px}
 .card{background:linear-gradient(145deg,#1c2a3dcc,#111c2cdd);border:1px solid var(--line);border-radius:19px;padding:16px}
 .stat{font-size:11px;color:var(--muted)}.number{font-size:30px;display:block;margin-top:8px}
 .wide{grid-column:1/-1}.bar{height:5px;background:#34435a;border-radius:8px;margin-top:12px;overflow:hidden}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--amber))}
+.analytics{margin-top:10px}.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.chart-head strong{font-size:13px}.chart{height:112px;margin-top:12px;display:flex;align-items:end;gap:7px;border-bottom:1px solid var(--line);padding:0 2px}.chart-col{flex:1;height:100%;display:flex;align-items:end;justify-content:center}.chart-col span{display:block;width:min(22px,70%);min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--blue),#527bb7);position:relative}.chart-col span i{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--muted);font-style:normal}.chart-labels{display:flex;justify-content:space-around;color:var(--muted);font-size:9px;margin-top:7px}.goal-meter{display:grid;grid-template-columns:75px 1fr 30px;align-items:center;gap:8px;margin-top:12px;font-size:10px;color:var(--muted)}.goal-meter .bar{margin:0;height:6px}
 .task{display:flex;align-items:center;gap:10px;padding:13px 2px;border-bottom:1px solid var(--line);font-size:13px}
 .task:last-child{border:0}.task input{accent-color:var(--blue);width:18px;height:18px}.task.done span{text-decoration:line-through;color:var(--muted)}
 button,input,textarea,select{font:inherit}
@@ -60,6 +61,8 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="card"><span class="stat">Actions ouvertes</span><strong class="number" id="open">0</strong></div>
 <div class="card"><span class="stat">Objectifs actifs</span><strong class="number" id="goals">0</strong></div>
 <div class="card wide"><span class="stat">Progression des actions</span><strong id="percent">0%</strong><div class="bar"><span id="bar"></span></div></div>
+<div class="card wide analytics"><div class="chart-head"><span class="stat">Activité des 7 derniers jours</span><strong id="weekTotal">0 action</strong></div><div id="weeklyChart" class="chart" aria-label="Graphique des actions terminées sur les sept derniers jours"></div><div class="chart-labels" id="weekLabels"></div></div>
+<div class="card wide"><div class="chart-head"><span class="stat">État des objectifs</span><strong id="goalSummary">0 actif</strong></div><div id="goalChart"></div></div>
 </div>
 <div class="section"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
@@ -108,16 +111,24 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
-function addTask(value){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false});save();render()}
+function addTask(value){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null});save();render()}
 $("quick").onsubmit=e=>{e.preventDefault();addTask($("quickInput").value);$("quickInput").value=""};
 $("taskForm").onsubmit=e=>{e.preventDefault();addTask($("taskInput").value);$("taskInput").value=""};
-function taskHTML(t){return '<div class="task '+(t.done?"done":"")+'"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><span>'+safe(t.text)+'</span><button class="delete" data-del="'+t.id+'">×</button></div>'}
-function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t)t.done=x.checked;save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()})}
+function taskHTML(t){return '<div class="task '+(t.done?"done":"")+'"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><span>'+safe(t.text)+'</span><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
+function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){t.done=x.checked;t.completedAt=x.checked?Date.now():null}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()})}
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;data.goals.unshift({name,area:$("area").value,progress:0});$("goalInput").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({body,date:new Date().toLocaleString("fr-FR")});$("note").value="";save();render()};
 function render(){
+data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
 $("open").textContent=data.tasks.filter(t=>!t.done).length;$("goals").textContent=data.goals.length;
 let pct=data.tasks.length?Math.round(data.tasks.filter(t=>t.done).length/data.tasks.length*100):0;$("percent").textContent=pct+"%";$("bar").style.width=pct+"%";
+const now=new Date();const days=Array.from({length:7},(_,i)=>{const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return d});
+const counts=days.map(d=>data.tasks.filter(t=>t.done&&t.completedAt&&new Date(t.completedAt)>=d&&new Date(t.completedAt)<new Date(d.getTime()+86400000)).length);
+const max=Math.max(1,...counts);$("weekTotal").textContent=counts.reduce((a,b)=>a+b,0)+" action(s)";
+$("weeklyChart").innerHTML=counts.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
+$("weekLabels").innerHTML=days.map(d=>'<span>'+d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
+$("goalSummary").textContent=data.goals.length+" actif(s)";
+$("goalChart").innerHTML=data.goals.length?data.goals.slice(0,5).map(g=>'<div class="goal-meter"><span>'+safe(g.area)+'</span><div class="bar"><span style="width:'+Math.max(0,Math.min(100,Number(g.progress)||0))+'%"></span></div><b>'+Math.round(Number(g.progress)||0)+'%</b></div>').join(""):'<p class="muted">Ajoute un objectif pour suivre sa progression ici.</p>';
 $("homeTasks").innerHTML=data.tasks.filter(t=>!t.done).slice(0,4).map(taskHTML).join("")||'<p class="muted">Aucune priorité. Ajoute une action.</p>';
 $("tasks").innerHTML=data.tasks.map(taskHTML).join("")||'<p class="muted">Aucune action enregistrée.</p>';bindTasks();
 $("goalList").innerHTML=data.goals.map((g,i)=>'<div class="card goal"><strong>'+safe(g.name)+'</strong><small>'+safe(g.area)+' · '+g.progress+'%</small><div class="bar"><span style="width:'+g.progress+'%"></span></div><button data-progress="'+i+'">+10 %</button></div>').join("")||'<p class="muted">Aucun objectif enregistré.</p>';
