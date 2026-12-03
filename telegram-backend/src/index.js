@@ -419,12 +419,12 @@ export default {
       let update;
       try { update = await request.json(); } catch { return reply({ error: "Invalid JSON" }, 400); }
       if (!Number.isInteger(update?.update_id)) return reply({ error: "Invalid Telegram update" }, 400);
-      const exists = await env.DB.prepare("SELECT update_id FROM processed_telegram_updates WHERE update_id = ?").bind(update.update_id).first();
-      if (exists) return reply({ ok: true, duplicate: true });
+      const claim = await env.DB.prepare("INSERT OR IGNORE INTO processed_telegram_updates (update_id) VALUES (?)").bind(update.update_id).run();
+      if (!claim.meta || Number(claim.meta.changes) !== 1) return reply({ ok: true, duplicate: true });
       try {
         await handleUpdate(update, env);
-        await env.DB.prepare("INSERT OR IGNORE INTO processed_telegram_updates (update_id) VALUES (?)").bind(update.update_id).run();
       } catch (error) {
+        await env.DB.prepare("DELETE FROM processed_telegram_updates WHERE update_id = ?").bind(update.update_id).run();
         console.error("Telegram update failed", error);
         return reply({ error: "Update processing failed" }, 500);
       }
