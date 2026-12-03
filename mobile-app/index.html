@@ -1151,7 +1151,7 @@ const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 function telegramItems(){
  const today=localDay();
  const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",revision:Number((data.telegramSyncRevisions||{})[String(t.id)])||0,status:t.done?"DONE":((data.telegramItemStatuses||{})[String(t.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[String(t.id)]||t.deadline||null),payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
- const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",revision:Number((data.telegramSyncRevisions||{})[id])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})[id]||(data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[id]||(h.time?today+"T"+h.time+":00":today+"T23:59:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
+ const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",revision:Number((data.telegramSyncRevisions||{})[id])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})[id]||(data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[id]||(h.time?today+"T"+h.time+":00":today+"T09:00:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
 }
 function applyTelegramStatus(item){
