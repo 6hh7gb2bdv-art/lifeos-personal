@@ -46,21 +46,21 @@ async function send(env, chatId, text, markup) {
   });
 }
 function parisDateTimeToISO(value) {
- const input=String(value||"").trim().toLowerCase().replace(/\\s+/g," ");
+ const input=String(value||"").trim().toLowerCase().replace(/\s+/g," ");
  if(!input)return null;
  const fmt={timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"};
  const now=Object.fromEntries(new Intl.DateTimeFormat("en-GB",fmt).formatToParts(new Date()).map(p=>[p.type,p.value]));
  let year=Number(now.year),month=Number(now.month),day=Number(now.day),hour=9,minute=0,rest=input;
- const tm=/(?:^|\\s)(\\d{1,2})(?:h|:)(\\d{0,2})$/.exec(rest);
+ const tm=/(?:^|\s)(\d{1,2})(?:h|:)(\d{0,2})$/.exec(rest);
  if(tm){hour=Number(tm[1]);minute=Number(tm[2]||0);rest=rest.slice(0,tm.index).trim()}
- else{const tm2=/(?:^|\\s)(\\d{1,2})$/.exec(rest);if(tm2&&/(demain|aujourd|apres|après|\\d{1,2}[\\/.-])/.test(rest)){hour=Number(tm2[1]);rest=rest.slice(0,tm2.index).trim()}}
+ else{const tm2=/(?:^|\s)(\d{1,2})$/.exec(rest);if(tm2&&/(demain|aujourd|apres|après|\d{1,2}[\/.-])/.test(rest)){hour=Number(tm2[1]);rest=rest.slice(0,tm2.index).trim()}}
  if(["demain","aujourd'hui","aujourdhui","apres-demain","après-demain",""].includes(rest)){
   const offset=rest==="demain"?1:(rest.startsWith("apres")||rest.startsWith("après"))?2:0;
   const base=new Date(Date.UTC(year,month-1,day+offset));year=base.getUTCFullYear();month=base.getUTCMonth()+1;day=base.getUTCDate();
  }else{
-  let m=/^(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{4}))?$/.exec(rest);
+  let m=/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{4}))?$/.exec(rest);
   if(m){day=Number(m[1]);month=Number(m[2]);if(m[3])year=Number(m[3]);else if(month<Number(now.month)||month===Number(now.month)&&day<Number(now.day))year++}
-  else{m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(rest);if(!m)return null;year=Number(m[1]);month=Number(m[2]);day=Number(m[3])}
+  else{m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(rest);if(!m)return null;year=Number(m[1]);month=Number(m[2]);day=Number(m[3])}
  }
  if(hour>23||minute>59)return null;
  const d=new Date(Date.UTC(year,month-1,day));
