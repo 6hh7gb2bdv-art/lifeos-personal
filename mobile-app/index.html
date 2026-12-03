@@ -2063,14 +2063,17 @@ $("backupImport").onchange=async e=>{
   const restored=normalizeDataState(payload);
   const serialized=JSON.stringify(restored);
   if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;
-  const previousData=data,previousStorage=localStorage.getItem(KEY),previousUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY);
+  const previousData=data,previousStorage=localStorage.getItem(KEY),previousUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY),previousLocalUpdatedAt=localUpdatedAt;
   try{
    localStorage.setItem(KEY,serialized);data=restored;markLocalMutation();render();
    status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";
   }catch(storageError){
    data=previousData;
+   clearTimeout(cloudSyncTimer);
+   localUpdatedAt=previousLocalUpdatedAt;
    if(previousStorage===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previousStorage);
    if(previousUpdatedAt===null)localStorage.removeItem(LOCAL_UPDATED_AT_KEY);else localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousUpdatedAt);
+   scheduleCloudSync(1500);
    throw new Error("La restauration a échoué. Les données précédentes ont été conservées.");
   }
  }catch(error){status.textContent="Restauration impossible : "+error.message;}
