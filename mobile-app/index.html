@@ -85,8 +85,8 @@ button,input,textarea,select{touch-action:manipulation}
 <div class="section" style="margin-top:8px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
 <div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
-<div class="section"><div class="eyebrow">TEMPS & PROGRESSION</div><h2>Tes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
-<div class="section"><div class="eyebrow">TON POINT DE SITUATION</div><h2>Aujourd'hui</h2></div>
+<div class="section"><div class="eyebrow">TEMPS & PROGRESSION</div><h2>Mes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
+<div class="section"><div class="eyebrow">MON POINT DE SITUATION</div><h2>Aujourd'hui</h2></div>
 <div class="card xp-card wide"><div class="xp-top"><div><div class="eyebrow">PROGRESSION</div><strong id="rankName">Rang I · Initiation</strong></div><div class="xp-value"><span id="xpTotal">0</span> XP</div></div><div class="level-line"><span id="levelLabel">Niveau 1</span><span id="xpNext">100 XP pour le niveau suivant</span></div><div class="bar"><span id="xpBar"></span></div><div class="milestone-pills" id="milestonePills"></div><div id="xpEvents" style="margin-top:14px"></div></div>
 <div class="grid">
 <div class="card"><span class="stat">Actions ouvertes</span><strong class="number" id="open">0</strong></div>
@@ -133,7 +133,7 @@ button,input,textarea,select{touch-action:manipulation}
 </section>
 
 <section class="view" id="health">
-<div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ta <em>santé.</em></h1>
+<div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ma <em>santé.</em></h1>
 <p class="muted">Activité, sommeil et récupération. Les données restent stockées localement dans ce navigateur.</p>
 <div class="card" style="margin-top:18px">
 <div class="chart-head"><strong>Synchronisation Apple Santé</strong><span class="status" id="healthStatus">● EN ATTENTE</span></div>
@@ -154,9 +154,9 @@ button,input,textarea,select{touch-action:manipulation}
 <li><strong>Créer le contenu du fichier.</strong> Ajoute l’action <strong>Texte</strong>. Saisis la structure ci-dessous. Remplace les deux mots entre crochets par les variables proposées par Raccourcis : « Date formatée » pour la date et le résultat « Somme » pour le nombre de pas.</li>
 </ol>
 <pre class="health-json">{"date":"[Date formatée]","steps":[Somme]}</pre>
-<ol start="8">
+<ol start="7">
 <li><strong>Enregistrer le fichier.</strong> Ajoute <strong>Enregistrer le fichier</strong>. Désactive « Demander où enregistrer » si cette option apparaît, puis choisis iCloud Drive ou « Sur mon iPhone ». Donne au fichier le nom <code>ines-os-sante.json</code>.</li>
-<li><strong>Tester et importer.</strong> Appuie sur ▶︎ pour exécuter le raccourci. Vérifie que le fichier a été créé. Reviens ensuite dans INES-OS, dans l’onglet <strong>Santé</strong>, et sélectionne ce fichier dans « Importer le fichier généré ».</li>
+<li><strong>Tester et importer.</strong> Appuie sur ▶︎ pour exécuter le raccourci. Vérifie que le fichier a été créé. Reviens ensuite dans INES-OS, dans l’onglet <strong>Ma santé</strong>, et sélectionne ce fichier dans « Importer le fichier généré ».</li>
 </ol>
 <p class="muted"><strong>Important :</strong> les mots entre crochets dans l’exemple ne doivent pas rester du texte ordinaire : insère les variables bleues depuis la barre de variables de Raccourcis. </p>
 </div>
@@ -204,7 +204,7 @@ button,input,textarea,select{touch-action:manipulation}
 <button class="active" data-page="home"><b>⌂</b>Accueil</button>
 <button data-page="work"><b>☷</b>Mes actions</button>
 <button data-page="journal"><b>▤</b>Mon journal</button>
-<button data-page="health"><b>♡</b>Santé</button><button data-page="finance"><b>€</b>Finance</button><button data-page="space"><b>◌</b>Espace</button>
+<button data-page="health"><b>♡</b>Ma santé</button><button data-page="finance"><b>€</b>Finance</button><button data-page="space"><b>◌</b>Espace</button>
 </nav>
 
 <script>
