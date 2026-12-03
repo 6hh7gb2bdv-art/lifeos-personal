@@ -7,7 +7,7 @@ function cors(request) {
   const origin = request.headers.get("Origin") || "*";
   return {
     "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
     "access-control-allow-headers": "authorization, content-type, x-ines-account",
     "vary": "Origin"
   };
