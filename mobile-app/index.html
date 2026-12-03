@@ -75,6 +75,26 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .deadline-item{padding:12px 0;border-bottom:1px solid var(--line)}.deadline-item:last-child{border-bottom:0}.deadline-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.deadline-head strong{font-size:13px;min-width:0}.deadline-time{font-size:11px;color:var(--muted);white-space:nowrap}.deadline-track{height:7px;background:#34435a;border-radius:8px;overflow:hidden;margin-top:9px}.deadline-track span{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),#e5b77f)}.deadline-track span.overdue{background:#e5a078}.deadline-meta{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:var(--muted);font-size:10px}.deadline-status{font-size:10px;color:var(--muted);margin-top:5px}
 
 button,input,textarea,select{touch-action:manipulation}
+
+/* RPG progression hero */
+.progress-hero{min-height: min(50svh,390px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:17px 18px 14px;margin:2px 0 18px;border:1px solid #ffffff17;border-radius:23px;background:radial-gradient(ellipse at 50% 48%,#263b5b66,transparent 58%),linear-gradient(145deg,#17263aee,#0e1929f2);overflow:hidden}
+.hero-topline,.hero-rank,.hero-xp-label,.hero-streak{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero-rank{justify-content:flex-start;flex-wrap:wrap}.hero-rank span{font-size:12px;font-weight:700;letter-spacing:.1px}.hero-rank strong{font-size:10px;color:var(--blue);letter-spacing:1px}
+.hero-state{font-size:8px;letter-spacing:1.2px;font-weight:800;padding:7px 9px;border:1px solid #ffffff22;border-radius:20px;color:#a7b3c4;white-space:nowrap}
+.hero-state.validated{color:#f18a7f;border-color:#f18a7f77;background:#f18a7f12}
+.hero-xp{display:grid;gap:7px}.hero-xp-label{font-size:9px;letter-spacing:1.2px;color:var(--muted)}.hero-xp-label strong{font-size:10px;color:var(--text);letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.hero-xp-track{height:4px;border-radius:10px;background:#ffffff18;overflow:hidden}.hero-xp-track span{display:block;width:0;height:100%;border-radius:10px;background:linear-gradient(90deg,#80a9e8,#ef8278);transition:width .45s cubic-bezier(.22,1,.36,1)}
+.hero-ring-wrap{position:relative;width:min(48vw,205px);aspect-ratio:1;margin:0 auto;display:grid;place-items:center;flex:0 1 auto}
+.hero-ring{width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+.hero-ring-track,.hero-ring-progress{fill:none;stroke-width:7}
+.hero-ring-track{stroke:#ffffff13}
+.hero-ring-progress{stroke:#82adf5;stroke-linecap:round;stroke-dasharray:590.62;stroke-dashoffset:590.62;transition:stroke-dashoffset .6s cubic-bezier(.22,1,.36,1),stroke .45s ease}
+.hero-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;pointer-events:none}
+.hero-ring-center strong{font-size:clamp(39px,12vw,55px);line-height:1;font-weight:650;letter-spacing:-2.5px;font-variant-numeric:tabular-nums}
+.hero-ring-center span{font-size:8px;letter-spacing:1.7px;color:var(--muted);font-weight:700}
+.hero-streak{font-size:9px;letter-spacing:1.1px;color:var(--muted);font-weight:700}.hero-streak span:last-child{font-variant-numeric:tabular-nums}
+.radar-card{padding:13px 10px 15px}.radar-wrap{width:100%;max-width:380px;margin:0 auto}.radar-wrap svg{width:100%;height:auto;overflow:visible}.radar-grid{fill:none;stroke:#ffffff19;stroke-width:1}.radar-axes{fill:none;stroke:#ffffff13;stroke-width:1}.radar-shape{fill:#e37b7440;stroke:#e88a81;stroke-width:2;stroke-linejoin:round;transition:points .5s ease}.radar-labels{fill:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}.radar-footnote{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
+@media(max-height:740px){.progress-hero{min-height: min(47svh,350px);gap:8px;padding:13px 16px}.hero-ring-wrap{width:min(42vw,170px)}}
 </style>
 </head>
 <body>
@@ -82,19 +102,28 @@ button,input,textarea,select{touch-action:manipulation}
 <header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="status">● SYSTEM ACTIVE</div></header>
 
 <section class="view active" id="home">
-<div class="section" style="margin-top:8px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
+<div class="progress-hero">
+ <div class="hero-topline">
+  <div class="hero-rank"><span id="rankName">Rang I · Initiation</span><strong id="levelLabel">LVL 01</strong></div>
+  <span class="hero-state" id="dayState">EN ATTENTE</span>
+ </div>
+ <div class="hero-xp">
+  <div class="hero-xp-label"><span>EXPÉRIENCE</span><strong><span id="xpTotal">0</span> / 100 XP</strong></div>
+  <div class="hero-xp-track"><span id="xpBar"></span></div>
+ </div>
+ <div class="hero-ring-wrap">
+  <svg class="hero-ring" viewBox="0 0 220 220" role="img" aria-label="Synchronisation quotidienne">
+   <circle class="hero-ring-track" cx="110" cy="110" r="94"/>
+   <circle class="hero-ring-progress" id="heroRingProgress" cx="110" cy="110" r="94"/>
+  </svg>
+  <div class="hero-ring-center"><strong id="heroPercent">0%</strong><span>SYNCHRONISATION</span></div>
+ </div>
+ <div class="hero-streak"><span id="heroStreak">SÉRIE : 0 JOUR</span><span id="heroCount">0 / 0 VALIDÉS</span></div>
+</div>
+<div class="section" style="margin-top:22px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
 <div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
 <div class="section"><div class="eyebrow">TEMPS & PROGRESSION</div><h2>Mes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
-<div class="section"><div class="eyebrow">MON POINT DE SITUATION</div><h2>Aujourd'hui</h2></div>
-<div class="card xp-card wide"><div class="xp-top"><div><div class="eyebrow">PROGRESSION</div><strong id="rankName">Rang I · Initiation</strong></div><div class="xp-value"><span id="xpTotal">0</span> XP</div></div><div class="level-line"><span id="levelLabel">Niveau 1</span><span id="xpNext">100 XP pour le niveau suivant</span></div><div class="bar"><span id="xpBar"></span></div><div class="milestone-pills" id="milestonePills"></div><div id="xpEvents" style="margin-top:14px"></div></div>
-<div class="grid">
-<div class="card"><span class="stat">Actions ouvertes</span><strong class="number" id="open">0</strong></div>
-<div class="card"><span class="stat">Objectifs actifs</span><strong class="number" id="goals">0</strong></div>
-<div class="card wide progress-card"><div class="progress-head"><span class="stat">Progression des actions</span><strong id="percent">0%</strong></div><div class="bar"><span id="bar"></span></div></div>
-<div class="card wide analytics"><div class="chart-head"><span class="stat">Activité des 7 derniers jours</span><strong id="weekTotal">0 action</strong></div><div id="weeklyChart" class="chart" aria-label="Graphique des actions terminées sur les sept derniers jours"></div><div class="chart-labels" id="weekLabels"></div></div>
-<div class="card wide"><div class="chart-head"><span class="stat">État des objectifs</span><strong id="goalSummary">0 actif</strong></div><div id="goalChart"></div></div>
-</div>
 </section>
 
 <section class="view" id="work"><div class="eyebrow">ORGANISATION PERSONNELLE</div><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion" open><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
@@ -197,7 +226,15 @@ button,input,textarea,select{touch-action:manipulation}
 <strong>Où sont stockées tes données ?</strong>
 <p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
 </div>
-</section>
+<div class="section"><div class="eyebrow">PROGRESSION RPG</div><h2>Attributs</h2></div>
+<div class="card radar-card"><div class="radar-wrap"><svg id="attributeRadar" viewBox="0 0 320 286" role="img" aria-label="Radar des six domaines">
+<polygon class="radar-grid" points="160,28 260,85 260,201 160,258 60,201 60,85"/>
+<polygon class="radar-grid" points="160,74 220,108 220,178 160,212 100,178 100,108"/>
+<polygon class="radar-grid" points="160,120 180,131 180,155 160,166 140,155 140,131"/>
+<g class="radar-axes"><path d="M160 28V258 M60 85L260 201 M260 85L60 201"/></g>
+<polygon id="radarShape" class="radar-shape" points="160,258 160,258 160,258 160,258 160,258 160,258"/>
+<g class="radar-labels"><text x="160" y="15" text-anchor="middle">SANTÉ</text><text x="270" y="79" text-anchor="start">TRAVAIL</text><text x="270" y="218" text-anchor="start">CRÉATION</text><text x="160" y="278" text-anchor="middle">FINANCES</text><text x="49" y="218" text-anchor="end">APPRENTISSAGE</text><text x="49" y="79" text-anchor="end">RELATIONS</text></g>
+</svg></div><div class="radar-footnote">Progression calculée à partir des actions et habitudes associées à chaque domaine.</div></div></section>
 </main>
 
 <nav>
@@ -234,7 +271,40 @@ function taskXP(t){return Math.round(8+(Number(t.difficulty)||2)*5+(Number(t.imp
 function logXP(type,amount,label){data.progression.events.unshift({id:Date.now()+Math.random(),type,amount,label,date:Date.now()});data.progression.events=data.progression.events.slice(0,12)}
 function awardTask(t){if(t.xpAwarded)return;let n=taskXP(t);if(t.deadline&&t.deadline<new Date().toISOString().slice(0,10))n=Math.round(n*.75);data.progression.xp+=n;t.xpAwarded=true;t.xpAwardedAmount=n;logXP("gain",n,"Action terminée : "+t.text)}
 function applyMissedDeadlines(){const today=new Date().toISOString().slice(0,10);data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text)}})}
-function renderProgression(){const xp=Math.max(0,Number(data.progression.xp)||0),level=Math.floor(xp/100)+1,into=xp%100,ranks=["Initiation","Régularité","Maîtrise","Élite","Excellence"],ri=Math.min(4,Math.floor((level-1)/5));$("xpTotal").textContent=xp;$("levelLabel").textContent="Niveau "+level;$("rankName").textContent="Rang "+["I","II","III","IV","V"][ri]+" · "+ranks[ri];$("xpNext").textContent=(100-into)+" XP pour le niveau suivant";$("xpBar").style.width=into+"%";const start=new Date(data.progression.cycleStart+"T12:00:00"),now=new Date(),day=Math.max(1,Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1);$("milestonePills").innerHTML=[7,14,33,66,96,132].map(n=>'<span class="milestone-pill '+(day>=n?'done':'')+'">J'+n+(day>=n?' ✓':'')+'</span>').join("");$("xpEvents").innerHTML=data.progression.events.length?data.progression.events.slice(0,3).map(e=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted);padding:4px 0"><span>'+safe(e.label)+'</span><b style="color:'+(e.type==="loss"?'#e5a078':'#8bc9a6')+'">'+(e.type==="loss"?"−":"+")+e.amount+' XP</b></div>').join(""):'<div class="muted" style="font-size:10px;margin-top:8px">Les gains et malus apparaîtront ici.</div>'}
+function renderProgression(){renderHero()}
+function dayHasCompletion(day){
+ return data.habits.some(h=>Array.isArray(h.logs)&&h.logs.includes(day))||data.tasks.some(t=>t.done&&t.completedAt&&localDay(new Date(t.completedAt))===day);
+}
+function getCurrentStreak(){
+ let cursor=localDay(),count=0;
+ if(!dayHasCompletion(cursor)){const y=new Date();y.setDate(y.getDate()-1);cursor=localDay(y);if(!dayHasCompletion(cursor))return 0}
+ while(dayHasCompletion(cursor)&&count<3660){count++;const d=new Date(cursor+"T12:00:00");d.setDate(d.getDate()-1);cursor=localDay(d)}
+ return count;
+}
+function renderHero(){
+ const today=localDay(),habits=data.habits;
+ const dueTasks=data.tasks.filter(t=>t.deadline===today);
+ const doneTasks=dueTasks.filter(t=>t.done).length;
+ const doneHabits=habits.filter(h=>Array.isArray(h.logs)&&h.logs.includes(today)).length;
+ const total=dueTasks.length+habits.length,done=doneTasks+doneHabits;
+ const pct=total?Math.round(done/total*100):0;
+ const xp=Math.max(0,Number(data.progression.xp)||0),level=Math.floor(xp/100)+1,into=xp%100;
+ const ranks=["Initiation","Régularité","Maîtrise","Élite","Excellence"],ri=Math.min(4,Math.floor((level-1)/5));
+ $("rankName").textContent="Rang "+["I","II","III","IV","V"][ri]+" · "+ranks[ri];
+ $("levelLabel").textContent="LVL "+String(level).padStart(2,"0");
+ $("xpTotal").textContent=xp;
+ $("xpBar").style.width=into+"%";
+ const ring=$("heroRingProgress"),circ=2*Math.PI*94;
+ ring.style.strokeDasharray=String(circ);
+ ring.style.strokeDashoffset=String(circ*(1-pct/100));
+ const hue=Math.round(210*(1-pct/100));
+ ring.style.stroke="hsl("+hue+" 78% 64%)";
+ $("heroPercent").textContent=pct+"%";
+ $("dayState").textContent=pct>=50?"JOURNÉE VALIDÉE":"EN ATTENTE";
+ $("dayState").classList.toggle("validated",pct>=50);
+ $("heroStreak").textContent="SÉRIE : "+getCurrentStreak()+" "+(getCurrentStreak()>1?"JOURS":"JOUR");
+ $("heroCount").textContent=done+" / "+total+" VALIDÉS";
+}
 function stepXP(step){return 10+(Math.max(1,Math.min(5,Number(step.difficulty)||2))-2)*5}
 function toggleGoalStep(g,step,checked){if(!g||!step)return;if(checked&&!step.done){step.done=true;if(!step.xpAwarded){const reward=stepXP(step);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;step.xpAwarded=true;step.xpAwardedAmount=reward;logXP("gain",reward,"Étape accomplie : "+step.text)}}else if(!checked&&step.done){step.done=false;if(step.xpAwarded){const refund=Number(step.xpAwardedAmount)||stepXP(step);data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Étape décochée : "+step.text);step.xpAwarded=false;step.xpAwardedAmount=0}}g.progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0}
 function completeGoal(i){const g=data.goals[i];if(!g)return;g.completedAt=Date.now();if(!g.xpAwarded){const reward=60;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;g.xpAwarded=true;g.xpAwardedAmount=reward;logXP("gain",reward,"Objectif accompli : "+g.name)}data.completedGoals.unshift(g);data.goals.splice(i,1);save();render()}
@@ -269,19 +339,11 @@ $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
 function render(){
 applyMissedDeadlines();
-if(currentPage==="home"){renderProgression();renderHomeHabits();renderHomeDeadlines()}
+if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
-if(currentPage==="space")renderAnnualHabitStats();
+if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
-if(currentPage==="home"){$("open").textContent=data.tasks.filter(t=>!t.done).length;$("goals").textContent=data.goals.length;
-let pct=data.tasks.length?Math.round(data.tasks.filter(t=>t.done).length/data.tasks.length*100):0;$("percent").textContent=pct+"%";$("bar").style.width=pct+"%";
-const now=new Date();const days=Array.from({length:7},(_,i)=>{const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return d});
-const counts=days.map(d=>data.tasks.filter(t=>t.done&&t.completedAt&&new Date(t.completedAt)>=d&&new Date(t.completedAt)<new Date(d.getTime()+86400000)).length);
-const max=Math.max(1,...counts);$("weekTotal").textContent=counts.reduce((a,b)=>a+b,0)+" action(s)";
-$("weeklyChart").innerHTML=counts.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
-$("weekLabels").innerHTML=days.map(d=>'<span>'+d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
-$("goalSummary").textContent=data.goals.length+" actif(s)";
-$("goalChart").innerHTML=data.goals.length?data.goals.slice(0,5).map(g=>'<div class="goal-meter"><span>'+safe(g.area)+'</span><div class="bar"><span style="width:'+Math.max(0,Math.min(100,Number(g.progress)||0))+'%"></span></div><b>'+Math.round(Number(g.progress)||0)+'%</b></div>').join(""):'<p class="muted">Ajoute un objectif pour suivre sa progression ici.</p>';
+if(currentPage==="home"){renderProgression();
 const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")}).slice(0,4);
 const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>!x.s.done)).slice(0,8);
 const taskMarkup=openTasks.map(taskHTML).join("");
@@ -375,6 +437,20 @@ function renderHomeHabits(){
  const today=localDay();
  $("homeHabits").innerHTML=data.habits.length?data.habits.map((habit,i)=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
  document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
+}
+function renderAttributeRadar(){
+ const domains=["Santé","Travail","Création","Finances","Apprentissage","Relations"];
+ const values=domains.map(domain=>{
+  const tasks=data.tasks.filter(t=>t.area===domain);
+  const habits=data.habits.filter(h=>(h.area||h.domain)===domain);
+  const total=tasks.length+habits.length;
+  if(!total)return 0;
+  const done=tasks.filter(t=>t.done).length+habits.filter(h=>Array.isArray(h.logs)&&h.logs.includes(localDay())).length;
+  return Math.max(0,Math.min(100,done/total*100));
+ });
+ const cx=160,cy=143,r=115;
+ const points=values.map((v,i)=>{const a=(-Math.PI/2)+(i*Math.PI/3),rr=r*v/100;return (cx+Math.cos(a)*rr).toFixed(1)+","+(cy+Math.sin(a)*rr).toFixed(1)}).join(" ");
+ $("radarShape").setAttribute("points",points);
 }
 function renderAnnualHabitStats(){
  const now=new Date(),year=now.getFullYear(),today=localDay(),yearStart=localDay(new Date(year,0,1));
