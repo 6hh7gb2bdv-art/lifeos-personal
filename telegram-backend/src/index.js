@@ -58,7 +58,7 @@ function itemLabel(item, today) {
   return (item.item_type === "task" ? "⬜ " + deadlineEmoji(item, today) + " " + difficultyEmoji(item) : "⬜ 🔁") + " " + title;
 }
 function itemOpenButton(item, label) {
-  return { text: label || "Ouvrir dans INES-OS", url: itemDeepLink(item) };
+  return { text: "💟", url: itemDeepLink(item) };
 }
 function keyboard() {
   return { inline_keyboard: [[
