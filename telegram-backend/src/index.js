@@ -535,7 +535,8 @@ async function handleAccountAPI(request, env, headers, url) {
 
     const isBeacon = path === "/api/account/sync/beacon" && method === "POST";
     const isSync = path === "/api/account/sync" && (method === "GET" || method === "PUT");
-    if (isBeacon || isSync) {
+    const isAIContext = path === "/api/account/ai-context" && method === "GET";
+    if (isBeacon || isSync || isAIContext) {
       let body = null;
       let token = accountBearerToken(request);
       if (method === "PUT" || isBeacon) {
@@ -546,6 +547,39 @@ async function handleAccountAPI(request, env, headers, url) {
       if (!session) return accountError("Session invalide ou expirée.", 401, headers);
 
       const expiresAt = accountSessionExpiry();
+      if (isAIContext) {
+        const allowedSections = new Set([
+          "tasks", "goals", "completedGoals", "habits", "notes",
+          "health", "healthGoals", "healthTrackers", "attributeHistory",
+          "finance", "progression"
+        ]);
+        const requested = String(url.searchParams.get("sections") || "")
+          .split(",").map(value => value.trim()).filter(Boolean);
+        if (!requested.length) {
+          return accountError("Précise les sections à lire dans le paramètre sections.", 400, headers);
+        }
+        if (requested.length > allowedSections.size || requested.some(section => !allowedSections.has(section))) {
+          return accountError("Une ou plusieurs sections demandées ne sont pas autorisées.", 400, headers);
+        }
+        let userData;
+        try { userData = JSON.parse(session.data_json || "{}"); }
+        catch { return accountError("Données cloud illisibles.", 500, headers); }
+        if (!userData || typeof userData !== "object" || Array.isArray(userData)) {
+          return accountError("État INES-OS invalide.", 500, headers);
+        }
+        const selectedData = {};
+        for (const section of [...new Set(requested)]) {
+          if (Object.prototype.hasOwnProperty.call(userData, section)) selectedData[section] = userData[section];
+        }
+        await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
+        return reply({
+          ok: true,
+          readOnly: true,
+          schemaVersion: 1,
+          updatedAt: session.updated_at,
+          sections: selectedData
+        }, 200, headers);
+      }
       if (method === "GET") {
         await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
         let userData;
