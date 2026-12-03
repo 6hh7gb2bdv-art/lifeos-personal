@@ -2134,6 +2134,7 @@ function plannerParseJSON(raw){
  text=plannerNormalizeObjectCollections(text);
  text=text.replace(/("(?:goals|tasks|habits|healthGoals|healthTrackers)"\s*:\s*)(?=,|})/g,"$1[]");
  text=text.replace(/("days"\s*:\s*)(\d+(?:\s*,\s*\d+)+)(?=\s*[}\]])/g,"$1[$2]");
+ text=text.replace(/("days"\s*:\s*)([0-6])(?=\s*[},\]])/g,"$1[$2]");
  text=text.replace(/,\s*([}\]])/g,"$1");
  let parsed;
  try{parsed=JSON.parse(text)}catch(error){
