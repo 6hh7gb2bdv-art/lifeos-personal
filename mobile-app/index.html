@@ -809,9 +809,43 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
 .quick-detail-grid input,.quick-detail-grid select{min-width:0;padding:12px 10px;font-size:13px}
 .quick-create{width:100%;min-height:46px}
 .health-goal-values{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0;color:var(--text-secondary);font-size:12px}.health-log-form{display:flex;gap:8px;margin-top:12px}.health-log-form input{flex:1;min-width:0}.health-log-form button{flex:0 0 auto;padding:10px 13px;border:1px solid rgba(54,214,160,.3);border-radius:11px;background:rgba(54,214,160,.1);color:#9CE8CA;font-weight:650}.health-goal-values span{white-space:nowrap}
+
+/* Per-tab Mana palette — the underlying Obsidian / Deep Navy surfaces remain constant */
+body{--tab-accent:#00D4FF;--tab-soft:rgba(0,212,255,.12);--tab-border:rgba(0,212,255,.34);--tab-glow:rgba(0,212,255,.22)}
+body[data-page="work"]{--tab-accent:#38BDF8;--tab-soft:rgba(56,189,248,.12);--tab-border:rgba(56,189,248,.34);--tab-glow:rgba(56,189,248,.22)}
+body[data-page="journal"]{--tab-accent:#F08BB4;--tab-soft:rgba(240,139,180,.12);--tab-border:rgba(240,139,180,.34);--tab-glow:rgba(240,139,180,.20)}
+body[data-page="health"]{--tab-accent:#36D6A0;--tab-soft:rgba(54,214,160,.12);--tab-border:rgba(54,214,160,.34);--tab-glow:rgba(54,214,160,.20)}
+body[data-page="finance"]{--tab-accent:#F5B84B;--tab-soft:rgba(245,184,75,.12);--tab-border:rgba(245,184,75,.34);--tab-glow:rgba(245,184,75,.20)}
+body[data-page="space"]{--tab-accent:#A99BFF;--tab-soft:rgba(169,155,255,.12);--tab-border:rgba(169,155,255,.34);--tab-glow:rgba(169,155,255,.20)}
+body[data-page] .logo span,body[data-page] h1 em,body[data-page] .page-title em,
+body[data-page] nav button.active,body[data-page] .hero-rank strong,
+body[data-page] .work-accordion summary:after{color:var(--tab-accent)!important}
+body[data-page] nav button.active{background:var(--tab-soft)!important}
+body[data-page] .add button:not(.primary){color:var(--tab-accent)!important;border-color:var(--tab-border)!important}
+body[data-page] .primary,body[data-page] .add button.primary{
+ background:var(--tab-soft)!important;border-color:var(--tab-border)!important;color:var(--tab-accent)!important;
+ box-shadow:0 3px 14px var(--tab-glow)!important
+}
+body[data-page] input:focus,body[data-page] textarea:focus,body[data-page] select:focus{border-color:var(--tab-border)!important;box-shadow:0 0 0 3px var(--tab-soft)!important}
+body[data-page] input[type=checkbox]:checked{background:var(--tab-accent)!important;border-color:var(--tab-accent)!important}
+body[data-page] .bar span,body[data-page] .deadline-track span,body[data-page] .hero-xp-track span{background:var(--tab-accent)!important;filter:none!important}
+body[data-page] .hero-ring-progress{stroke:var(--tab-accent)!important;filter:drop-shadow(0 0 7px var(--tab-glow))!important}
+body[data-page] .hero-ring-wrap.xp-pulse .hero-ring-progress,body[data-page] .hero-ring-wrap.level-up .hero-ring-progress{stroke:var(--tab-accent)!important}
+body[data-page] .goal-tabs button.active,body[data-page] .milestone-pill.done{background:var(--tab-soft)!important;border-color:var(--tab-border)!important;color:var(--tab-accent)!important}
+body[data-page] .chart-col span{background:linear-gradient(180deg,var(--tab-accent),rgba(148,163,184,.35))!important;box-shadow:none!important}
+body[data-page] .radar-shape{fill:var(--tab-soft)!important;stroke:var(--tab-accent)!important;filter:none!important}
+body[data-page] .health-help-toggle{color:var(--tab-accent)!important;border-color:var(--tab-border)!important}
+body[data-page] .health-log-form button{color:var(--tab-accent)!important;border-color:var(--tab-border)!important;background:var(--tab-soft)!important}
+#quickExpand{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 46px!important;width:46px!important;min-width:46px!important;height:46px!important;min-height:46px!important;padding:0!important;line-height:1!important;text-align:center!important;font-size:24px!important;font-weight:500!important}
+#quickExpand::first-letter{line-height:1!important}
+.health-accordion{margin:14px 0!important}
+.health-accordion summary{min-height:62px!important;padding:18px!important}
+.health-accordion .accordion-body{padding:0 14px 16px!important}
+.health-accordion .accordion-body>.form{margin-top:12px!important}
+.health-accordion .accordion-body>.section{margin-top:24px!important}
 </style>
 </head>
-<body>
+<body data-page="home">
 <main>
 <header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="header-controls"><div class="status">● SYSTEM ACTIVE</div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div></header>
 
@@ -893,7 +927,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
 <section class="view" id="health">
 <div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ma <em>santé.</em></h1>
 <p class="muted">Activité, sommeil et récupération. Les données restent stockées localement dans ce navigateur.</p>
-<div class="section"><div class="eyebrow">DÉVELOPPEMENT</div><h2>Mes objectifs</h2></div>
+<details class="work-accordion health-accordion"><summary>Mes objectifs <span>Capacités physiques et cognitives</span></summary><div class="accordion-body">
 <p class="muted">Définis une capacité à développer, avec une mesure de départ et une cible facultatives. Tu peux aussi créer un objectif entièrement personnalisé.</p>
 <form class="card form" id="healthGoalForm">
 <input id="healthGoalName" maxlength="100" placeholder="Nom de l’objectif — ex. : mobilité des hanches" required>
@@ -903,7 +937,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
 <label class="stat" for="healthGoalDeadline">Échéance (facultative)</label><input id="healthGoalDeadline" type="date">
 <textarea id="healthGoalDescription" rows="2" maxlength="500" placeholder="Description ou méthode de mesure (facultatif)"></textarea>
 <button class="primary" type="submit">Créer mon objectif</button></form><div id="healthGoalList"></div>
-<div class="section"><div class="eyebrow">OBSERVATION</div><h2>Mon suivi personnalisé</h2></div>
+</div></details><details class="work-accordion health-accordion"><summary>Mon suivi physique <span>Mesures, performances et récupération</span></summary><div class="accordion-body">
 <p class="muted">Crée des indicateurs libres, indépendants d’un objectif. Chaque saisie est conservée dans un historique.</p>
 <form class="card form" id="healthTrackerForm"><input id="healthTrackerName" maxlength="100" placeholder="Indicateur — ex. : niveau de fatigue" required>
 <select id="healthTrackerType"><option value="number">Nombre</option><option value="duration">Durée (minutes)</option><option value="scale">Échelle de 1 à 10</option><option value="text">Observation libre</option></select>
@@ -938,7 +972,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:va
 <div id="healthMetrics" class="health-grid"><div class="card wide health-empty">Aucune donnée pour le moment. La prochaine étape sera de configurer le Raccourci iOS qui transmettra les mesures sélectionnées.</div></div>
 <div class="section"><div class="eyebrow">PÉRIMÈTRE</div><h2>Mesures prévues</h2></div>
 <div class="card"><p class="muted">Pas · Distance · Calories actives · Minutes d’exercice · Sommeil · Fréquence cardiaque au repos · Entraînements</p></div>
-</section>
+</div></details>
 
 <section class="view" id="finance">
 <div class="eyebrow">CAPITALISATION</div><h1 class="page-title">Mon <em>épargne.</em></h1>
@@ -1080,7 +1114,7 @@ syncSFXButton();
 
 const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
+function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
 function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false});save();render()}
 function addAttributeEvent(id,domain,points,source,date=Date.now()){if(!domain||domain==="Personnel"||data.attributeHistory.some(e=>e.id===id))return;data.attributeHistory.push({id,domain,points:Math.max(0,Number(points)||0),source,date})}
