@@ -1,4 +1,4 @@
-const CACHE = "ines-os-v16";
+const CACHE = "ines-os-v17";
 
 const FILES = [
   "./",
