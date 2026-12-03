@@ -233,6 +233,100 @@ async function handleUpdate(update, env) {
     await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
   }
 }
+function parisParts(date) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(date);
+  return Object.fromEntries(parts.map(part => [part.type, part.value]));
+}
+function slotMatches(now, hour, minute) {
+  const p = parisParts(now);
+  const current = Number(p.hour) * 60 + Number(p.minute);
+  const start = Math.floor(current / 5) * 5;
+  return start === hour * 60 + minute;
+}
+function scheduledLocalParts(value) {
+  if (!value) return null;
+  const raw = String(value);
+  let match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(raw);
+  if (match) return { day: match[1], hour: Number(match[2]), minute: Number(match[3]) };
+  match = /^(\d{4}-\d{2}-\d{2})$/.exec(raw);
+  if (match) return { day: match[1], hour: 9, minute: 0 };
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return null;
+  const p = parisParts(date);
+  return { day: p.year + "-" + p.month + "-" + p.day, hour: Number(p.hour), minute: Number(p.minute) };
+}
+async function deliverOnce(env, accountId, chatId, key, type, scheduledFor, message, markup) {
+  const reservation = await env.DB.prepare("INSERT OR IGNORE INTO telegram_deliveries (delivery_key, account_id, telegram_chat_id, delivery_type, scheduled_for) VALUES (?, ?, ?, ?, ?)")
+    .bind(key, accountId, chatId, type, scheduledFor).run();
+  if (!reservation.meta || Number(reservation.meta.changes) !== 1) return false;
+  try {
+    const sent = await send(env, chatId, message, markup);
+    await env.DB.prepare("UPDATE telegram_deliveries SET message_id = ?, sent_at = ? WHERE delivery_key = ?")
+      .bind(String(sent.message_id), new Date().toISOString(), key).run();
+    return true;
+  } catch (error) {
+    await env.DB.prepare("DELETE FROM telegram_deliveries WHERE delivery_key = ? AND sent_at IS NULL").bind(key).run();
+    throw error;
+  }
+}
+async function runNotifications(env, now) {
+  if (!env.DB || !env.TELEGRAM_BOT_TOKEN) return;
+  const p = parisParts(now);
+  const day = p.year + "-" + p.month + "-" + p.day;
+  const hh = Number(p.hour), mm = Number(p.minute);
+  const slot = Math.floor(mm / 5) * 5;
+  const links = await env.DB.prepare("SELECT account_id, telegram_chat_id FROM telegram_links").all();
+  for (const link of links.results || []) {
+    const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision FROM sync_items WHERE account_id = ? AND status IN ('PENDING','POSTPONED')").bind(link.account_id).all();
+    const items = (rows.results || []).map(row => ({ ...row, payload: JSON.parse(row.payload_json || "{}"), schedule: scheduledLocalParts(row.scheduled_at) }));
+    const todays = items.filter(item => item.schedule && item.schedule.day === day && item.status !== "CANCELLED");
+    if (hh === 8 && slot === 0) {
+      const tasks = todays.filter(x => x.item_type === "task");
+      const habits = todays.filter(x => x.item_type === "habit");
+      const lines = ["Bonjour. Voici ton programme du jour :"];
+      if (tasks.length) lines.push("", "Actions", ...tasks.map(x => "• " + String(x.payload.text || "Action").slice(0, 100)));
+      if (habits.length) lines.push("", "Habitudes", ...habits.map(x => "• " + String(x.payload.name || "Habitude").slice(0, 100) + (x.schedule ? " — " + String(x.schedule.hour).padStart(2, "0") + ":" + String(x.schedule.minute).padStart(2, "0") : "")));
+      if (!tasks.length && !habits.length) lines.push("", "Aucun élément planifié ou synchronisé pour aujourd’hui.");
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "morning:" + link.account_id + ":" + day, "morning_summary", day + "T08:00", lines.join("\n"), keyboard());
+    }
+    if ((hh === 14 || hh === 18) && slot === 0) {
+      const pending = todays.filter(x => x.status === "PENDING" && x.schedule && (x.item_type === "task" || x.item_type === "habit"));
+      const label = hh === 14 ? "Rappel de 14 h" : "Rappel de 18 h";
+      const lines = [label + " — voici ce qu’il reste à faire :"];
+      if (pending.length) lines.push(...pending.map(x => "• " + String(x.payload.text || x.payload.name || "Élément").slice(0, 110)));
+      else lines.push("Tout est à jour pour le moment.");
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "reminder:" + link.account_id + ":" + day + ":" + hh, "global_reminder", day + "T" + String(hh).padStart(2, "0") + ":00", lines.join("\n"), keyboard());
+    }
+    const due = todays.filter(x => x.schedule && x.schedule.hour === hh && Math.floor(x.schedule.minute / 5) === Math.floor(mm / 5));
+    const dueHabits = due.filter(x => x.item_type === "habit");
+    if (dueHabits.length) {
+      const names = dueHabits.map(x => "• " + String(x.payload.name || "Habitude").slice(0, 100));
+      const buttons = dueHabits.slice(0, 8).map(x => [{ text: "Fait : " + String(x.payload.name || "Habitude").slice(0, 35), callback_data: "item:DONE:" + x.id + ":" + x.revision }]);
+      const minuteKey = String(hh).padStart(2, "0") + ":" + String(slot).padStart(2, "0");
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "habit-time:" + link.account_id + ":" + day + ":" + minuteKey, "habit_group", day + "T" + minuteKey, "Habitudes prévues à " + minuteKey + "\n" + names.join("\n"), { inline_keyboard: buttons });
+    }
+    for (const item of due.filter(x => x.item_type === "task")) {
+      const title = String(item.payload.text || "Action").slice(0, 150);
+      const timeKey = String(hh).padStart(2, "0") + ":" + String(slot).padStart(2, "0");
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, "C’est l’heure de cette action : " + title, { inline_keyboard: [[
+        { text: "Fait", callback_data: "item:DONE:" + item.id + ":" + item.revision },
+        { text: "Reporter", callback_data: "item:POSTPONED:" + item.id + ":" + item.revision },
+        { text: "Annuler", callback_data: "item:CANCELLED:" + item.id + ":" + item.revision }
+      ]] });
+    }
+    if (hh === 23 && slot === 55) {
+      for (const item of todays.filter(x => x.status === "PENDING")) {
+        const nextRevision = Number(item.revision) + 1;
+        const nowISO = now.toISOString();
+        await env.DB.batch([
+          env.DB.prepare("UPDATE sync_items SET status = 'MISSED', revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ? AND status = 'PENDING'").bind(nextRevision, nowISO, link.account_id, item.id, item.revision),
+          env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) VALUES (?, ?, ?, 'daily_closure', 'PENDING', 'MISSED', ?, 'system', ?)").bind(randomToken(16), link.account_id, item.id, nextRevision, nowISO)
+        ]);
+      }
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "closure:" + link.account_id + ":" + day, "daily_closure", day + "T23:55", "Clôture de la journée effectuée. Les éléments restés sans réponse sont classés « non réalisés ».", keyboard());
+    }
+  }
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -312,7 +406,6 @@ export default {
     return reply({ error: "Not found" }, 404, headers);
   },
   async scheduled(controller, env, ctx) {
-    // Notification scheduler is intentionally deferred until PWA sync is live.
-    ctx.waitUntil(Promise.resolve());
+    ctx.waitUntil(runNotifications(env, new Date(controller.scheduledTime || Date.now())));
   }
 };
