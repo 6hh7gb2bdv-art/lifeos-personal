@@ -96,20 +96,93 @@ async function handleStart(message, env) {
   if (linked) await send(env, chatId, "INES-OS est connecté. Choisis une commande.", keyboard());
   else await send(env, chatId, "Pour connecter INES-OS, ouvre l’application, génère un code de liaison puis envoie /start suivi de ce code ici.\n\nExemple : /start ABC123");
 }
+
+function helpText() {
+  return [
+    "GUIDE DES EMOJIS — INES-OS",
+    "",
+    "REPÈRES DANS UNE ACTION",
+    "⬜ Action à faire",
+    "🔁 Habitude récurrente",
+    "💟 Ouvrir directement la fiche dans INES-OS",
+    "",
+    "ÉCHÉANCE — 1er emoji",
+    "🔴 En retard",
+    "🟠 Échéance aujourd’hui",
+    "🟡 Échéance demain",
+    "📅 Échéance ultérieure",
+    "♾️ Aucune échéance définie",
+    "",
+    "DIFFICULTÉ — 2e emoji",
+    "🟢 Facile",
+    "🟡 Moyenne",
+    "🟠 Difficile",
+    "🔥 Très difficile",
+    "",
+    "STATUT",
+    "Réalisé : terminé dans INES-OS",
+    "Non réalisé : marqué comme non réalisé",
+    "Reporté : nouvelle date planifiée",
+    "À faire : encore en attente",
+    "",
+    "Telegram sert à consulter et ouvrir les fiches. Les statuts et les XP se gèrent uniquement dans INES-OS."
+  ].join("\n");
+}
+function taskGroupLabel(item, today) {
+  if (item.status === "DONE") return "RÉALISÉES";
+  if (item.status === "MISSED") return "NON RÉALISÉES";
+  if (item.status === "POSTPONED") return "REPORTÉES";
+  const deadline = item.payload && item.payload.deadline;
+  if (!deadline) return "SANS ÉCHÉANCE";
+  if (deadline < today) return "EN RETARD";
+  if (deadline === today) return "À FAIRE AUJOURD’HUI";
+  const tomorrow = new Date(today + "T12:00:00");
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const next = tomorrow.getFullYear() + "-" + String(tomorrow.getMonth()+1).padStart(2,"0") + "-" + String(tomorrow.getDate()).padStart(2,"0");
+  return deadline === next ? "DEMAIN" : "PLUS TARD";
+}
 async function showItems(env, chatId, accountId, type) {
   const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
   const query = type === "habit"
     ? "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status != 'CANCELLED' ORDER BY scheduled_at ASC"
     : "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status != 'CANCELLED' ORDER BY scheduled_at ASC";
   const result = type === "habit" ? await env.DB.prepare(query).bind(accountId, today).all() : await env.DB.prepare(query).bind(accountId).all();
-  const items = result.results || [];
-  if (!items.length) { await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS pour actualiser la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS pour actualiser la synchronisation.", keyboard()); return; }
-  for (const row of items.slice(0, 30)) {
-    const item = { ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") };
-    const statusLabel = row.status === "DONE" ? "Réalisé" : row.status === "MISSED" ? "Non réalisé" : row.status === "POSTPONED" ? "Reporté" : "À faire";
-    await send(env, chatId, itemLabel(item, today) + "\nStatut : " + statusLabel, { inline_keyboard: [[itemOpenButton(item)]] });
+  const items = (result.results || []).map(row => ({ ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") }));
+  if (!items.length) {
+    await send(env, chatId, type === "habit" ? "HABITUDES — AUJOURD’HUI\n\nAucune habitude synchronisée pour aujourd’hui." : "ACTIONS\n\nAucune action synchronisée.", keyboard());
+    return;
   }
+  if (type === "habit") {
+    const lines = ["HABITUDES — AUJOURD’HUI", "", ...items.slice(0, 35).map(item => {
+      const status = item.status === "DONE" ? "✓ Réalisée" : item.status === "MISSED" ? "— Non réalisée" : "○ À faire";
+      const time = item.schedule || scheduledLocalParts(item.scheduled_at);
+      const at = time ? " · " + String(time.hour).padStart(2,"0") + ":" + String(time.minute).padStart(2,"0") : "";
+      return "🔁 " + String(item.payload.name || item.payload.text || "Habitude").slice(0, 90) + at + "\n   " + status;
+    })];
+    if (items.length > 35) lines.push("", "… " + (items.length - 35) + " autre(s) habitude(s) dans INES-OS.");
+    const buttons = items.slice(0, 30).map(item => [itemOpenButton(item)]);
+    buttons.push([{ text: "Voir mes habitudes", callback_data: "menu:habits" }, { text: "Aide", callback_data: "menu:help" }]);
+    await send(env, chatId, lines.join("\n"), { inline_keyboard: buttons });
+    return;
+  }
+  const groups = ["RÉALISÉES","NON RÉALISÉES","REPORTÉES","EN RETARD","À FAIRE AUJOURD’HUI","DEMAIN","PLUS TARD","SANS ÉCHÉANCE"];
+  const buckets = Object.fromEntries(groups.map(name => [name, []]));
+  for (const item of items) buckets[taskGroupLabel(item, today)].push(item);
+  const lines = ["ACTIONS — VUE D’ENSEMBLE", ""];
+  for (const group of groups) {
+    const entries = buckets[group];
+    if (!entries.length) continue;
+    lines.push(group + " · " + entries.length);
+    for (const item of entries.slice(0, 12)) lines.push(itemLabel(item, today));
+    if (entries.length > 12) lines.push("… +" + (entries.length - 12) + " autres");
+    lines.push("");
+  }
+  const shown = items.slice(0, 30);
+  const buttons = shown.map(item => [itemOpenButton(item)]);
+  buttons.push([{ text: "Aide — comprendre les emojis", callback_data: "menu:help" }]);
+  await send(env, chatId, lines.join("\n").trim().slice(0, 3900), { inline_keyboard: buttons });
 }
+
 async function handleUpdate(update, env) {
   if (update.message?.text) {
     const msg = update.message, chatId = String(msg.chat.id);
@@ -117,7 +190,7 @@ async function handleUpdate(update, env) {
     if (command === "/start") return handleStart(msg, env);
     const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?").bind(String(msg.from.id), chatId).first();
     if (!linked) { await send(env, chatId, "Compte non associé. Ouvre INES-OS et utilise la fonction de liaison Telegram."); return; }
-    if (command === "/help") await send(env, chatId, "Commandes INES-OS :\n/today — actions\n/habits — habitudes\n/progress — progression\n/help — aide", keyboard());
+    if (command === "/help") await send(env, chatId, helpText(), keyboard());
     else if (command === "/today") await showItems(env, chatId, linked.account_id, "task");
     else if (command === "/habits") await showItems(env, chatId, linked.account_id, "habit");
     else if (command === "/progress") {
@@ -139,7 +212,7 @@ async function handleUpdate(update, env) {
         const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
         return send(env, chatId, "Progression : " + (row?.done || 0) + " réalisés sur " + (row?.total || 0) + " actions synchronisées.", keyboard());
       }
-      if (parts[1] === "help") return send(env, chatId, "Commandes : /today, /habits, /progress, /help.", keyboard());
+      if (parts[1] === "help") return send(env, chatId, helpText(), keyboard());
     }
     await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
   }
@@ -251,7 +324,11 @@ async function runNotifications(env, now) {
     for (const item of due.filter(x => x.item_type === "task")) {
       const title = itemLabel(item, day);
       const timeKey = String(hh).padStart(2, "0") + ":" + String(slot).padStart(2, "0");
-      await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, "C’est l’heure de cette action : " + title, { inline_keyboard: [[itemOpenButton(item)]] });
+      const difficulty = Number(item.payload && item.payload.difficulty) || 2;
+      const difficultyText = difficulty <= 1 ? "Facile" : difficulty <= 2 ? "Moyenne" : difficulty <= 3 ? "Difficile" : "Très difficile";
+      const deadlineText = item.payload && item.payload.deadline ? "Échéance : " + item.payload.deadline : "Sans échéance fixe";
+      const notification = "ACTION À FAIRE\n\n" + title + "\n" + deadlineText + "\nDifficulté : " + difficultyText + "\nHeure prévue : " + timeKey;
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, notification, { inline_keyboard: [[itemOpenButton(item)]] });
     }
     if (hh === 23 && slot === 55) {
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "closure:" + link.account_id + ":" + day, "daily_closure", day + "T23:55", "Clôture de la journée. Consulte INES-OS pour vérifier les éléments restants.", keyboard());
