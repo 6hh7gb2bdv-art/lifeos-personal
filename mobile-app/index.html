@@ -1535,6 +1535,17 @@ section[role="dialog"] form>div:last-child{
 }
 section[role="dialog"] form>div:last-child>*{min-width:0!important}
 
+
+
+/* Restore the checked-state contrast after the tactile checkbox surface override */
+input[type="checkbox"]:checked{
+  background:var(--tab-accent)!important;
+  border-color:var(--tab-accent)!important;
+}
+input[type="checkbox"]:checked::after{
+  border-color:var(--bg)!important;
+}
+
 </style>
 </head>
 <body data-page="home">
