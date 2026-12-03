@@ -15,6 +15,8 @@ existing static application and its localStorage data remain intact.
   and cancel.
 - Revision checks and event history for Telegram status changes.
 - Revision-checked PWA writes reject stale local snapshots, preventing them from overwriting newer Telegram changes.
+- Telegram callback transitions use guarded revisions; event history is recorded only when the transition is persisted.
+- Webhook update IDs are claimed atomically to prevent concurrent duplicate processing; failed updates release the claim for retry.
 - ISO timestamps with UTC offsets are converted to `Europe/Paris` before scheduler matching; offset-free app timestamps remain Paris wall-clock values.
 - PWA pushes local task/habit changes and polls remote changes every 30 seconds.
 - Five-minute Cron scheduler using the `Europe/Paris` timezone:
