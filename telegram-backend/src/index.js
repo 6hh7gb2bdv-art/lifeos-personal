@@ -150,6 +150,11 @@ async function handleUpdate(update, env) {
         env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) SELECT ?, ?, ?, 'postponed', ?, 'POSTPONED', ?, 'telegram', ? WHERE EXISTS (SELECT 1 FROM sync_items WHERE account_id = ? AND id = ? AND status = 'POSTPONED' AND revision = ? AND updated_at = ?)").bind(eventId, pending.account_id, pending.item_id, current.status, nextRevision, now, pending.account_id, pending.item_id, nextRevision, now),
         env.DB.prepare("DELETE FROM telegram_pending_actions WHERE chat_id = ?").bind(chatId)
       ]);
+      const applied = await env.DB.prepare("SELECT status, revision, scheduled_at FROM sync_items WHERE account_id = ? AND id = ?").bind(pending.account_id, pending.item_id).first();
+      if (!applied || applied.status !== "POSTPONED" || Number(applied.revision) !== nextRevision || applied.scheduled_at !== scheduledAt) {
+        await send(env, chatId, "Le report n’a pas été appliqué : l’élément a été modifié ailleurs. Recharge /today ou /habits.");
+        return;
+      }
       await send(env, chatId, "Report enregistré pour le " + new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(new Date(scheduledAt)) + ".", keyboard());
       return;
     }
