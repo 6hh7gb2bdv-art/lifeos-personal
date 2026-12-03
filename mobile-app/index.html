@@ -881,7 +881,7 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
   <span class="hero-state hero-combo" id="comboBadge">COMBO ×1.0</span>
  </div>
  <div class="hero-xp">
-  <div class="hero-xp-label"><span>EXPÉRIENCE CUMULÉE</span><strong><span id="xpTotal">0</span> XP</strong></div>
+  <div class="hero-xp-label"><strong><span id="xpTotal">0</span> XP</strong></div>
   <div class="hero-xp-track"><span id="xpBar"></span></div>
  </div>
  <div class="hero-ring-wrap" id="heroRingWrap">
@@ -893,7 +893,7 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
  </div>
  <div class="hero-streak"><span id="heroStreak">SÉRIE : 0 JOUR</span><span id="heroComboText">COMBO ACTIF</span></div>
 </div>
-<div class="section" style="margin-top:22px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
+<div class="section" style="margin-top:22px"><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick">
 <input id="quickInput" placeholder="Ajouter une action…" maxlength="100" required>
 <button type="button" id="quickExpand" aria-expanded="false" aria-controls="quickDetails" aria-label="Afficher les paramètres de l’action">＋</button>
@@ -910,13 +910,13 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 <button class="primary quick-create" type="submit">Créer l’action</button>
 </div>
 </form></div>
-<div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
-<div class="section"><div class="eyebrow">TEMPS & PROGRESSION</div><h2>Mes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
+<div class="section"><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
+<div class="section"><h2>Mes échéances</h2></div><div class="card"><div id="homeDeadlines"></div></div>
 </section>
 
-<section class="view" id="work"><div class="eyebrow">ORGANISATION PERSONNELLE</div><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion"><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
+<section class="view" id="work"><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion"><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
 <p class="muted">Enregistre tes habitudes, coche celles réalisées et observe ta régularité sur sept jours.</p>
-<form class="card form" id="habitForm"><input id="habitName" maxlength="70" placeholder="Nouvelle habitude — ex. : lire 20 minutes" required><label class="stat" for="habitArea">Attribut associé</label><select id="habitArea"><option>Santé</option><option>Travail</option><option>Création</option><option>Finances</option><option>Apprentissage</option><option>Relations</option></select><div><label class="stat" for="habitTime">Heure prévue (facultative)</label><input id="habitTime" type="time"></div><button class="primary">Ajouter à ma routine</button></form>
+<form class="card form" id="habitForm"><input id="habitName" maxlength="70" placeholder="Nouvelle habitude — ex. : lire 20 minutes" required><select id="habitArea"><option>Santé</option><option>Travail</option><option>Création</option><option>Finances</option><option>Apprentissage</option><option>Relations</option></select><div><label class="stat" for="habitTime">Heure prévue (facultative)</label><input id="habitTime" type="time"></div><button class="primary">Ajouter à ma routine</button></form>
 <div class="card analytics" style="margin-top:12px"><div class="chart-head"><span class="stat">Régularité des 7 derniers jours</span><strong id="habitWeekTotal">0 / 0</strong></div><div id="habitChart" class="chart" aria-label="Graphique des habitudes réalisées sur les sept derniers jours"></div><div id="habitChartLabels" class="chart-labels"></div></div>
 <div class="section"><div class="eyebrow">AUJOURD’HUI</div><h2>Mes habitudes</h2></div><div id="habitList"></div>
 </div></details><details class="work-accordion"><summary>Actions <span>Organiser et exécuter</span></summary><div class="accordion-body">
@@ -943,16 +943,16 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 </div></details></section>
 
 <section class="view" id="journal">
-<div class="eyebrow">OBSERVATION</div><h1 class="page-title">Mon <em>journal.</em></h1>
+<h1 class="page-title">Mon <em>journal.</em></h1>
 <p class="muted">Dépose une trace de ta journée. Observe sans te juger.</p>
-<form class="card form" id="journalForm"><textarea id="note" rows="5" placeholder="Qu'est-ce qui a compté aujourd'hui ?"></textarea><button class="primary">Enregistrer</button></form>
+<form class="card form" id="journalForm"><textarea id="note" rows="5" placeholder=""></textarea><button class="primary">Enregistrer</button></form>
 <div id="notes"></div>
 </section>
 
 <section class="view" id="health">
 <div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ma <em>santé.</em></h1>
-<p class="muted">Activité, sommeil et récupération. Les données restent stockées localement dans ce navigateur.</p>
-<details class="work-accordion health-accordion"><summary>Mes objectifs <span>Capacités physiques et cognitives</span></summary><div class="accordion-body">
+<p class="muted">Activité, sommeil et récupération.</p>
+<details class="work-accordion health-accordion"><summary>Mes objectifs </summary><div class="accordion-body">
 <p class="muted">Définis une capacité à développer, avec une mesure de départ et une cible facultatives. Tu peux aussi créer un objectif entièrement personnalisé.</p>
 <form class="card form" id="healthGoalForm">
 <input id="healthGoalName" maxlength="100" placeholder="Nom de l’objectif — ex. : mobilité des hanches" required>
@@ -962,7 +962,7 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 <label class="stat" for="healthGoalDeadline">Échéance (facultative)</label><input id="healthGoalDeadline" type="date">
 <textarea id="healthGoalDescription" rows="2" maxlength="500" placeholder="Description ou méthode de mesure (facultatif)"></textarea>
 <button class="primary" type="submit">Créer mon objectif</button></form><div id="healthGoalList"></div>
-</div></details><details class="work-accordion health-accordion"><summary>Mon suivi physique <span>Mesures, performances et récupération</span></summary><div class="accordion-body">
+</div></details><details class="work-accordion health-accordion"><summary>Mon suivi physique </summary><div class="accordion-body">
 <p class="muted">Crée des indicateurs libres, indépendants d’un objectif. Chaque saisie est conservée dans un historique.</p>
 <form class="card form" id="healthTrackerForm"><input id="healthTrackerName" maxlength="100" placeholder="Indicateur — ex. : niveau de fatigue" required>
 <select id="healthTrackerType"><option value="number">Nombre</option><option value="duration">Durée (minutes)</option><option value="scale">Échelle de 1 à 10</option><option value="text">Observation libre</option></select>
@@ -977,7 +977,7 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 </div>
 <div class="section health-guide-heading"><div><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Raccourci « INES-OS — Pas »</h2></div><button type="button" class="health-help-toggle" id="healthHelpToggle" aria-expanded="false" aria-controls="healthGuide" aria-label="Afficher le tutoriel">?</button></div>
 <div class="card health-guide" id="healthGuide" hidden>
-<p class="muted">On va le faire en deux temps. Pour l’instant, configure uniquement les pas du jour. Suis les étapes dans l’ordre ; tu n’as pas besoin de comprendre les variables.</p>
+<p class="muted"></p>
 <ol>
 <li><strong>Créer le raccourci.</strong> Ouvre l’app <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis nomme-le <strong>INES-OS — Pas</strong>.</li>
 <li><strong>Ajouter la recherche.</strong> Appuie sur <strong>Ajouter une action</strong> et cherche <strong>Rechercher des échantillons de santé</strong>. Sélectionne cette action.</li>
@@ -1010,8 +1010,8 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 </section>
 
 <section class="view" id="space">
-<div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Mon <em>espace.</em></h1>
-<div class="section"><div class="eyebrow">PROGRESSION RPG</div><h2>Attributs</h2></div>
+<h1 class="page-title">Mon <em>espace.</em></h1>
+<div class="section"><h2>Attributs</h2></div>
 <div class="card radar-card"><div class="radar-wrap"><svg id="attributeRadar" viewBox="0 0 420 300" role="img" aria-label="Radar des six domaines">
 <polygon class="radar-grid" points="210,49 302,102 302,208 210,261 118,208 118,102"/>
 <polygon class="radar-grid" points="210,88 268,121 268,189 210,222 152,189 152,121"/>
@@ -1020,7 +1020,7 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 <polygon id="radarShape" class="radar-shape" points="210,261 210,261 210,261 210,261 210,261 210,261"/>
 <g class="radar-labels"><text x="210" y="30" text-anchor="middle">SANTÉ</text><text x="314" y="99" text-anchor="start">TRAVAIL</text><text x="314" y="220" text-anchor="start">CRÉATION</text><text x="210" y="286" text-anchor="middle">FINANCES</text><text x="106" y="220" text-anchor="end">APPRENTISSAGE</text><text x="106" y="99" text-anchor="end">RELATIONS</text></g>
 </svg></div><div id="attributeDetails" class="attribute-details"></div><div class="radar-footnote">Score cumulatif issu des actions terminées, habitudes réalisées et étapes validées. Les points historiques sont conservés.</div></div>
-<div class="section"><div class="eyebrow">ANALYSE ANNUELLE</div><h2>Régularité des habitudes</h2></div><div class="card"><div id="habitYearSummary" class="muted">Analyse de tes habitudes sur l’année en cours.</div><div class="chart-head" style="margin-top:18px"><span class="stat">Taux de réalisation mensuel</span><strong id="habitYearAverage">—</strong></div><div id="habitYearChart" class="chart" style="height:150px"></div><div id="habitYearLabels" class="chart-labels"></div><div class="section"><div class="eyebrow">PAR HABITUDE</div><h2>Moyennes individuelles</h2></div><div id="habitYearDetails"></div></div>
+<div class="section"><h2>Régularité des habitudes</h2></div><div class="card"><div id="habitYearSummary" class="muted">Analyse de tes habitudes sur l’année en cours.</div><div class="chart-head" style="margin-top:18px"><span class="stat">Taux de réalisation mensuel</span><strong id="habitYearAverage">—</strong></div><div id="habitYearChart" class="chart" style="height:150px"></div><div id="habitYearLabels" class="chart-labels"></div><div class="section"><div class="eyebrow">PAR HABITUDE</div><h2>Moyennes individuelles</h2></div><div id="habitYearDetails"></div></div>
 <div class="section"><div class="eyebrow">CONNEXIONS</div><h2>Telegram</h2></div>
 <div class="card" id="telegramLinkCard">
 <strong>Connecter INES-OS à Telegram</strong>
@@ -1053,10 +1053,10 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 </main>
 
 <nav>
-<button class="active" data-page="home"><b>⌂</b>Accueil</button>
-<button data-page="work"><b>☷</b>Actions</button>
-<button data-page="journal"><b>▤</b>Journal</button>
-<button data-page="health"><b>♡</b>Santé</button><button data-page="finance"><b>€</b>Finance</button><button data-page="space"><b>◌</b>Espace</button>
+<button class="active" data-page="home" aria-label="Accueil"><b>⌂</b></button>
+<button data-page="work" aria-label="Actions"><b>☷</b></button>
+<button data-page="journal" aria-label="Journal"><b>▤</b></button>
+<button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button><button data-page="space" aria-label="Espace"><b>◌</b></button>
 </nav>
 
 <script>
