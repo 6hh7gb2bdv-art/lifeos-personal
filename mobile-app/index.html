@@ -661,6 +661,24 @@ header{
 .goal-actions button[data-goal-restore]::before{content:"↻"}
 .goal-actions button:active{transform:scale(.94)!important;background:rgba(0,212,255,.12)!important}
 
+
+/* Savings controls: compact circular icon buttons */
+.goal-actions button[data-saving-add]::before{content:"＋"}
+.goal-actions button[data-saving-undo]::before{content:"↶"}
+.goal-actions button[data-saving-edit]::before{content:"✎"}
+.goal-actions button[data-saving-delete]::before{content:"×"}
+.goal-actions button:disabled{opacity:.35!important;cursor:not-allowed!important}
+/* Center edit/delete symbols in milestone rows */
+button.delete[data-step-edit],button.delete[data-step-del]{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+ height:32px!important;min-height:32px!important;padding:0!important;
+ border:1px solid rgba(56,189,248,.28)!important;border-radius:50%!important;
+ background:rgba(5,9,20,.58)!important;color:#94A3B8!important;
+ font-size:17px!important;line-height:1!important;text-align:center!important;
+ vertical-align:middle!important;
+}
+
 </style>
 </head>
 <body>
