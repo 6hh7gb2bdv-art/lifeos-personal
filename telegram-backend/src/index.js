@@ -80,13 +80,34 @@ async function handleStart(message, env) {
     await send(env, chatId, "Pour connecter INES-OS, ouvre l’application, génère un code de liaison puis envoie /start suivi de ce code ici.\n\nExemple : /start ABC123");
   }
 }
+async function showItems(env, chatId, accountId, type) {
+  const today = new Date().toISOString().slice(0, 10);
+  const query = type === "habit"
+    ? "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
+    : "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC";
+  const result = await env.DB.prepare(query).bind(accountId).all();
+  const items = (result.results || []).filter(row => type === "task" ? row.status === "PENDING" || row.status === "DONE" : true);
+  if (!items.length) {
+    await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS et actualise la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS et actualise la synchronisation.", keyboard());
+    return;
+  }
+  for (const row of items.slice(0, 30)) {
+    const payload = JSON.parse(row.payload_json || "{}");
+    const title = String(payload.text || payload.name || "Élément sans titre").slice(0, 180);
+    const statusLabel = row.status === "DONE" ? "Réalisé" : row.status === "MISSED" ? "Non réalisé" : row.status === "POSTPONED" ? "Reporté" : "À faire";
+    const buttons = [];
+    if (row.status !== "DONE") buttons.push({ text: "Fait", callback_data: "item:DONE:" + row.id + ":" + row.revision });
+    if (row.status !== "MISSED") buttons.push({ text: "Non réalisé", callback_data: "item:MISSED:" + row.id + ":" + row.revision });
+    if (row.status !== "CANCELLED") buttons.push({ text: "Annuler", callback_data: "item:CANCELLED:" + row.id + ":" + row.revision });
+    await send(env, chatId, (type === "habit" ? "Habitude" : "Action") + " — " + title + "\nStatut : " + statusLabel, { inline_keyboard: [buttons] });
+  }
+}
 async function handleUpdate(update, env) {
   if (update.message?.text) {
     const msg = update.message;
     const chatId = String(msg.chat.id);
-    const command = msg.text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
+    const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
     if (command === "/start") return handleStart(msg, env);
-
     const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?")
       .bind(String(msg.from.id), chatId).first();
     if (!linked) {
@@ -94,15 +115,19 @@ async function handleUpdate(update, env) {
       return;
     }
     if (command === "/help") {
-      await send(env, chatId, "Commandes INES-OS :\n/today — actions du jour\n/habits — habitudes\n/progress — progression\n/help — aide", keyboard());
-    } else if (command === "/today" || command === "/habits" || command === "/progress") {
-      await send(env, chatId, "La liaison est active. La synchronisation des actions, habitudes et XP sera activée dans la prochaine étape.", keyboard());
+      await send(env, chatId, "Commandes INES-OS :\n/today — actions\n/habits — habitudes\n/progress — progression\n/help — aide", keyboard());
+    } else if (command === "/today") {
+      await showItems(env, chatId, linked.account_id, "task");
+    } else if (command === "/habits") {
+      await showItems(env, chatId, linked.account_id, "habit");
+    } else if (command === "/progress") {
+      const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
+      await send(env, chatId, "Progression synchronisée\nActions : " + (row?.done || 0) + " réalisées sur " + (row?.total || 0) + ".", keyboard());
     } else {
       await send(env, chatId, "Commande inconnue. Utilise /help.", keyboard());
     }
     return;
   }
-
   if (update.callback_query) {
     const q = update.callback_query;
     const chatId = String(q.message?.chat?.id || "");
@@ -112,15 +137,41 @@ async function handleUpdate(update, env) {
       await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Compte non associé." });
       return;
     }
-    const action = (q.data || "").split(":")[1];
-    const messages = {
-      today: "La synchronisation des actions du jour arrive dans la prochaine étape.",
-      habits: "La synchronisation des habitudes arrive dans la prochaine étape.",
-      progress: "La progression sera affichée après activation de la synchronisation.",
-      help: "Commandes : /today, /habits, /progress, /help."
-    };
+    const parts = (q.data || "").split(":");
+    if (parts[0] === "menu") {
+      await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
+      if (parts[1] === "today") return showItems(env, chatId, linked.account_id, "task");
+      if (parts[1] === "habits") return showItems(env, chatId, linked.account_id, "habit");
+      if (parts[1] === "progress") {
+        const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ?").bind(linked.account_id).first();
+        return send(env, chatId, "Progression : " + (row?.done || 0) + " réalisés sur " + (row?.total || 0) + " éléments synchronisés.", keyboard());
+      }
+      if (parts[1] === "help") return send(env, chatId, "Commandes : /today, /habits, /progress, /help.", keyboard());
+    }
+    if (parts[0] === "item" && parts.length === 4 && STATUSES.includes(parts[1])) {
+      const [, nextStatus, itemId, expectedRevision] = parts;
+      const current = await env.DB.prepare("SELECT status, revision FROM sync_items WHERE account_id = ? AND id = ?").bind(linked.account_id, itemId).first();
+      if (!current || String(current.revision) !== expectedRevision) {
+        await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Cet élément a changé. Recharge la liste.", show_alert: true });
+        return;
+      }
+      if (current.status === nextStatus) {
+        await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Statut déjà enregistré." });
+        return;
+      }
+      const now = new Date().toISOString();
+      const nextRevision = Number(current.revision) + 1;
+      const eventId = randomToken(16);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE sync_items SET status = ?, revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ?").bind(nextStatus, nextRevision, now, linked.account_id, itemId, current.revision),
+        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) VALUES (?, ?, ?, 'status_changed', ?, ?, ?, 'telegram', ?)").bind(eventId, linked.account_id, itemId, current.status, nextStatus, nextRevision, now)
+      ]);
+      await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Statut enregistré." });
+      const label = { DONE: "Réalisé", MISSED: "Non réalisé", POSTPONED: "Reporté", CANCELLED: "Annulé", PENDING: "À faire" }[nextStatus];
+      await telegram(env, "editMessageText", { chat_id: chatId, message_id: q.message.message_id, text: (q.message.text || "Élément") + "\n\nNouveau statut : " + label, reply_markup: { inline_keyboard: [] } });
+      return;
+    }
     await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
-    if (messages[action]) await send(env, chatId, messages[action], keyboard());
   }
 }
 export default {
