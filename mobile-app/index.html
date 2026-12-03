@@ -287,7 +287,17 @@ function renderHero(){
  const dueTasks=data.tasks.filter(t=>t.deadline===today);
  const doneTasks=dueTasks.filter(t=>t.done).length;
  const doneHabits=habits.filter(h=>Array.isArray(h.logs)&&h.logs.includes(today)).length;
- const total=dueTasks.length+habits.length,done=doneTasks+doneHabits;
+ const dueGoalItems=[];
+ data.goals.forEach(g=>{
+  if(g.deadline===today)dueGoalItems.push({done:false});
+  else if(Array.isArray(g.steps))g.steps.filter(s=>s.deadline===today).forEach(s=>dueGoalItems.push({done:!!s.done}));
+ });
+ data.completedGoals.forEach(g=>{
+  if(g.deadline===today||(!g.deadline&&g.completedAt&&localDay(new Date(g.completedAt))===today))dueGoalItems.push({done:true});
+  else if(Array.isArray(g.steps))g.steps.filter(s=>s.deadline===today).forEach(s=>dueGoalItems.push({done:!!s.done}));
+ });
+ const doneGoalItems=dueGoalItems.filter(item=>item.done).length;
+ const total=dueTasks.length+habits.length+dueGoalItems.length,done=doneTasks+doneHabits+doneGoalItems;
  const pct=total?Math.round(done/total*100):0;
  const xp=Math.max(0,Number(data.progression.xp)||0),level=Math.floor(xp/100)+1,into=xp%100;
  const ranks=["Initiation","Régularité","Maîtrise","Élite","Excellence"],ri=Math.min(4,Math.floor((level-1)/5));
@@ -353,10 +363,11 @@ const taskMarkup=openTasks.map(taskHTML).join("");
 const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>'<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><span><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small>'+safe(s.text)+'</span></div>').join("");
 $("homeTasks").innerHTML=taskMarkup+milestoneMarkup||'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
 bindTasks();
+document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){toggleGoalStep(g,g.steps[si],x.checked);save();render()}});
 }
 if(currentPage==="work"){
 const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString().slice(0,10);let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
-document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){toggleGoalStep(g,g.steps[si],x.checked);save();render()}});
+
 }
 if(currentPage==="work"){
  const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'" style="display:flex;align-items:center;gap:8px"><label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.deadline?'Échéance : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small></span></label><button class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape">✎</button><button class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape">×</button></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
