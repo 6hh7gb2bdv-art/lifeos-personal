@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#090e17">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
-<title>LifeOS — Personal System</title>
+<title>INES-OS — Personal System</title>
 <style>
 :root{color-scheme:dark;--bg:#090e17;--panel:#172234;--line:#ffffff17;--text:#edf3fc;--muted:#8998ad;--blue:#82adf5;--amber:#e5b77f}
 *{box-sizing:border-box}
@@ -138,11 +138,11 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <input class="import-file" id="healthImport" type="file">
 <div class="health-date" id="healthUpdated">Aucune importation effectuée.</div>
 </div>
-<div class="section health-guide-heading"><div><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Raccourci « LifeOS — Pas »</h2></div><button type="button" class="health-help-toggle" id="healthHelpToggle" aria-expanded="false" aria-controls="healthGuide" aria-label="Afficher le tutoriel">?</button></div>
+<div class="section health-guide-heading"><div><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Raccourci « INES-OS — Pas »</h2></div><button type="button" class="health-help-toggle" id="healthHelpToggle" aria-expanded="false" aria-controls="healthGuide" aria-label="Afficher le tutoriel">?</button></div>
 <div class="card health-guide" id="healthGuide" hidden>
 <p class="muted">On va le faire en deux temps. Pour l’instant, configure uniquement les pas du jour. Suis les étapes dans l’ordre ; tu n’as pas besoin de comprendre les variables.</p>
 <ol>
-<li><strong>Créer le raccourci.</strong> Ouvre l’app <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis nomme-le <strong>LifeOS — Pas</strong>.</li>
+<li><strong>Créer le raccourci.</strong> Ouvre l’app <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis nomme-le <strong>INES-OS — Pas</strong>.</li>
 <li><strong>Ajouter la recherche.</strong> Appuie sur <strong>Ajouter une action</strong> et cherche <strong>Rechercher des échantillons de santé</strong>. Sélectionne cette action.</li>
 <li><strong>Régler la recherche.</strong> Dans le bloc, règle <strong>Type</strong> sur <strong>Pas</strong>. Ajoute le filtre <strong>Date de début</strong> → <strong>est aujourd’hui</strong>. Ne rajoute aucun filtre « Valeur ».</li>
 <li><strong>Ajouter le calcul séparément.</strong> Appuie dans la zone de recherche d’actions tout en bas de l’écran, cherche <strong>Calculer les statistiques</strong>, puis ajoute cette action <em>après</em> le bloc de recherche — pas à l’intérieur de celui-ci. Dans le calcul, choisis <strong>Somme</strong>. Si l’action demande une entrée, sélectionne le résultat de la première action : <strong>Échantillons de santé</strong>.</li>
@@ -152,7 +152,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <pre class="health-json">{"date":"[Date formatée]","steps":[Somme]}</pre>
 <ol start="8">
 <li><strong>Enregistrer le fichier.</strong> Ajoute <strong>Enregistrer le fichier</strong>. Désactive « Demander où enregistrer » si cette option apparaît, puis choisis iCloud Drive ou « Sur mon iPhone ». Donne au fichier le nom <code>lifeos-sante.json</code>.</li>
-<li><strong>Tester et importer.</strong> Appuie sur ▶︎ pour exécuter le raccourci. Vérifie que le fichier a été créé. Reviens ensuite dans LifeOS, dans l’onglet <strong>Santé</strong>, et sélectionne ce fichier dans « Importer le fichier généré ».</li>
+<li><strong>Tester et importer.</strong> Appuie sur ▶︎ pour exécuter le raccourci. Vérifie que le fichier a été créé. Reviens ensuite dans INES-OS, dans l’onglet <strong>Santé</strong>, et sélectionne ce fichier dans « Importer le fichier généré ».</li>
 </ol>
 <p class="muted"><strong>Important :</strong> les mots entre crochets dans l’exemple ne doivent pas rester du texte ordinaire : insère les variables bleues depuis la barre de variables de Raccourcis. </p>
 </div>
@@ -166,19 +166,19 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Ton <em>espace.</em></h1>
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
-<strong>Sauvegarder ton LifeOS</strong>
+<strong>Sauvegarder ton INES-OS</strong>
 <p class="muted">Crée un fichier contenant tes actions, objectifs, étapes, journal et données santé déjà importées. Conserve ce fichier dans Fichiers ou iCloud Drive.</p>
 <button class="primary" id="export">Exporter une sauvegarde complète</button>
 <div style="height:1px;background:var(--line);margin:18px 0"></div>
 <strong>Restaurer une sauvegarde</strong>
-<p class="muted">Sélectionne un fichier de sauvegarde LifeOS au format JSON. Le contenu sera vérifié avant toute restauration. La restauration remplace les données actuellement présentes sur cet appareil.</p>
+<p class="muted">Sélectionne un fichier de sauvegarde INES-OS au format JSON. Le contenu sera vérifié avant toute restauration. La restauration remplace les données actuellement présentes sur cet appareil.</p>
 <label class="stat" for="backupImport">Fichier de sauvegarde (.json)</label>
 <input class="import-file" id="backupImport" type="file" accept=".json,application/json">
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
 </div>
 <div class="card" style="margin-top:12px">
 <strong>Où sont stockées tes données ?</strong>
-<p class="muted">Pour le moment, LifeOS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
+<p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
 </div>
 </section>
 </main>
@@ -263,8 +263,8 @@ $("healthImport").onchange=async e=>{
  e.target.value="";
 };
 
-$("export").onclick=()=>{const backup={app:"LifeOS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="lifeos-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
-$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&parsed.app==="LifeOS"&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde LifeOS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
+$("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
+$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
 render();
 </script>
 
