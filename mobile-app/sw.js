@@ -1,4 +1,4 @@
-const CACHE = "ines-os-health-progress-v1";
+const CACHE = "ines-os-view-nesting-fix-v1";
 
 const FILES = [
   "./",
