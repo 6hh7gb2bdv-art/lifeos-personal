@@ -749,6 +749,52 @@ button.primary,.form>button.primary,form>button.primary,.add button.primary{
 }
 .card:hover{box-shadow:none!important;transform:none!important}
 
+/* INES-OS — Mana Organique design system */
+:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--surface-flat:#0B1326;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none}
+html{background:var(--bg)!important}
+body{background:radial-gradient(ellipse 82% 30% at 50% -10%,rgba(0,212,255,.075),transparent 72%),var(--bg)!important;color:var(--text)!important}
+header{border-bottom-color:var(--line-soft)!important}
+.logo span,h1 em,.page-title em{color:var(--mana)!important}
+.tagline{color:var(--text-secondary)!important}.status{color:var(--success)!important}
+.eyebrow,.stat,.muted,.hero-xp-label,.hero-streak,.radar-footnote{color:var(--text-secondary)!important}
+h1,.page-title,.section h2{color:var(--text-primary)!important}
+.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,.health-empty,.health-metric,.finance-card,.stat-card,.form,#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
+.work-accordion summary{background:transparent!important}
+.progress-hero{background:radial-gradient(ellipse at 50% 45%,rgba(0,212,255,.075),transparent 62%),var(--panel)!important}
+.number,.number strong,.hero-xp-label strong,.hero-ring-center strong,#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.chart-head strong{color:var(--text-primary)!important}
+.bar,.deadline-track,.hero-xp-track{background:rgba(248,250,252,.10)!important}
+.bar span,.deadline-track span,.hero-xp-track span{background:linear-gradient(90deg,var(--mana-deep),var(--mana))!important;filter:none!important}
+.deadline-track span.overdue{background:var(--danger)!important}
+.hero-ring-track{stroke:rgba(248,250,252,.12)!important}.hero-ring-progress{stroke:var(--mana)!important;filter:none!important}
+.hero-ring-center strong{color:var(--text-primary)!important;text-shadow:none!important}.hero-ring-center span{color:var(--text-primary)!important}
+.hero-state{color:var(--text-secondary)!important;border-color:var(--line)!important;background:rgba(248,250,252,.035)!important}
+.hero-state.validated{color:var(--success)!important;border-color:rgba(54,214,160,.35)!important;background:rgba(54,214,160,.08)!important}
+.hero-combo{color:var(--mana-light)!important;border-color:rgba(139,232,255,.25)!important;background:rgba(139,232,255,.07)!important}
+.hero-xp-float{color:var(--mana-light)!important;text-shadow:none!important}
+.hero-ring-wrap.xp-pulse .hero-ring-progress{filter:drop-shadow(0 0 7px rgba(0,212,255,.35))!important}
+.hero-ring-wrap.level-up .hero-ring-progress{stroke:var(--mana-light)!important;filter:drop-shadow(0 0 9px rgba(0,212,255,.4))!important}
+.radar-grid{stroke:rgba(248,250,252,.15)!important}.radar-axes{stroke:rgba(248,250,252,.10)!important}.radar-shape{fill:rgba(0,212,255,.14)!important;stroke:var(--mana)!important}
+.task,.milestone,.habit-row,.entry,.deadline-item{border-bottom-color:rgba(248,250,252,.07)!important}
+.task.done{background:rgba(54,214,160,.045)!important}.task.done span,.milestone.done span{color:#718096!important}
+input[type=checkbox]{background:var(--panel-inset)!important;border-color:rgba(148,163,184,.55)!important}
+input[type=checkbox]:checked{background:var(--success)!important;border-color:var(--success)!important;box-shadow:none!important}
+input[type=checkbox]::after{border-color:var(--bg)!important}input[type=checkbox]:focus-visible{outline-color:var(--mana)!important}
+input,textarea,select{background:var(--panel-inset)!important;color:var(--text-primary)!important;border-color:transparent!important}
+input::placeholder,textarea::placeholder{color:#718096!important}
+input:focus,textarea:focus,select:focus{border-color:rgba(0,212,255,.42)!important;box-shadow:0 0 0 3px rgba(0,212,255,.07)!important;background:var(--panel-raised)!important}
+.add button:not(.primary){background:var(--panel-raised)!important;color:var(--mana)!important;border:1px solid rgba(0,212,255,.20)!important}
+button.primary,.form>button.primary,form>button.primary,.add button.primary{background:rgba(0,212,255,.13)!important;border:1px solid rgba(0,212,255,.36)!important;color:#B8F3FF!important;box-shadow:none!important}
+button.primary:active,form>button.primary:active{background:rgba(0,212,255,.2)!important}
+.goal-actions button,.goal-tabs button,.milestone-pill{background:rgba(248,250,252,.035)!important;border-color:var(--line)!important;color:var(--text-secondary)!important}
+.goal-tabs button.active,.milestone-pill.done{background:rgba(0,212,255,.09)!important;border-color:rgba(0,212,255,.28)!important;color:var(--mana-light)!important}
+.work-accordion summary:after{color:var(--mana)!important}
+.health-help-toggle{background:var(--panel-raised)!important;border-color:var(--line)!important;color:var(--mana-light)!important}
+.import-file{background:var(--panel-inset)!important;border-color:rgba(139,232,255,.35)!important;color:var(--text-secondary)!important}
+.health-json{color:var(--text-secondary)!important}.entry{color:#CBD5E1!important}.delete{color:var(--text-secondary)!important}
+nav{background:rgba(16,29,53,.82)!important;border:1px solid rgba(248,250,252,.10)!important;box-shadow:0 8px 28px rgba(0,0,0,.24),inset 0 1px 0 rgba(248,250,252,.045)!important}
+nav button{color:var(--text-secondary)!important}nav button.active{color:var(--mana)!important;background:rgba(0,212,255,.09)!important}
+button:focus-visible,nav button:focus-visible{outline-color:rgba(0,212,255,.8)!important}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--mana)!important}
 </style>
 </head>
 <body>
