@@ -57,6 +57,13 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 .goal-actions button{background:transparent;border:1px solid var(--line);border-radius:9px;color:var(--muted);padding:7px 10px;font-size:11px}
 .entry{white-space:pre-wrap;font-size:13px;color:#c5d0df}
 .delete{margin-left:auto;background:none;border:0;color:var(--muted);font-size:18px}
+.health-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.health-value{font-size:25px;font-weight:700;display:block;margin-top:7px;letter-spacing:-.7px}
+.health-unit{font-size:10px;color:var(--muted);margin-left:3px;font-weight:400}
+.import-file{display:block;width:100%;margin-top:12px;padding:12px;background:#0d1725;border:1px dashed #71829a;border-radius:12px;color:var(--muted);font-size:12px}
+.health-date{color:var(--muted);font-size:11px;margin-top:10px}
+.health-empty{padding:18px 4px;color:var(--muted);font-size:13px;line-height:1.6}
+
 </style>
 </head>
 <body>
@@ -102,6 +109,22 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 <div id="notes"></div>
 </section>
 
+<section class="view" id="health">
+<div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ta <em>santé.</em></h1>
+<p class="muted">Activité, sommeil et récupération. Les données restent stockées localement dans ce navigateur.</p>
+<div class="card" style="margin-top:18px">
+<div class="chart-head"><strong>Synchronisation Apple Santé</strong><span class="status" id="healthStatus">● EN ATTENTE</span></div>
+<p class="muted">Importe un fichier JSON produit par un Raccourci iOS. LifeOS ne lit pas directement Apple Santé depuis Safari.</p>
+<label class="stat" for="healthImport">Importer les données de santé (.json)</label>
+<input class="import-file" id="healthImport" type="file" accept=".json,application/json">
+<div class="health-date" id="healthUpdated">Aucune importation effectuée.</div>
+</div>
+<div class="section"><div class="eyebrow">DERNIÈRES DONNÉES IMPORTÉES</div><h2>Indicateurs</h2></div>
+<div id="healthMetrics" class="health-grid"><div class="card wide health-empty">Aucune donnée pour le moment. La prochaine étape sera de configurer le Raccourci iOS qui transmettra les mesures sélectionnées.</div></div>
+<div class="section"><div class="eyebrow">PÉRIMÈTRE</div><h2>Mesures prévues</h2></div>
+<div class="card"><p class="muted">Pas · Distance · Calories actives · Minutes d’exercice · Sommeil · Fréquence cardiaque au repos · Entraînements</p></div>
+</section>
+
 <section class="view" id="space">
 <div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Ton <em>espace.</em></h1>
 <div class="card"><p class="muted">Prototype local. Les données restent dans ce navigateur sur cet appareil.</p><button class="primary" id="export">Exporter mes données</button></div>
@@ -113,13 +136,13 @@ nav button b{font-size:20px;font-weight:400}nav button.active{color:var(--blue)}
 <button data-page="actions"><b>☷</b>Actions</button>
 <button data-page="objectives"><b>◎</b>Objectifs</button>
 <button data-page="journal"><b>▤</b>Journal</button>
-<button data-page="space"><b>◌</b>Espace</button>
+<button data-page="health"><b>♡</b>Santé</button><button data-page="space"><b>◌</b>Espace</button>
 </nav>
 
 <script>
 const KEY="lifeos-mobile-v1";
 let data;
-try{data=JSON.parse(localStorage.getItem(KEY))||{tasks:[],goals:[],notes:[]}}catch{data={tasks:[],goals:[],notes:[]}}
+try{data=JSON.parse(localStorage.getItem(KEY))||{tasks:[],goals:[],notes:[],health:[]}}catch{data={tasks:[],goals:[],notes:[],health:[]}}\nif(!Array.isArray(data.health))data.health=[];
 const $=id=>document.getElementById(id);
 const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -153,8 +176,34 @@ document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [
 $("goalList").innerHTML=data.goals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area)+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<label class="milestone '+(s.done?'done':'')+'"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'</span></label>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions"><button data-goal-delete="'+i+'">Supprimer l’objectif</button></div></div>'}).join("")||'<p class="muted">Aucun objectif enregistré.</p>';
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){g.steps[j].done=x.checked;g.progress=Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100);save();render()}});
 document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalDelete);if(confirm("Supprimer cet objectif et ses étapes ?")){data.goals.splice(i,1);save();render()}});
+renderHealth();
 $("notes").innerHTML=data.notes.map(n=>'<div class="card goal"><small>'+safe(n.date)+'</small><p class="entry">'+safe(n.body)+'</p></div>').join("");
 }
+
+function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
+function renderHealth(){
+ const latest=data.health.length?data.health[data.health.length-1]:null;
+ $("healthStatus").textContent=latest?"● IMPORTÉ":"● EN ATTENTE";
+ $("healthUpdated").textContent=latest?"Dernière importation : "+new Date(latest.importedAt).toLocaleString("fr-FR"):"Aucune importation effectuée.";
+ if(!latest){$("healthMetrics").innerHTML='<div class="card wide health-empty">Aucune donnée pour le moment. La prochaine étape sera de configurer le Raccourci iOS qui transmettra les mesures sélectionnées.</div>';return}
+ const labels=[["Pas","steps","pas"],["Distance","walkingDistanceKm","km"],["Calories actives","activeCalories","kcal"],["Exercice","exerciseMinutes","min"],["Sommeil","sleepHours","h"],["FC au repos","restingHeartRate","bpm"],["Entraînements","workouts",""]];
+ $("healthMetrics").innerHTML=labels.map(([label,key,unit])=>{let v=latest[key];if(key==="workouts"&&Array.isArray(v))v=v.length;const n=healthNumber(v);return '<div class="card"><span class="stat">'+label+'</span><strong class="health-value">'+(n===null?"—":(Number.isInteger(n)?n:n.toFixed(1)))+'<span class="health-unit">'+unit+'</span></strong></div>'}).join("")+'<div class="card wide health-date">Date des mesures : '+safe(latest.date||"Non précisée")+'</div>';
+}
+$("healthImport").onchange=async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  const rows=Array.isArray(parsed)?parsed:(Array.isArray(parsed.days)?parsed.days:(parsed.data?[parsed.data]:[parsed]));
+  const valid=rows.filter(r=>r&&typeof r==="object"&&["steps","walkingDistanceKm","activeCalories","exerciseMinutes","sleepHours","restingHeartRate","workouts","date"].some(k=>k in r));
+  if(!valid.length)throw new Error("Format non reconnu. Le fichier doit contenir au moins une mesure prise en charge.");
+  const importedAt=Date.now();
+  valid.forEach(r=>data.health.push({...r,importedAt}));
+  data.health.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
+  save();renderHealth();
+ }catch(err){alert("Import impossible : "+err.message)}
+ e.target.value="";
+};
+
 $("export").onclick=()=>{let a=document.createElement("a");let u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="lifeos-backup.json";a.click();URL.revokeObjectURL(u)};
 render();
 </script>
