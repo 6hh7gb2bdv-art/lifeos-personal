@@ -279,11 +279,19 @@ main,.view,.card,.progress-hero,.section,.goal,.task,.habit-row{min-width:0;max-
  nav button{font-size:10px}
 }
 
+
+/* Audio / haptic control */
+header{gap:12px}
+.header-controls{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.sfx-toggle{border:1px solid rgba(240,120,104,.34);border-radius:8px;background:rgba(240,120,104,.09);color:#f18a7f;padding:6px 8px;font:600 10px/1 "Share Tech Mono",monospace;letter-spacing:.06em;white-space:nowrap;min-width:58px}
+.sfx-toggle[aria-pressed="false"]{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.035)}
+@media(max-width:390px){header{gap:7px}.header-controls{gap:6px}.status{font-size:9px}.sfx-toggle{font-size:9px;padding:6px 6px;min-width:52px}}
+
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="status">● SYSTEM ACTIVE</div></header>
+<header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="header-controls"><div class="status">● SYSTEM ACTIVE</div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div></header>
 
 <section class="view active" id="home">
 <div class="progress-hero">
@@ -448,9 +456,76 @@ if(!Number.isFinite(data.progression.xp))data.progression.xp=0;
 let goalView="active";
 let currentPage="home";
 const $=id=>document.getElementById(id);
+
+/* INES-OS procedural audio + haptics */
+const SFX_KEY="ines-os-sfx-v1";
+let sfxEnabled=localStorage.getItem(SFX_KEY)!=="off";
+let audioContext=null;
+let audioReady=false;
+function initAudio(){
+ if(audioContext)return audioContext;
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return null;
+ try{audioContext=new AudioCtx();}catch(error){audioContext=null}
+ return audioContext;
+}
+function unlockAudio(){
+ const ctx=initAudio();
+ if(!ctx)return;
+ if(ctx.state==="suspended")ctx.resume().then(()=>{audioReady=ctx.state==="running"}).catch(()=>{});
+ else audioReady=ctx.state==="running";
+}
+document.addEventListener("pointerdown",unlockAudio,{once:true,capture:true});
+document.addEventListener("keydown",unlockAudio,{once:true,capture:true});
+function triggerHaptic(){
+ if(!sfxEnabled)return;
+ try{if(typeof navigator.vibrate==="function")navigator.vibrate(15)}catch(error){}
+}
+function tone(ctx,frequency,start,duration,waveform,volume){
+ const osc=ctx.createOscillator(),gain=ctx.createGain();
+ osc.type=waveform;osc.frequency.setValueAtTime(frequency,start);
+ gain.gain.setValueAtTime(.0001,start);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.012);
+ gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+ osc.connect(gain);gain.connect(ctx.destination);
+ osc.start(start);osc.stop(start+duration+.025);
+}
+function playSFX(type){
+ if(!sfxEnabled)return;
+ triggerHaptic();
+ const ctx=audioContext;
+ if(!ctx||ctx.state!=="running"||!audioReady)return;
+ const now=ctx.currentTime;
+ if(type==="nav"){
+  tone(ctx,145,now,.075,"sine",.045);
+ }else if(type==="gain"){
+  tone(ctx,660,now,.105,"sine",.055);
+  tone(ctx,990,now+.105,.14,"sine",.05);
+ }else if(type==="level"){
+  tone(ctx,523.25,now,.42,"sine",.045);
+  tone(ctx,659.25,now+.015,.42,"sine",.042);
+  tone(ctx,783.99,now+.03,.48,"sine",.04);
+  tone(ctx,1046.5,now+.07,.55,"triangle",.025);
+ }
+}
+function syncSFXButton(){
+ const button=$("sfxToggle");
+ if(!button)return;
+ button.textContent=sfxEnabled?"SFX ON":"SFX OFF";
+ button.setAttribute("aria-pressed",String(sfxEnabled));
+ button.setAttribute("aria-label",sfxEnabled?"Désactiver les effets sonores":"Activer les effets sonores");
+}
+$("sfxToggle").onclick=()=>{
+ sfxEnabled=!sfxEnabled;
+ localStorage.setItem(SFX_KEY,sfxEnabled?"on":"off");
+ if(sfxEnabled)unlockAudio();
+ syncSFXButton();
+};
+syncSFXButton();
+
 const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function page(id){if(!id||id===currentPage)return;currentPage=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
+function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
 function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false});save();render()}
 function taskXP(t){return Math.round(8+(Number(t.difficulty)||2)*5+(Number(t.importance)||2)*4+Math.min(12,Math.ceil((Number(t.minutes)||30)/15)*2))}
@@ -465,6 +540,8 @@ function dailyCombo(){
  return Math.min(1.5,1+Math.max(0,gains-1)*.1);
 }
 function showXPGain(amount,oldXP,newXP){
+ const leveledUp=levelInfo(newXP).level>levelInfo(oldXP).level;
+ playSFX(leveledUp?"level":"gain");
  const float=$("heroXpFloat"),wrap=$("heroRingWrap"),ring=$("heroRingProgress");
  if(!float||!wrap||!ring)return;
  float.textContent="+"+amount+" XP";
