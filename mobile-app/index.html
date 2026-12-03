@@ -357,6 +357,76 @@ input,textarea,select{font-weight:400}
  letter-spacing:.06em!important;
 }
 
+
+/* Mobile layout calibration — spacing, header and bottom navigation */
+main{padding-top:max(0px,env(safe-area-inset-top))!important}
+header{
+ height:auto!important;min-height:58px!important;
+ display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:10px!important;
+ margin:0 0 20px!important;padding:7px 0 12px!important;
+}
+.brand{flex:1 1 auto!important;min-width:0!important;gap:3px!important}
+.logo{font-size:18px!important;line-height:1.15!important;white-space:nowrap!important}
+.tagline{
+ display:block!important;max-width:100%!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;
+ white-space:nowrap!important;font-size:11px!important;
+ line-height:1.25!important;letter-spacing:0!important;
+}
+.header-controls{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:7px!important}
+.status{font-size:10px!important;line-height:1.2!important;white-space:nowrap!important;letter-spacing:.045em!important}
+.sfx-toggle{font-size:10px!important;line-height:1.2!important;padding:7px 8px!important;min-width:0!important;white-space:nowrap!important}
+.progress-hero{min-width:0!important;margin-top:0!important;padding:16px 15px!important;gap:12px!important}
+.hero-topline{gap:8px!important;flex-wrap:wrap!important}
+.hero-rank{min-width:0!important;gap:8px!important;flex-wrap:wrap!important}
+.hero-rank span{font-size:14px!important;line-height:1.3!important}
+.hero-rank strong{font-size:13px!important;line-height:1.3!important}
+.hero-state{font-size:11px!important;line-height:1.25!important;padding:6px 8px!important}
+.hero-xp-label{font-size:11px!important;line-height:1.3!important;letter-spacing:.045em!important;gap:8px!important}
+.hero-xp-label strong,#xpTotal{font-size:15px!important;line-height:1.3!important}
+.hero-ring-center{padding:0 24px!important;gap:5px!important}
+.hero-ring-center strong{font-size:clamp(30px,9vw,42px)!important;line-height:1.05!important;white-space:nowrap!important}
+.hero-ring-center span{font-size:14px!important;line-height:1.25!important;letter-spacing:.02em!important}
+.hero-ring-center small{font-size:11px!important;line-height:1.35!important;text-align:center!important;max-width:100%!important}
+.hero-streak{font-size:11px!important;line-height:1.3!important;letter-spacing:.04em!important;gap:8px!important}
+.section{margin-top:22px!important}
+.section h2{font-size:17px!important;line-height:1.3!important}
+nav{
+ width:calc(100% - 24px)!important;max-width:650px!important;
+ min-height:72px!important;padding:8px 5px 7px!important;
+ display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ gap:2px!important;overflow:visible!important;
+}
+nav button{
+ min-width:0!important;width:100%!important;flex:none!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ gap:3px!important;padding:4px 1px!important;
+ font-size:10px!important;line-height:1.15!important;
+ white-space:normal!important;text-align:center!important;
+ overflow-wrap:anywhere!important;
+}
+nav button b{font-size:17px!important;line-height:1!important;font-weight:400!important}
+nav button.active{border-radius:12px!important}
+nav button,nav button *{max-width:100%!important}
+@media(max-width:390px){
+ main{padding-left:15px!important;padding-right:15px!important}
+ header{gap:7px!important;margin-bottom:17px!important}
+ .logo{font-size:17px!important}
+ .tagline{font-size:10px!important;max-width:185px!important}
+ .status{font-size:9px!important}
+ .sfx-toggle{font-size:9px!important;padding:6px 7px!important}
+ nav{width:calc(100% - 16px)!important;min-height:68px!important}
+ nav button{font-size:9px!important}
+}
+@media(max-width:350px){
+ .tagline{display:none!important}
+ .status{font-size:8px!important}
+ nav button{font-size:8px!important}
+ .hero-rank span{font-size:12px!important}
+}
+
 </style>
 </head>
 <body>
