@@ -418,15 +418,16 @@ async function readAccountBody(request, maxBytes = AUTH_MAX_DATA_BYTES + 65536) 
   }
 }
 
-function serializeAccountData(value) {
+function serializeAccountData(value, username = "") {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     const error = new Error("État INES-OS invalide.");
     error.status = 400;
     throw error;
   }
   const json = JSON.stringify(value);
-  const bytes = new TextEncoder().encode(json).byteLength;
-  if (bytes > AUTH_MAX_DATA_BYTES) {
+  const encoder = new TextEncoder();
+  const rowBytes = encoder.encode(json).byteLength + encoder.encode(String(username)).byteLength + 512;
+  if (rowBytes > AUTH_MAX_DATA_BYTES) {
     const error = new Error("Données trop volumineuses : limite de 2 Mo.");
     error.status = 413;
     throw error;
@@ -486,7 +487,7 @@ async function handleAccountAPI(request, env, headers, url) {
       const existing = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
       if (existing) return accountError("Pseudo déjà pris", 409, headers);
 
-      const dataJSON = serializeAccountData(body.data || {});
+      const dataJSON = serializeAccountData(body.data || {}, username);
       const updatedAt = accountTimestamp(body.updatedAt);
       if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
       const userId = randomToken(16);
@@ -551,7 +552,7 @@ async function handleAccountAPI(request, env, headers, url) {
         return reply({ ok: true, username: session.username, data: userData, updatedAt: session.updated_at, expiresAt }, 200, headers);
       }
 
-      const dataJSON = serializeAccountData(body.data);
+      const dataJSON = serializeAccountData(body.data, session.username);
       const updatedAt = accountTimestamp(body.updatedAt);
       if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
 
