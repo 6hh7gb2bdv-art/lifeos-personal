@@ -884,36 +884,18 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 </style>
 
 <style id="ines-arcade-tactile">
-/* INES-OS — ARCADE TACTILE SYSTEM */
+/* INES-OS — ARCADE TACTILE
+   Bleu nuit profond / cyan / or
+   Couche additionnelle sans modification géométrique */
 
-/* 1. Verrou géométrique */
+/* Verrou géométrique */
 *,
 *::before,
 *::after {
   box-sizing: border-box !important;
 }
 
-/* 2. Pastilles et éléments de grilles serrées */
-.habit-days label,
-.goal-tabs button,
-.milestone-pill,
-nav button,
-#taskArea,
-#taskPriority,
-#taskDifficulty,
-#taskImportance,
-#taskMinutes,
-#quickArea,
-#quickPriority,
-#quickDifficulty,
-#quickImportance,
-#quickMinutes {
-  box-shadow:
-    inset 0 0 0 2px #1a1a1a,
-    0 2px 0 #1a1a1a !important;
-}
-
-/* 3. Cartes principales */
+/* Cartes statiques — relief sobre */
 .card,
 .progress-card,
 .xp-card,
@@ -928,49 +910,104 @@ nav button,
 .health-metric,
 .finance-card,
 .stat-card {
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.025) 0%,
+    rgba(0, 0, 0, 0.12) 100%
+  ) !important;
   box-shadow:
-    inset 0 0 0 2px #1a1a1a,
-    0 4px 0 #1a1a1a !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 20px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* 4. Boutons de validation */
-button.primary,
+/* Contrôles d'action et de sélection */
+button,
+.goal-tabs button,
+.milestone-pill,
+.habit-days label,
+#taskArea,
+#taskPriority,
+#taskDifficulty,
+#taskImportance,
+#taskMinutes,
+#quickArea,
+#quickPriority,
+#quickDifficulty,
+#quickImportance,
+#quickMinutes,
+#telegramGenerateCode,
+#export,
+.quick-create,
+.add button.primary,
 .form > button.primary,
 form > button.primary,
-.add button.primary,
-.quick-create,
-#telegramGenerateCode,
-#export {
+button.primary,
+#sfxToggle,
+.sfx-toggle,
+[role="button"] {
   box-shadow:
-    inset 0 0 0 2px #1a1a1a,
-    0 4px 0 #1a1a1a !important;
-  transition: transform .12s ease, box-shadow .12s ease !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 0 rgba(0, 0, 0, 0.65) !important;
 }
 
-button.primary:active,
-.form > button.primary:active,
-form > button.primary:active,
-.add button.primary:active,
-.quick-create:active,
-#telegramGenerateCode:active,
-#export:active {
-  transform: translateY(3px) !important;
-  box-shadow:
-    inset 0 0 0 2px #1a1a1a,
-    0 1px 0 #1a1a1a !important;
-}
-
-/* Éléments compacts : conserver leur relief sans déplacement */
-.habit-days label:active,
+/* Enfoncement tactile */
+button:active,
 .goal-tabs button:active,
 .milestone-pill:active,
-nav button:active {
+.habit-days label:active,
+#taskArea:active,
+#taskPriority:active,
+#taskDifficulty:active,
+#taskImportance:active,
+#taskMinutes:active,
+#quickArea:active,
+#quickPriority:active,
+#quickDifficulty:active,
+#quickImportance:active,
+#quickMinutes:active,
+#telegramGenerateCode:active,
+#export:active,
+.quick-create:active,
+.add button.primary:active,
+.form > button.primary:active,
+form > button.primary:active,
+button.primary:active,
+#sfxToggle:active,
+.sfx-toggle:active,
+[role="button"]:active {
+  transform: translateY(2px) !important;
   box-shadow:
-    inset 0 0 0 2px #1a1a1a,
-    0 2px 0 #1a1a1a !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 rgba(0, 0, 0, 0.65) !important;
 }
 
-/* 5. Typographie des compteurs et rangs */
+/* Exclusions strictes : barre de navigation et cases des habitudes */
+nav button,
+nav button:active,
+.habit-days input,
+.habit-days input:active,
+.habit-days label input {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Anneau SVG de niveau — éclat cyan */
+.hero-ring-progress {
+  filter: drop-shadow(0 0 6px rgba(0, 210, 255, 0.45)) !important;
+}
+
+/* Barre XP — reflet brillant sur sa moitié supérieure */
+.hero-xp-track span {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 50%
+  ) !important;
+}
+
+/* Conserver la typographie existante sans ombre épaisse */
 .hero-rank span,
 .hero-rank strong,
 #rankName,
@@ -989,53 +1026,7 @@ nav button:active {
 #financeRemaining,
 #financeProgress,
 .progress-head #percent {
-  font-weight: 900 !important;
-  font-variant-numeric: tabular-nums !important;
-  letter-spacing: -0.03em !important;
-  white-space: nowrap !important;
-  color: #FFFFFF !important;
-  text-shadow:
-    -1px -1px 0 #111,
-     1px -1px 0 #111,
-    -1px  1px 0 #111,
-     1px  1px 0 #111,
-     0    2px 0 #111 !important;
-}
-
-#levelLabel,
-.hero-rank strong,
-#xpTotal,
-.xp-value,
-#comboBadge,
-.hero-combo {
-  color: #FFD23F !important;
-}
-
-/* 6. Barres et jauges arcade */
-.bar,
-.hero-xp-track,
-.deadline-track,
-.health-goal-progress,
-.attribute-row .bar {
-  background: #10131A !important;
-  box-shadow:
-    inset 0 2px 4px rgba(0,0,0,0.4),
-    0 0 0 2px #1a1a1a !important;
-}
-
-.bar span,
-.hero-xp-track span,
-.deadline-track span,
-.health-goal-progress span,
-.attribute-row .bar span {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255,255,255,0.35) 0%,
-      rgba(255,255,255,0.35) 50%,
-      transparent 50%
-    ),
-    var(--tab-accent, #00D4FF) !important;
+  text-shadow: none !important;
 }
 </style>
 
