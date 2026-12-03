@@ -95,6 +95,16 @@ button,input,textarea,select{touch-action:manipulation}
 .hero-streak{font-size:9px;letter-spacing:1.1px;color:var(--muted);font-weight:700}.hero-streak span:last-child{font-variant-numeric:tabular-nums}
 .radar-card{padding:13px 10px 15px}.radar-wrap{width:100%;max-width:440px;margin:0 auto}.radar-wrap svg{width:100%;height:auto;overflow:visible}.radar-grid{fill:none;stroke:#ffffff19;stroke-width:1}.radar-axes{fill:none;stroke:#ffffff13;stroke-width:1}.radar-shape{fill:#e37b7440;stroke:#e88a81;stroke-width:2;stroke-linejoin:round;}.radar-labels{fill:var(--muted);font-size:8px;font-weight:700;letter-spacing:1px}.radar-footnote{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
 @media(max-height:740px){.progress-hero{min-height: min(47svh,350px);gap:8px;padding:13px 16px}.hero-ring-wrap{width:min(42vw,170px)}}
+
+.hero-ring-center{gap:4px;text-align:center}.hero-ring-center strong{font-size:clamp(34px,10vw,47px);letter-spacing:-1.8px}.hero-ring-center span{font-size:11px;letter-spacing:.5px;color:var(--text);font-weight:750}.hero-ring-center small{font-size:8px;letter-spacing:.15px;color:var(--muted);font-weight:600}
+.hero-combo{color:#efb67d;border-color:#efb67d55;background:#efb67d12;font-variant-numeric:tabular-nums}
+.hero-xp-float{position:absolute;left:50%;top:16%;transform:translate(-50%,10px);opacity:0;pointer-events:none;color:#f2c47d;font-size:19px;font-weight:850;letter-spacing:-.3px;text-shadow:0 0 16px #f0b96888;white-space:nowrap;z-index:3}
+.hero-xp-float.show{animation:xpFloatUp .95s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes xpFloatUp{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.08)}100%{opacity:0;transform:translate(-50%,-25px) scale(1)}}
+.hero-ring-wrap.xp-pulse .hero-ring-progress{filter:drop-shadow(0 0 7px #f1bd76);animation:ringPulse .55s ease-out}
+.hero-ring-wrap.level-up .hero-ring-progress{stroke:#f2c47d!important;filter:drop-shadow(0 0 11px #f2c47d);animation:levelFlash .95s ease-out}
+@keyframes ringPulse{0%{stroke-width:7}45%{stroke-width:11}100%{stroke-width:7}}
+@keyframes levelFlash{0%{stroke-width:7;opacity:1}35%{stroke-width:14;opacity:1}100%{stroke-width:7;opacity:.9}}
 </style>
 </head>
 <body>
@@ -105,20 +115,20 @@ button,input,textarea,select{touch-action:manipulation}
 <div class="progress-hero">
  <div class="hero-topline">
   <div class="hero-rank"><span id="rankName">Rang I · Initiation</span><strong id="levelLabel">LVL 01</strong></div>
-  <span class="hero-state" id="dayState">EN ATTENTE</span>
+  <span class="hero-state hero-combo" id="comboBadge">COMBO ×1.0</span>
  </div>
  <div class="hero-xp">
-  <div class="hero-xp-label"><span>EXPÉRIENCE</span><strong><span id="xpTotal">0</span> / 100 XP</strong></div>
+  <div class="hero-xp-label"><span>EXPÉRIENCE CUMULÉE</span><strong><span id="xpTotal">0</span> XP</strong></div>
   <div class="hero-xp-track"><span id="xpBar"></span></div>
  </div>
- <div class="hero-ring-wrap">
-  <svg class="hero-ring" viewBox="0 0 220 220" role="img" aria-label="Synchronisation quotidienne">
+ <div class="hero-ring-wrap" id="heroRingWrap">
+  <svg class="hero-ring" viewBox="0 0 220 220" role="img" aria-label="Progression XP vers le niveau suivant">
    <circle class="hero-ring-track" cx="110" cy="110" r="94"/>
    <circle class="hero-ring-progress" id="heroRingProgress" cx="110" cy="110" r="94"/>
   </svg>
-  <div class="hero-ring-center"><strong id="heroPercent">0%</strong><span>SYNCHRONISATION</span></div>
+  <div class="hero-ring-center"><strong id="heroPercent">LVL 01</strong><span id="heroLevelXP">0 / 100 XP</span><small id="heroNextLevel">Encore 100 XP avant LVL 02</small></div><div class="hero-xp-float" id="heroXpFloat" aria-live="polite"></div>
  </div>
- <div class="hero-streak"><span id="heroStreak">SÉRIE : 0 JOUR</span><span id="heroCount">0 / 0 VALIDÉS</span></div>
+ <div class="hero-streak"><span id="heroStreak">SÉRIE : 0 JOUR</span><span id="heroComboText">COMBO ACTIF</span></div>
 </div>
 <div class="section" style="margin-top:22px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
@@ -270,8 +280,31 @@ function page(id){if(!id||id===currentPage)return;currentPage=id;document.queryS
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
 function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false});save();render()}
 function taskXP(t){return Math.round(8+(Number(t.difficulty)||2)*5+(Number(t.importance)||2)*4+Math.min(12,Math.ceil((Number(t.minutes)||30)/15)*2))}
-function logXP(type,amount,label){data.progression.events.unshift({id:Date.now()+Math.random(),type,amount,label,date:Date.now()});data.progression.events=data.progression.events.slice(0,12)}
-function awardTask(t){if(t.xpAwarded)return;let n=taskXP(t);if(t.deadline&&t.deadline<new Date().toISOString().slice(0,10))n=Math.round(n*.75);data.progression.xp+=n;t.xpAwarded=true;t.xpAwardedAmount=n;logXP("gain",n,"Action terminée : "+t.text)}
+function levelInfo(totalXP){
+ let xp=Math.max(0,Number(totalXP)||0),level=1,remaining=xp,cost=100;
+ while(remaining>=cost&&level<100000){remaining-=cost;level++;cost=level<=2?level*50+50:Math.round(100*level*1.25)}
+ return {level,into:remaining,cost,remaining:Math.max(0,cost-remaining)};
+}
+function dailyCombo(){
+ const today=localDay();
+ const gains=(data.progression.events||[]).filter(e=>e.type==="gain"&&localDay(new Date(e.date))===today).length;
+ return Math.min(1.5,1+Math.max(0,gains-1)*.1);
+}
+function showXPGain(amount,oldXP,newXP){
+ const float=$("heroXpFloat"),wrap=$("heroRingWrap"),ring=$("heroRingProgress");
+ if(!float||!wrap||!ring)return;
+ float.textContent="+"+amount+" XP";
+ float.classList.remove("show");void float.offsetWidth;float.classList.add("show");
+ wrap.classList.remove("xp-pulse","level-up");void wrap.offsetWidth;
+ wrap.classList.add(levelInfo(newXP).level>levelInfo(oldXP).level?"level-up":"xp-pulse");
+ setTimeout(()=>{float.classList.remove("show");wrap.classList.remove("xp-pulse","level-up")},1150);
+}
+function logXP(type,amount,label){
+ const oldXP=Math.max(0,(Number(data.progression.xp)||0)-(type==="gain"?Number(amount)||0:0));
+ data.progression.events.unshift({id:Date.now()+Math.random(),type,amount,label,date:Date.now()});
+ data.progression.events=data.progression.events.slice(0,12);
+ if(type==="gain"&&Number(amount)>0)showXPGain(Number(amount),oldXP,Number(data.progression.xp)||0);
+}
 function applyMissedDeadlines(){const today=new Date().toISOString().slice(0,10);data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text)}})}
 function renderProgression(){renderHero()}
 function dayHasCompletion(day){
@@ -284,39 +317,24 @@ function getCurrentStreak(){
  return count;
 }
 function renderHero(){
- const today=localDay(),habits=data.habits;
- const dueTasks=data.tasks.filter(t=>t.deadline===today);
- const doneTasks=dueTasks.filter(t=>t.done).length;
- const doneHabits=habits.filter(h=>Array.isArray(h.logs)&&h.logs.includes(today)).length;
- const dueGoalItems=[];
- data.goals.forEach(g=>{
-  if(g.deadline===today)dueGoalItems.push({done:false});
-  else if(Array.isArray(g.steps))g.steps.filter(s=>s.deadline===today).forEach(s=>dueGoalItems.push({done:!!s.done}));
- });
- data.completedGoals.forEach(g=>{
-  if(g.deadline===today||(!g.deadline&&g.completedAt&&localDay(new Date(g.completedAt))===today))dueGoalItems.push({done:true});
-  else if(Array.isArray(g.steps))g.steps.filter(s=>s.deadline===today).forEach(s=>dueGoalItems.push({done:!!s.done}));
- });
- const doneGoalItems=dueGoalItems.filter(item=>item.done).length;
- const total=dueTasks.length+habits.length+dueGoalItems.length,done=doneTasks+doneHabits+doneGoalItems;
- const pct=total?Math.round(done/total*100):0;
- const xp=Math.max(0,Number(data.progression.xp)||0),level=Math.floor(xp/100)+1,into=xp%100;
- const ranks=["Initiation","Régularité","Maîtrise","Élite","Excellence"],ri=Math.min(4,Math.floor((level-1)/5));
- $("rankName").textContent="Rang "+["I","II","III","IV","V"][ri]+" · "+ranks[ri];
- $("levelLabel").textContent="LVL "+String(level).padStart(2,"0");
- $("xpTotal").textContent=xp;
- $("xpBar").style.transform="scaleX("+into/100+")";
+ const xp=Math.max(0,Number(data.progression.xp)||0),info=levelInfo(xp);
+ const ranks=["Initiation","Régularité","Maîtrise","Élite","Excellence"],rankIndex=Math.min(4,Math.floor((info.level-1)/5));
+ $("rankName").textContent="Rang "+["I","II","III","IV","V"][rankIndex]+" · "+ranks[rankIndex];
+ $("levelLabel").textContent="LVL "+String(info.level).padStart(2,"0");
+ $("xpTotal").textContent=xp.toLocaleString("fr-FR");
+ $("xpBar").style.transform="scaleX("+Math.min(1,info.into/info.cost)+")";
  const ring=$("heroRingProgress"),circ=2*Math.PI*94;
  ring.style.strokeDasharray=String(circ);
- ring.style.strokeDashoffset=String(circ*(1-pct/100));
- const hue=Math.round(210*(1-pct/100));
+ ring.style.strokeDashoffset=String(circ*(1-info.into/info.cost));
+ const progress=info.into/info.cost,hue=Math.round(210*(1-progress));
  ring.style.stroke="hsl("+hue+" 78% 64%)";
- $("heroPercent").textContent=pct+"%";
- $("dayState").textContent=pct>=50?"JOURNÉE VALIDÉE":"EN ATTENTE";
- $("dayState").classList.toggle("validated",pct>=50);
- const streak=getCurrentStreak();
+ $("heroPercent").textContent="LVL "+String(info.level).padStart(2,"0");
+ $("heroLevelXP").textContent=info.into.toLocaleString("fr-FR")+" / "+info.cost.toLocaleString("fr-FR")+" XP";
+ $("heroNextLevel").textContent="Encore "+info.remaining.toLocaleString("fr-FR")+" XP avant LVL "+String(info.level+1).padStart(2,"0");
+ const streak=getCurrentStreak(),combo=dailyCombo();
  $("heroStreak").textContent="SÉRIE : "+streak+" "+(streak>1?"JOURS":"JOUR");
- $("heroCount").textContent=done+" / "+total+" VALIDÉS";
+ $("comboBadge").textContent="COMBO ×"+combo.toFixed(1);
+ $("heroComboText").textContent="COMBO DU JOUR · ×"+combo.toFixed(1);
 }
 function stepXP(step){return 10+(Math.max(1,Math.min(5,Number(step.difficulty)||2))-2)*5}
 function toggleGoalStep(g,step,checked){if(!g||!step)return;if(checked&&!step.done){step.done=true;if(!step.xpAwarded){const reward=stepXP(step);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;step.xpAwarded=true;step.xpAwardedAmount=reward;logXP("gain",reward,"Étape accomplie : "+step.text)}}else if(!checked&&step.done){step.done=false;if(step.xpAwarded){const refund=Number(step.xpAwardedAmount)||stepXP(step);data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Étape décochée : "+step.text);step.xpAwarded=false;step.xpAwardedAmount=0}}g.progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0}
