@@ -1021,6 +1021,14 @@ body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!imp
 <g class="radar-labels"><text x="210" y="30" text-anchor="middle">SANTÉ</text><text x="314" y="99" text-anchor="start">TRAVAIL</text><text x="314" y="220" text-anchor="start">CRÉATION</text><text x="210" y="286" text-anchor="middle">FINANCES</text><text x="106" y="220" text-anchor="end">APPRENTISSAGE</text><text x="106" y="99" text-anchor="end">RELATIONS</text></g>
 </svg></div><div id="attributeDetails" class="attribute-details"></div><div class="radar-footnote">Score cumulatif issu des actions terminées, habitudes réalisées et étapes validées. Les points historiques sont conservés.</div></div>
 <div class="section"><div class="eyebrow">ANALYSE ANNUELLE</div><h2>Régularité des habitudes</h2></div><div class="card"><div id="habitYearSummary" class="muted">Analyse de tes habitudes sur l’année en cours.</div><div class="chart-head" style="margin-top:18px"><span class="stat">Taux de réalisation mensuel</span><strong id="habitYearAverage">—</strong></div><div id="habitYearChart" class="chart" style="height:150px"></div><div id="habitYearLabels" class="chart-labels"></div><div class="section"><div class="eyebrow">PAR HABITUDE</div><h2>Moyennes individuelles</h2></div><div id="habitYearDetails"></div></div>
+<div class="section"><div class="eyebrow">CONNEXIONS</div><h2>Telegram</h2></div>
+<div class="card" id="telegramLinkCard">
+<strong>Connecter INES-OS à Telegram</strong>
+<p class="muted">Génère un code temporaire, puis envoie-le au bot avec la commande indiquée. Le code expire après 10 minutes et ne peut être utilisé qu’une seule fois.</p>
+<button class="primary" id="telegramGenerateCode">Générer un code de liaison</button>
+<div class="health-date" id="telegramLinkStatus" aria-live="polite">Aucun compte Telegram associé.</div>
+</div>
+
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
@@ -1322,6 +1330,22 @@ $("healthImport").onchange=async e=>{
 };
 
 $("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
+$("telegramGenerateCode").onclick=async()=>{
+ const button=$("telegramGenerateCode"),status=$("telegramLinkStatus");
+ button.disabled=true;status.textContent="Génération du code…";
+ try{
+  const response=await fetch("https://ines-os-api.6hh7gb2bdv.workers.dev/api/telegram/pairing",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw new Error(result.error||"Impossible de générer le code.");
+  status.innerHTML="";
+  const code=document.createElement("strong");code.textContent=result.code;code.style.cssText="display:block;font-size:25px;letter-spacing:.16em;margin:12px 0";
+  const instruction=document.createElement("div");instruction.textContent="Dans Telegram, ouvre ton bot et envoie : /start "+result.code;
+  const expiry=document.createElement("div");expiry.className="muted";expiry.style.marginTop="8px";expiry.textContent="Valable jusqu’à "+new Date(result.expiresAt).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  status.append(code,instruction,expiry);
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText("/start "+result.code).catch(()=>{});
+ }catch(error){status.textContent="Erreur : "+error.message}
+ finally{button.disabled=false}
+};
 $("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],habits:Array.isArray(payload.habits)?payload.habits:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:[],savings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[],healthGoals:Array.isArray(payload.healthGoals)?payload.healthGoals:[],healthTrackers:Array.isArray(payload.healthTrackers)?payload.healthTrackers:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
 render();
