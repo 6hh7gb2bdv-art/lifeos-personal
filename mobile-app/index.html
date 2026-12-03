@@ -70,7 +70,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .health-guide li strong{color:var(--text)}
 .health-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1725;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:11px;color:#c5d0df}
 
-.health-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.health-help-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid #40516a;border-radius:50%;background:#172438;color:#8ab4ff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}.health-guide[hidden]{display:none!important}</style>
+.health-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.health-help-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid #40516a;border-radius:50%;background:#172438;color:#8ab4ff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}.health-guide[hidden]{display:none!important} .progress-card{padding:18px}.progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.progress-head #percent{font-size:23px;font-weight:750;line-height:1;letter-spacing:-.7px;text-align:right;font-variant-numeric:tabular-nums}.progress-card .bar{margin-top:14px;height:6px}#home .grid{gap:12px}#home .grid>.card{padding:18px}#home .section{margin-top:30px;margin-bottom:15px}#home .analytics{margin-top:0}#home .chart{height:122px}#home #goalChart{padding-top:2px}#home #homeTasks{margin-bottom:2px}</style>
 </head>
 <body>
 <main>
@@ -87,7 +87,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="grid">
 <div class="card"><span class="stat">Actions ouvertes</span><strong class="number" id="open">0</strong></div>
 <div class="card"><span class="stat">Objectifs actifs</span><strong class="number" id="goals">0</strong></div>
-<div class="card wide"><span class="stat">Progression des actions</span><strong id="percent">0%</strong><div class="bar"><span id="bar"></span></div></div>
+<div class="card wide progress-card"><div class="progress-head"><span class="stat">Progression des actions</span><strong id="percent">0%</strong></div><div class="bar"><span id="bar"></span></div></div>
 <div class="card wide analytics"><div class="chart-head"><span class="stat">Activité des 7 derniers jours</span><strong id="weekTotal">0 action</strong></div><div id="weeklyChart" class="chart" aria-label="Graphique des actions terminées sur les sept derniers jours"></div><div class="chart-labels" id="weekLabels"></div></div>
 <div class="card wide"><div class="chart-head"><span class="stat">État des objectifs</span><strong id="goalSummary">0 actif</strong></div><div id="goalChart"></div></div>
 </div>
