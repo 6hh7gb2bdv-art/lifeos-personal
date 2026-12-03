@@ -1439,9 +1439,10 @@ $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList
 render();
 (function openTelegramItem(){
  const params=new URLSearchParams(location.search);
- const taskId=params.get("openTask"),habitId=params.get("openHabit");
- if(!taskId&&!habitId)return;
- const targetPage=taskId?"work":"work";
+ const taskId=params.get("openTask"),habitValue=params.get("openHabit");
+ if(!taskId&&!habitValue)return;
+ const habitId=habitValue?habitValue.replace(/^habit-/,"").replace(/-\\d{4}-\\d{2}-\\d{2}$/,""):null;
+ const targetPage="work";
  if(currentPage!==targetPage)page(targetPage);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const target=document.getElementById((taskId?"task-":"habit-")+(taskId||habitId));
