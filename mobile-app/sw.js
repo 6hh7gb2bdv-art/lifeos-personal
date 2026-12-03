@@ -1,4 +1,4 @@
-const CACHE = "lifeos-v9";
+const CACHE = "lifeos-v10";
 
 const FILES = [
   "./",
