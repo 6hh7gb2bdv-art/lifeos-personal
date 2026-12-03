@@ -1145,6 +1145,18 @@ nav button b {
 }
 </style>
 
+<style id="ines-prompt-planner">
+/* Générateur de prompts et import JSON */
+.planner-card{display:grid;gap:12px;margin:12px 0 22px}
+.planner-card>label.stat{margin-top:4px}
+.planner-options{display:grid;gap:9px;padding:13px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.018)}
+.planner-options>strong{font-size:14px;margin-bottom:2px}
+.planner-options label{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.35;color:var(--text)}
+.planner-options input[type=checkbox]{flex:0 0 19px;width:19px;height:19px;min-width:19px}
+.planner-preview{font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.planner-card textarea{min-width:0;max-width:100%;width:100%;resize:vertical}
+.planner-card button[hidden]{display:none!important}
+</style>
 </head>
 <body data-page="home">
 <main>
@@ -1287,6 +1299,46 @@ nav button b {
 
 <section class="view" id="space">
 <h1 class="page-title">Mon <em>espace.</em></h1>
+<div class="section"><div class="eyebrow">PLANIFICATION ASSISTÉE</div><h2>Construire un projet avec l’IA</h2></div>
+<div class="card planner-card">
+ <p class="muted">Décris ce que tu veux accomplir. INES-OS prépare un prompt contextualisé à copier dans ChatGPT. ChatGPT te questionnera, construira le plan et produira un JSON importable. Aucune API IA n’est utilisée.</p>
+ <label class="stat" for="plannerProject">Quel projet veux-tu organiser ?</label>
+ <textarea id="plannerProject" rows="3" maxlength="1200" placeholder="Ex. : apprendre le japonais en six mois, réaliser un court-métrage, préparer un marathon…" ></textarea>
+ <label class="stat" for="plannerConstraints">Contexte et contraintes (facultatif)</label>
+ <textarea id="plannerConstraints" rows="2" maxlength="2000" placeholder="Temps disponible, budget, niveau actuel, matériel, échéances…"></textarea>
+ <div class="planner-options">
+  <strong>Éléments à générer</strong>
+  <label><input type="checkbox" name="plannerOutput" value="goals" checked> Objectifs et sous-objectifs</label>
+  <label><input type="checkbox" name="plannerOutput" value="tasks" checked> Tâches et actions concrètes</label>
+  <label><input type="checkbox" name="plannerOutput" value="habits" checked> Habitudes et routines</label>
+  <label><input type="checkbox" name="plannerOutput" value="healthGoals"> Objectifs mesurables (poids, performances, valeurs)</label>
+  <label><input type="checkbox" name="plannerOutput" value="healthTrackers"> Indicateurs de suivi</label>
+ </div>
+ <div class="planner-options">
+  <strong>Contexte INES-OS à transmettre</strong>
+  <label><input type="checkbox" name="plannerContext" value="goals" checked> Objectifs existants</label>
+  <label><input type="checkbox" name="plannerContext" value="tasks" checked> Actions en cours</label>
+  <label><input type="checkbox" name="plannerContext" value="habits" checked> Habitudes existantes</label>
+  <label><input type="checkbox" name="plannerContext" value="progression"> Progression générale</label>
+ </div>
+ <button class="primary" type="button" id="plannerGenerate">Générer le prompt</button>
+ <div id="plannerPromptWrap" hidden>
+  <label class="stat" for="plannerPrompt">Prompt à copier dans ChatGPT</label>
+  <textarea id="plannerPrompt" rows="12" readonly></textarea>
+  <button class="primary" type="button" id="plannerCopy">Copier le prompt</button>
+  <div class="health-date" id="plannerCopyStatus" aria-live="polite"></div>
+ </div>
+</div>
+<div class="section"><div class="eyebrow">IMPORTATION</div><h2>Importer un plan généré</h2></div>
+<div class="card planner-card">
+ <p class="muted">Colle le JSON produit par ChatGPT. INES-OS vérifie sa structure et prépare un aperçu avant toute modification. Les données existantes ne sont pas remplacées.</p>
+ <label class="stat" for="plannerJson">Contenu JSON</label>
+ <textarea id="plannerJson" rows="9" placeholder='Colle ici le JSON complet généré par ChatGPT…'></textarea>
+ <button class="primary" type="button" id="plannerValidate">Vérifier et prévisualiser</button>
+ <div id="plannerImportPreview" class="planner-preview" aria-live="polite"></div>
+ <button class="primary" type="button" id="plannerApply" hidden>Importer les éléments validés</button>
+ <div id="plannerImportStatus" class="health-date" aria-live="polite"></div>
+</div>
 <div class="section"><h2>Attributs</h2></div>
 <div class="card radar-card"><div class="radar-wrap"><svg id="attributeRadar" viewBox="0 0 420 300" role="img" aria-label="Radar des six domaines">
 <polygon class="radar-grid" points="210,49 302,102 302,208 210,261 118,208 118,102"/>
@@ -1983,6 +2035,112 @@ if(currentPage==="journal"){
 $("notes").innerHTML=data.notes.map((n,i)=>({n,i})).sort((a,b)=>(Number(b.n.createdAt)||0)-(Number(a.n.createdAt)||0)).map(({n,i})=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body)+'</p><div class="goal-actions"><button data-note-edit="'+i+'">Modifier</button><button data-note-delete="'+i+'">Supprimer</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{const n=data.notes[Number(b.dataset.noteEdit)];if(!n)return;const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;if(!body.trim()){alert("Une entrée ne peut pas être vide.");return}n.body=body.trim();save();render()});document.querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.noteDelete);if(!data.notes[i])return;if(confirm("Supprimer définitivement cette entrée du journal ?")){data.notes.splice(i,1);save();render()}});
 }
 }
+
+
+/* INES-OS Prompt Planner — prompt assembly and safe JSON import */
+let plannerPendingImport=null;
+function plannerSelected(name){return [...document.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>x.value)}
+function plannerContextSnapshot(sections){
+ const out={};
+ if(sections.includes("goals"))out.goals=data.goals.map(g=>({name:g.name,area:g.area||"Personnel",deadline:g.deadline||null,steps:(g.steps||[]).map(s=>({text:s.text,done:!!s.done}))}));
+ if(sections.includes("tasks"))out.tasks=data.tasks.filter(t=>!t.done).map(t=>({text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",deadline:t.deadline||null,minutes:t.minutes||30}));
+ if(sections.includes("habits"))out.habits=data.habits.map(h=>({name:h.name,area:h.area||h.domain||"Personnel",days:h.days||[],time:h.time||null}));
+ if(sections.includes("progression"))out.progression={xp:Number(data.progression?.xp)||0,activeGoals:data.goals.length,openTasks:data.tasks.filter(t=>!t.done).length};
+ return out;
+}
+$("plannerGenerate").onclick=()=>{
+ const project=$("plannerProject").value.trim();
+ if(!project){$("plannerProject").focus();$("plannerCopyStatus").textContent="Décris d’abord le projet à organiser.";return}
+ const outputs=plannerSelected("plannerOutput");
+ if(!outputs.length){$("plannerCopyStatus").textContent="Sélectionne au moins une catégorie à générer.";return}
+ const context=plannerContextSnapshot(plannerSelected("plannerContext"));
+ const contract={schemaVersion:1,format:"INES-OS-PLANNER",operation:"append",project:{title:"string"},goals:[{name:"string",area:"Personnel|Santé|Travail|Création|Relations|Finances|Apprentissage",deadline:"YYYY-MM-DD|null",steps:[{text:"string",area:"string",priority:"high|normal|low",deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"1-4",importance:"1-4",minutes:"number"}]}],tasks:[{text:"string",area:"string",priority:"high|normal|low",deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"1-4",importance:"1-4",minutes:"number"}],habits:[{name:"string",area:"string",time:"HH:MM|null",days:"array of weekday numbers, Monday=1 and Sunday=0"}],healthGoals:[{name:"string",category:"string",unit:"string|null",start:"number|null",current:"number|null",target:"number|null",deadline:"YYYY-MM-DD|null",description:"string|null"}],healthTrackers:[{name:"string",type:"number|duration|scale|text",unit:"string|null"}]};
+ const prompt=[
+ "Tu es un architecte de planification personnelle et de projets. Tu transformes une intention en système d'exécution concret, réaliste et cohérent pour INES-OS.",
+ "PROJET : "+project,
+ "CONTEXTE ET CONTRAINTES FOURNIS : "+($("plannerConstraints").value.trim()||"Aucun. Ne présume pas des informations manquantes."),
+ "ÉLÉMENTS À PRODUIRE : "+outputs.join(", "),
+ "CONTEXTE EXISTANT INES-OS (données sélectionnées uniquement) : "+JSON.stringify(context),
+ "PROCÉDURE OBLIGATOIRE :",
+ "1. Commence par identifier les informations réellement nécessaires pour concevoir un plan pertinent. Ne demande pas ce qui est déjà fourni.",
+ "2. Pose les questions manquantes dans un questionnaire interactif compact, avec cases à cocher, choix multiples, dates, nombres, échelles et champs libres lorsque l'interface le permet. Regroupe les questions utiles. Les questions doivent être adaptées au domaine et aux réponses précédentes. Autorise les réponses partielles si elles ne bloquent pas la planification.",
+ "3. Pour un projet complexe, clarifie notamment le résultat attendu, le niveau de départ, les ressources, le temps disponible, les contraintes, l'échéance et les critères de réussite. Pour les données physiques ou financières, demande les unités et valeurs nécessaires sans les inventer.",
+ "4. Après les réponses, décompose le projet en objectifs, sous-objectifs, étapes, tâches, habitudes et indicateurs uniquement parmi les catégories demandées et pertinentes. Distingue les livrables des actions récurrentes. Ajoute des dépendances logiques dans les intitulés ou l'ordre des étapes. Évite les doublons avec le contexte existant.",
+ "5. Reste réaliste sur les durées et échéances. Si une date n'est pas connue, utilise null. N'invente aucune donnée personnelle, mesure, disponibilité ou préférence.",
+ "6. Avant le résultat final, présente une synthèse lisible du plan pour validation. Après validation, génère le JSON final.",
+ "CONTRAT DE SORTIE OBLIGATOIRE :",
+ "Le JSON final doit être un objet unique, valide, sans commentaire, sans Markdown ni bloc de code autour. Il doit respecter exactement le contrat suivant et ne contenir que les catégories sélectionnées. Les catégories non sélectionnées doivent être des tableaux vides.",
+ JSON.stringify(contract,null,2),
+ "RÈGLES DE COMPATIBILITÉ :",
+ "- schemaVersion doit rester 1 ; format doit être INES-OS-PLANNER ; operation doit être append.",
+ "- N'utilise que les champs du contrat. Chaque collection doit être un tableau, même vide.",
+ "- Les dates sont au format YYYY-MM-DD ou null ; les heures HH:MM ou null.",
+ "- days contient des nombres de 0 à 6 (dimanche=0, lundi=1, etc.).",
+ "- area doit correspondre à un domaine pris en charge : Personnel, Santé, Travail, Création, Relations, Finances ou Apprentissage.",
+ "- difficulty et importance sont des nombres de 1 à 4 ; minutes est un nombre positif.",
+ "- Pour un objectif, les sous-étapes sont dans steps. Ne duplique pas les étapes comme tâches indépendantes, sauf si elles doivent aussi exister comme actions autonomes.",
+ "- N'ajoute jamais de champs techniques, d'identifiants, de progression ou de récompenses XP : INES-OS les génère.",
+ "- operation append signifie ajouter sans écraser les données déjà présentes."
+ ].join("\n\n");
+ $("plannerPrompt").value=prompt;$("plannerPromptWrap").hidden=false;$("plannerCopyStatus").textContent="Prompt préparé. Copie-le dans ChatGPT.";
+};
+$("plannerCopy").onclick=async()=>{
+ const value=$("plannerPrompt").value;
+ try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);else{$("plannerPrompt").focus();$("plannerPrompt").select();if(!document.execCommand("copy"))throw new Error("Copie indisponible")};$("plannerCopyStatus").textContent="Prompt copié."}
+ catch(_){$("plannerPrompt").focus();$("plannerPrompt").select();$("plannerCopyStatus").textContent="Sélectionne le texte puis copie-le manuellement."}
+};
+function plannerParseJSON(raw){
+ let text=String(raw||"").trim().replace(/^\uFEFF/,"");
+ const fenced=text.match(/^\`\`\`(?:json)?\s*([\s\S]*?)\s*\`\`\`$/i);
+ if(fenced)text=fenced[1];
+ const parsed=JSON.parse(text);
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Le contenu doit être un objet JSON.");
+ return parsed;
+}
+function plannerValidateImport(value){
+ const p=value.format==="INES-OS-PLANNER"?value:(value.inesOsImport||value);
+ if(p.format!=="INES-OS-PLANNER"||p.schemaVersion!==1||p.operation!=="append")throw new Error("Format INES-OS-PLANNER version 1 attendu.");
+ const arrays=["goals","tasks","habits","healthGoals","healthTrackers"];
+ arrays.forEach(k=>{if(!Array.isArray(p[k]))throw new Error("La propriété "+k+" doit être un tableau.")});
+ const domains=["Personnel","Santé","Travail","Création","Relations","Finances","Apprentissage"];
+ const dateOK=v=>v===null||v===undefined||/^\d{4}-\d{2}-\d{2}$/.test(v);
+ const timeOK=v=>v===null||v===undefined||/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+ const textOK=(v,label)=>{if(typeof v!=="string"||!v.trim()||v.length>500)throw new Error(label+" : texte manquant ou trop long.")};
+ const checkTask=(t,label)=>{if(!t||typeof t!=="object")throw new Error(label+" invalide.");textOK(t.text,label);if(t.area&&!domains.includes(t.area))throw new Error(label+" : domaine non reconnu.");if(t.priority&&!["high","normal","low"].includes(t.priority))throw new Error(label+" : priorité invalide.");if(!dateOK(t.deadline)||!timeOK(t.time))throw new Error(label+" : date ou heure invalide.");if(t.minutes!==undefined&&(!Number.isFinite(Number(t.minutes))||Number(t.minutes)<=0))throw new Error(label+" : durée invalide.");};
+ p.goals.forEach((g,i)=>{textOK(g?.name,"Objectif "+(i+1));if(g.area&&!domains.includes(g.area))throw new Error("Domaine invalide pour l’objectif "+(i+1)+".");if(!dateOK(g.deadline))throw new Error("Date invalide pour l’objectif "+(i+1)+".");if(!Array.isArray(g.steps))throw new Error("Les étapes de chaque objectif doivent être un tableau.");g.steps.forEach((s,j)=>checkTask(s,"Étape "+(j+1)+" de l’objectif "+(i+1)))});
+ p.tasks.forEach((t,i)=>checkTask(t,"Action "+(i+1)));
+ p.habits.forEach((h,i)=>{textOK(h?.name,"Habitude "+(i+1));if(h.area&&!domains.includes(h.area))throw new Error("Domaine invalide pour l’habitude "+(i+1)+".");if(!timeOK(h.time))throw new Error("Heure invalide pour l’habitude "+(i+1)+".");if(!Array.isArray(h.days)||!h.days.length||h.days.some(d=>!Number.isInteger(d)||d<0||d>6))throw new Error("Jours invalides pour l’habitude "+(i+1)+".")});
+ p.healthGoals.forEach((g,i)=>{textOK(g?.name,"Objectif mesurable "+(i+1));["start","current","target"].forEach(k=>{if(g[k]!==null&&g[k]!==undefined&&!Number.isFinite(Number(g[k])))throw new Error("Valeur "+k+" invalide pour l’objectif mesurable "+(i+1)+".")});if(!dateOK(g.deadline))throw new Error("Date invalide pour l’objectif mesurable "+(i+1)+".")});
+ p.healthTrackers.forEach((t,i)=>{textOK(t?.name,"Indicateur "+(i+1));if(!["number","duration","scale","text"].includes(t.type))throw new Error("Type invalide pour l’indicateur "+(i+1)+".")});
+ return p;
+}
+$("plannerValidate").onclick=()=>{
+ const preview=$("plannerImportPreview"),apply=$("plannerApply"),status=$("plannerImportStatus");
+ plannerPendingImport=null;apply.hidden=true;preview.textContent="";
+ try{
+  const parsed=plannerParseJSON($("plannerJson").value),p=plannerValidateImport(parsed);
+  plannerPendingImport=p;
+  const counts=[["Objectifs",p.goals.length],["Étapes",p.goals.reduce((n,g)=>n+g.steps.length,0)],["Actions",p.tasks.length],["Habitudes",p.habits.length],["Objectifs mesurables",p.healthGoals.length],["Indicateurs",p.healthTrackers.length]];
+  preview.textContent="Projet : "+(p.project?.title||"Sans titre")+"\n\n"+counts.filter(x=>x[1]).map(x=>x[0]+" : "+x[1]).join("\n")+"\n\nAucune donnée n’a encore été modifiée.";
+  if(!counts.some(x=>x[1]))throw new Error("Le JSON ne contient aucun élément à importer.");
+  apply.hidden=false;status.textContent="Structure valide. Vérifie le récapitulatif avant l’importation.";
+ }catch(error){status.textContent="Import impossible : "+error.message}
+};
+$("plannerApply").onclick=()=>{
+ const p=plannerPendingImport;if(!p)return;
+ const now=Date.now();
+ try{
+  const newGoals=p.goals.map(g=>({id:now+Math.random(),name:g.name.trim(),area:g.area||"Personnel",deadline:g.deadline||null,steps:g.steps.map(s=>({id:now+Math.random(),text:s.text.trim(),done:false,area:s.area||g.area||"Personnel",priority:s.priority||"normal",deadline:s.deadline||null,time:s.time||null,difficulty:Number(s.difficulty)||2,importance:Number(s.importance)||2,minutes:Number(s.minutes)||30,createdAt:now})),createdAt:now,progress:0}));
+  const newTasks=p.tasks.map(t=>({id:now+Math.random(),text:t.text.trim(),done:false,createdAt:now,completedAt:null,deadline:t.deadline||null,time:t.time||null,priority:t.priority||"normal",area:t.area||"Personnel",difficulty:Number(t.difficulty)||2,importance:Number(t.importance)||2,minutes:Number(t.minutes)||30,xpAwarded:false,xpPenaltyApplied:false}));
+  const newHabits=p.habits.map(h=>({id:now+Math.random(),name:h.name.trim(),area:h.area||"Personnel",time:h.time||null,days:[...new Set(h.days)],createdAt:now,logs:[],xpAwardedDays:[]}));
+  const newHealthGoals=p.healthGoals.map(g=>({id:now+Math.random(),name:g.name.trim(),category:g.category||"Personnalisé",unit:g.unit||"",start:g.start==null?null:Number(g.start),current:g.current==null?null:Number(g.current),target:g.target==null?null:Number(g.target),deadline:g.deadline||null,description:g.description||"",createdAt:now,history:[]}));
+  const newTrackers=p.healthTrackers.map(t=>({id:now+Math.random(),name:t.name.trim(),type:t.type,unit:t.unit||"",createdAt:now,history:[]}));
+  if(!Array.isArray(data.goals))data.goals=[];if(!Array.isArray(data.tasks))data.tasks=[];if(!Array.isArray(data.habits))data.habits=[];if(!Array.isArray(data.healthGoals))data.healthGoals=[];if(!Array.isArray(data.healthTrackers))data.healthTrackers=[];
+  data.goals.unshift(...newGoals);data.tasks.unshift(...newTasks);data.habits.unshift(...newHabits);data.healthGoals.unshift(...newHealthGoals);data.healthTrackers.unshift(...newTrackers);
+  save();plannerPendingImport=null;$("plannerApply").hidden=true;$("plannerImportStatus").textContent="Importation réussie : "+(newGoals.length+newTasks.length+newHabits.length+newHealthGoals.length+newTrackers.length)+" élément(s) ajouté(s).";$("plannerImportPreview").textContent="Les nouveaux éléments sont maintenant dans INES-OS.";
+  render();if(currentPage!=="space")page("space");
+ }catch(error){$("plannerImportStatus").textContent="Importation interrompue : "+error.message}
+};
 
 function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
 
