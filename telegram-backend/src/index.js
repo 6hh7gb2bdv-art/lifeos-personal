@@ -245,11 +245,25 @@ function slotMatches(now, hour, minute) {
 }
 function scheduledLocalParts(value) {
   if (!value) return null;
-  const raw = String(value);
-  let match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(raw);
-  if (match) return { day: match[1], hour: Number(match[2]), minute: Number(match[3]) };
-  match = /^(\d{4}-\d{2}-\d{2})$/.exec(raw);
+  const raw = String(value).trim();
+
+  // Date-only deadlines use the default reminder time: 09:00 Paris.
+  let match = /^(\d{4}-\d{2}-\d{2})$/.exec(raw);
   if (match) return { day: match[1], hour: 9, minute: 0 };
+
+  // ISO timestamps with Z or an explicit offset are absolute instants.
+  // Convert them to Europe/Paris before comparing reminder slots.
+  if (/T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return null;
+    const p = parisParts(date);
+    return { day: p.year + "-" + p.month + "-" + p.day, hour: Number(p.hour), minute: Number(p.minute) };
+  }
+
+  // Offset-free timestamps are local wall-clock values from INES-OS.
+  match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(raw);
+  if (match) return { day: match[1], hour: Number(match[2]), minute: Number(match[3]) };
+
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return null;
   const p = parisParts(date);
