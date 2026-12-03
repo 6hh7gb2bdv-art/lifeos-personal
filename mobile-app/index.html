@@ -98,7 +98,20 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <section class="view" id="actions">
 <div class="eyebrow">EXÉCUTION</div><h1 class="page-title">Tes <em>actions.</em></h1>
 <p class="muted">Transforme tes intentions en prochaines étapes réalisables.</p>
-<div class="card"><form class="add" id="taskForm"><input id="taskInput" placeholder="Nouvelle action…" maxlength="100"><button>＋</button></form><div id="tasks"></div></div>
+<div class="card">
+<form class="form" id="taskForm">
+<input id="taskInput" placeholder="Nouvelle action…" maxlength="100" required>
+<div class="grid">
+<div><label class="stat" for="taskDeadline">Échéance</label><input id="taskDeadline" type="date"></div>
+<div><label class="stat" for="taskPriority">Priorité</label><select id="taskPriority"><option value="normal">Normale</option><option value="high">Haute</option><option value="low">Basse</option></select></div>
+</div>
+<label class="stat" for="taskArea">Domaine</label>
+<select id="taskArea"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select>
+<button class="primary">Ajouter l’action</button>
+</form>
+<div class="section"><label class="stat" for="taskFilter">Afficher</label><select id="taskFilter"><option value="open">À faire</option><option value="all">Toutes</option><option value="done">Terminées</option><option value="overdue">En retard</option></select></div>
+<div id="tasks"></div>
+</div>
 </section>
 
 <section class="view" id="objectives">
@@ -193,11 +206,12 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
-function addTask(value){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null});save();render()}
+function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,priority:details.priority||"normal",area:details.area||"Personnel"});save();render()}
 $("quick").onsubmit=e=>{e.preventDefault();addTask($("quickInput").value);$("quickInput").value=""};
-$("taskForm").onsubmit=e=>{e.preventDefault();addTask($("taskInput").value);$("taskInput").value=""};
-function taskHTML(t){return '<div class="task '+(t.done?"done":"")+'"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><span>'+safe(t.text)+'</span><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
-function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){t.done=x.checked;t.completedAt=x.checked?Date.now():null}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()})}
+$("taskForm").onsubmit=e=>{e.preventDefault();addTask($("taskInput").value,{deadline:$("taskDeadline").value,priority:$("taskPriority").value,area:$("taskArea").value});$("taskInput").value="";$("taskDeadline").value="";$("taskPriority").value="normal";$("taskArea").value="Personnel"};
+$("taskFilter").onchange=()=>render();
+function taskHTML(t){const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";const late=!t.done&&t.deadline&&t.deadline<new Date().toISOString().slice(0,10);const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale";return '<div class="task '+(t.done?"done":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+'</small></div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
+function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){t.done=x.checked;t.completedAt=x.checked?Date.now():null}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=()=>{const t=data.tasks.find(t=>t.id==x.dataset.edit);if(!t)return;const value=prompt("Modifier le texte de l’action :",t.text);if(value===null)return;if(!value.trim()){alert("Le texte ne peut pas être vide.");return}t.text=value.trim();save();render()})}
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false}));data.goals.unshift({id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()});$("goalInput").value="";$("goalDeadline").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({body,date:new Date().toLocaleString("fr-FR")});$("note").value="";save();render()};
 function render(){
@@ -216,7 +230,7 @@ const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:
 const taskMarkup=openTasks.map(taskHTML).join("");
 const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>'<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><span><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small>'+safe(s.text)+'</span></div>').join("");
 $("homeTasks").innerHTML=taskMarkup+milestoneMarkup||'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
-$("tasks").innerHTML=data.tasks.map(taskHTML).join("")||'<p class="muted">Aucune action enregistrée.</p>';bindTasks();
+const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString().slice(0,10);let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
 document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){g.steps[si].done=x.checked;g.progress=Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100);save();render()}});
 $("goalList").innerHTML=data.goals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area)+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<label class="milestone '+(s.done?'done':'')+'"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'</span></label>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions"><button data-goal-delete="'+i+'">Supprimer l’objectif</button></div></div>'}).join("")||'<p class="muted">Aucun objectif enregistré.</p>';
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){g.steps[j].done=x.checked;g.progress=Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100);save();render()}});
