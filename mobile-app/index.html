@@ -227,9 +227,6 @@ nav button.active b{filter:drop-shadow(0 0 5px rgba(0,212,255,.35))}
  nav{width:calc(100% - 16px)}
  nav button{font-size:8px}
 }
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
 
 /* Legacy text sizing; font family is supplied by the Apple system layer */
 body{font-size:17px;font-weight:500}
@@ -1358,7 +1355,7 @@ input[type="checkbox"]:focus-visible{outline:2px solid var(--tab-accent);outline
 #notes>.card.goal::before{
   content:"";
   position:absolute;
-  left:-19px;
+  left:-16px;
   top:22px;
   width:10px;
   height:10px;
@@ -1373,7 +1370,6 @@ input[type="checkbox"]:focus-visible{outline:2px solid var(--tab-accent);outline
 nav{
   backdrop-filter:blur(12px) saturate(150%)!important;
   -webkit-backdrop-filter:blur(12px) saturate(150%)!important;
-  padding-bottom:5px!important;
 }
 nav button{
   min-width:0!important;
@@ -1411,13 +1407,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(min-width:431px){
   main{padding-left:19px;padding-right:19px}
 }
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
-}
 
 
 
-/* Responsive grid and motion corrections from the static audit */
+/* Responsive grid constraints from the static audit */
 .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
 }
@@ -1431,14 +1424,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   transform:translateY(3px)!important;
   box-shadow:var(--tactile-shadow-active)!important;
 }
-input[type="checkbox"]{
-  box-shadow:0 3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
-}
 input[type="checkbox"]:active{transform:translateY(2px)}
 
 
 
-/* Final guardrails: the remaining legacy grid and transition targets */
+/* Final guardrails: preserve the goal meter's three-column geometry */
 .view .goal-meter{grid-template-columns:75px minmax(0,1fr) 30px!important}
 .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid,.goal-meter)>*{min-width:0!important}
 @media(max-width:360px){
