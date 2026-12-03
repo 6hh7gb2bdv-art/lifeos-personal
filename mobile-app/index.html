@@ -1161,36 +1161,28 @@ function applyTelegramStatus(item){
  data.telegramItemStatuses[item.id]=item.status;
  if(item.scheduledAt)data.telegramItemSchedules[item.id]=item.scheduledAt;
  if(item.type==="task"){
-  const t=data.tasks.find(x=>String(x.id)===String(item.id));
-  if(!t)return;
-  const shouldDone=item.status==="DONE";
-  if(shouldDone){
+  const t=data.tasks.find(x=>String(x.id)===String(item.id));if(!t)return;
+  if(item.status==="DONE"){
    if(!t.done){t.done=true;t.completedAt=Date.now()}
    if(!t.xpAwarded)awardTask(t);
-  }else if(t.done){
-   const refund=Number(t.xpAwardedAmount)||((t.xpAwarded||t.completedAt)?taskXP(t):0);
-   t.done=false;t.completedAt=null;
+  }else{
+   const hasReward=!!t.xpAwarded||Number(t.xpAwardedAmount)>0;
+   const refund=Number(t.xpAwardedAmount)>0?Number(t.xpAwardedAmount):(hasReward||t.done||t.completedAt?taskXP(t):0);
+   if(refund){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Action non réalisée : "+t.text)}
+   t.done=false;t.completedAt=null;t.xpAwarded=false;t.xpAwardedAmount=0;
    data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);
-   if(refund){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Action décochée : "+t.text)}
-   t.xpAwarded=false;t.xpAwardedAmount=0;
   }
- } else if(item.type==="habit"){
+ }else if(item.type==="habit"){
   const match=/^habit-(.+)-(\\d{4}-\\d{2}-\\d{2})$/.exec(String(item.id));
   const id=match?match[1]:String(item.id).replace(/^habit-/,"");
   const itemDay=match?match[2]:(item.payload&&item.payload.day)||today;
   if(itemDay!==today)return;
-  const habit=data.habits.find(x=>String(x.id)===id);
-  if(!habit)return;
-  const done=Array.isArray(habit.logs)&&habit.logs.includes(today);
-  const shouldDone=item.status==="DONE";
+  const habit=data.habits.find(x=>String(x.id)===id);if(!habit)return;
+  const done=Array.isArray(habit.logs)&&habit.logs.includes(today),shouldDone=item.status==="DONE";
   if(done!==shouldDone)toggleHabitCompletion(habit,shouldDone,today);
   else if(shouldDone){
    if(!Array.isArray(habit.xpAwardedDays))habit.xpAwardedDays=[];
-   if(!habit.xpAwardedDays.includes(today)){
-    data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+5;
-    habit.xpAwardedDays.push(today);
-    logXP("gain",5,"Habitude réalisée : "+habit.name);
-   }
+   if(!habit.xpAwardedDays.includes(today)){data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+5;habit.xpAwardedDays.push(today);logXP("gain",5,"Habitude réalisée : "+habit.name)}
   }
   data.telegramItemStatuses[item.id]=item.status;
  }
