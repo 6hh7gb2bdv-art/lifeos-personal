@@ -855,7 +855,18 @@ body[data-page="health"] .goal-actions button[data-health-goal-edit]::before,
 body[data-page="health"] .goal-actions button[data-health-tracker-edit]::before{content:"✎"}
 body[data-page="health"] .goal-actions button[data-health-goal-delete]::before,
 body[data-page="health"] .goal-actions button[data-health-tracker-delete]::before{content:"×"}
-body[data-page="health"] .goal-actions button::before{display:block;font-size:19px!important;line-height:1!important;font-weight:500!important;color:var(--tab-accent)!important}
+body[data-page="health"] .goal-actions button{
+ position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ padding:0!important;line-height:0!important;font-size:0!important;text-align:center!important;
+}
+body[data-page="health"] .goal-actions button::before{
+ content:inherit;position:absolute!important;left:50%!important;top:50%!important;
+ display:block!important;transform:translate(-50%,-50%)!important;
+ margin:0!important;padding:0!important;width:auto!important;height:auto!important;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ font-size:19px!important;line-height:1!important;font-weight:500!important;
+ text-align:center!important;white-space:nowrap!important;color:var(--tab-accent)!important;
+}
 body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!important;background:var(--tab-soft)!important;color:var(--tab-accent)!important}
 </style>
 </head>
