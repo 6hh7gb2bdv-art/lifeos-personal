@@ -1491,8 +1491,10 @@ const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
 const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
-let localUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
+const hasLocalSnapshot=localStorage.getItem(KEY)!==null;
+const storedLocalUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY);
+let localUpdatedAt=storedLocalUpdatedAt||(hasLocalSnapshot?new Date().toISOString():new Date(0).toISOString());
+if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=hasLocalSnapshot?new Date().toISOString():new Date(0).toISOString();
 localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
 let cloudStatusLabel="Hors ligne";
@@ -1548,6 +1550,13 @@ async function accountRequest(path,options={}){
 }
 function cloudStateHasData(value){
  return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length>0;
+}
+function accountSnapshotsEqual(left,right){
+ try{
+  const a=normalizeDataState(JSON.parse(JSON.stringify(left)));
+  const b=normalizeDataState(JSON.parse(JSON.stringify(right)));
+  return JSON.stringify(a)===JSON.stringify(b);
+ }catch(_){return false}
 }
 function normalizeCloudState(value){return normalizeDataState(value)}
 function applyCloudSnapshot(cloudData,updatedAt){
@@ -1632,8 +1641,11 @@ async function reconcileCloudSession(){
    accountSetStatus("Synchronisé");
   }else if(!cloudStateHasData(result.data)||localTime>remoteTime){
    shouldPush=true;
-  }else{
+  }else if(accountSnapshotsEqual(result.data,data)){
    accountSetStatus("Synchronisé");
+  }else{
+   accountSetStatus("Conflit de synchronisation");
+   accountSetMessage("Les données locales et cloud ont le même horodatage mais diffèrent. Aucune version n’a été écrasée. Exporte une sauvegarde avant de résoudre ce conflit.");
   }
  }catch(error){
   accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
@@ -1680,10 +1692,23 @@ function initAccountUI(){
    if(!response.ok||!result.ok)throw new Error(result.error||"Connexion impossible");
    localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
    localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
-   if(accountMode==="login"&&!cloudStateHasData(result.data)){
-    accountSetStatus("Synchronisation...");
-    accountRender();
-    await pushLocalCloudState();
+   if(accountMode==="login"){
+    const remoteHasData=cloudStateHasData(result.data);
+    const remoteTime=Date.parse(result.updatedAt)||0;
+    const localTime=Date.parse(localUpdatedAt)||0;
+    if(!remoteHasData||localTime>remoteTime){
+     accountSetStatus("Synchronisation...");
+     accountRender();
+     await pushLocalCloudState();
+    }else if(remoteTime>localTime||accountSnapshotsEqual(result.data,data)){
+     applyCloudSnapshot(result.data,result.updatedAt||localUpdatedAt);
+     accountSetStatus("Synchronisé");
+     accountRender();
+    }else{
+     accountSetStatus("Conflit de synchronisation");
+     accountSetMessage("Les données locales et cloud ont le même horodatage mais diffèrent. Aucune version n’a été écrasée. Exporte une sauvegarde avant de résoudre ce conflit.");
+     accountRender();
+    }
    }else{
     applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
     accountSetStatus("Synchronisé");
