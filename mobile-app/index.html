@@ -679,6 +679,28 @@ button.delete[data-step-edit],button.delete[data-step-del]{
  vertical-align:middle!important;
 }
 
+
+/* Refined primary actions — compact, restrained, consistent */
+button.primary,.form>button.primary,form>button.primary{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-height:48px!important;height:auto!important;
+ padding:11px 16px!important;margin-top:8px!important;
+ border-radius:14px!important;
+ background:rgba(0,212,255,.14)!important;
+ border:1px solid rgba(0,212,255,.42)!important;
+ color:#B8F3FF!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 14px rgba(0,212,255,.07)!important;
+ font-size:16px!important;font-weight:650!important;line-height:1.25!important;
+ letter-spacing:-.01em!important;text-align:center!important;
+}
+button.primary:active,form>button.primary:active{
+ transform:scale(.985)!important;background:rgba(0,212,255,.22)!important;
+}
+.add button:not(.primary){
+ min-height:46px!important;height:46px!important;min-width:46px!important;
+ border-radius:13px!important;
+}
+
 </style>
 </head>
 <body>
