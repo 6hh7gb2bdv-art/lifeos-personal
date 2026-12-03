@@ -8,7 +8,13 @@ existing static application and its localStorage data remain intact.
 - `GET /health`: service and binding configuration status.
 - `POST /api/telegram/pairing`: one-time pairing code and random account
   credential for the PWA.
-- `GET /api/sync` and `POST /api/sync`: account-scoped item synchronization.
+- `GET /api/sync` and `POST /api/sync`: Telegram-linked item synchronization.
+- `POST /api/account/register` and `POST /api/account/login`: username/password accounts without email.
+- `POST /api/account/logout`: revokes only the active user session.
+- `GET /api/account/sync` and `PUT /api/account/sync`: bidirectional full-state synchronization for the signed-in user.
+- `POST /api/account/sync/beacon`: best-effort iOS/browser background write when a small payload can be sent with `sendBeacon`.
+- Account passwords use Web Crypto PBKDF2-HMAC-SHA-256 with 100,000 iterations and a random per-user salt. Session tokens are random and slide forward by 365 days after a successful synchronization.
+- The full user JSON is limited to 2,000,000 UTF-8 bytes to stay within D1's row-size ceiling.
 - Telegram webhook protected by Telegram's secret-token header.
 - Telegram commands: `/start`, `/today`, `/habits`, `/progress`, `/help`.
 - Telegram actions: done, not done, postpone to a chosen Paris date/time,
@@ -30,6 +36,13 @@ existing static application and its localStorage data remain intact.
   after two minutes if a Worker execution is interrupted.
 - Additive D1 migrations; the original localStorage key and JSON backup format
   are preserved. Apply migrations `0001` through `0004` in order.
+- The account tables `users` and `sessions` are initialized automatically with
+  idempotent `CREATE TABLE IF NOT EXISTS` statements, once per Worker isolate.
+  No separate SQL command or additional migration is required for account auth.
+- The PWA keeps localStorage as its source of truth while offline, records a local
+  modification timestamp, and reconciles the complete state against the account
+  timestamp on startup and reconnection. Changes are pushed 1.5 seconds after
+  local saves; background delivery uses keepalive/Beacon on a best-effort basis.
 
 ## Cloudflare configuration
 
@@ -59,8 +72,11 @@ The PWA is deployed separately through its existing Pages deployment.
 
 ## Operational notes and limitations
 
-- The PWA still uses localStorage as its local working copy; D1 is the shared
-  synchronization layer for the linked account.
+- The PWA still uses localStorage as its local working copy. When signed in,
+  D1 stores a second, account-scoped copy of the complete application state.
+  Logging out revokes the session and leaves the local copy untouched.
+- The older Telegram pairing credential and item-level Telegram sync are
+  independent of the new username/password account token.
 - Task entries currently have a date deadline rather than a dedicated time.
   Date-only task deadlines are scheduled at 09:00 Paris time by the Worker.
 - Habit reminders use the habit's configured HH:mm time; habits without a
