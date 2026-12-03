@@ -77,6 +77,9 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <header><div class="logo">INES<span>-OS</span></div><div class="status">● SYSTEM ACTIVE</div></header>
 
 <section class="view active" id="home">
+<div class="section" style="margin-top:8px"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
+<div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
+<div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
 <div class="eyebrow">PERSONAL OPERATING SYSTEM</div>
 <div class="hero">
 <div class="eyebrow">CURRENT STATE → IDEAL STATE</div>
@@ -92,9 +95,6 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="card wide analytics"><div class="chart-head"><span class="stat">Activité des 7 derniers jours</span><strong id="weekTotal">0 action</strong></div><div id="weeklyChart" class="chart" aria-label="Graphique des actions terminées sur les sept derniers jours"></div><div class="chart-labels" id="weekLabels"></div></div>
 <div class="card wide"><div class="chart-head"><span class="stat">État des objectifs</span><strong id="goalSummary">0 actif</strong></div><div id="goalChart"></div></div>
 </div>
-<div class="section"><div class="eyebrow">EXÉCUTION</div><h2>Priorités du jour</h2></div>
-<div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
-<div class="section"><div class="eyebrow">ROUTINE</div><h2>Mes habitudes du jour</h2></div><div class="card"><div id="homeHabits"></div></div>
 </section>
 
 <section class="view" id="work"><div class="eyebrow">ORGANISATION PERSONNELLE</div><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion" open><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
