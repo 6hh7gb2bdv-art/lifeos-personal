@@ -283,16 +283,25 @@ function scheduledLocalParts(value) {
   return { day: p.year + "-" + p.month + "-" + p.day, hour: Number(p.hour), minute: Number(p.minute) };
 }
 async function deliverOnce(env, accountId, chatId, key, type, scheduledFor, message, markup) {
-  const reservation = await env.DB.prepare("INSERT OR IGNORE INTO telegram_deliveries (delivery_key, account_id, telegram_chat_id, delivery_type, scheduled_for) VALUES (?, ?, ?, ?, ?)")
-    .bind(key, accountId, chatId, type, scheduledFor).run();
-  if (!reservation.meta || Number(reservation.meta.changes) !== 1) return false;
+  const now = new Date();
+  const reservedAt = now.toISOString();
+  const staleBefore = new Date(now.getTime() - 2 * 60 * 1000).toISOString();
+  const reservation = await env.DB.prepare("INSERT OR IGNORE INTO telegram_deliveries (delivery_key, account_id, telegram_chat_id, delivery_type, scheduled_for, reserved_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(key, accountId, chatId, type, scheduledFor, reservedAt).run();
+  let claimed = !!reservation.meta && Number(reservation.meta.changes) === 1;
+  if (!claimed) {
+    const reclaimed = await env.DB.prepare("UPDATE telegram_deliveries SET reserved_at = ? WHERE delivery_key = ? AND sent_at IS NULL AND (reserved_at IS NULL OR reserved_at < ?)")
+      .bind(reservedAt, key, staleBefore).run();
+    claimed = !!reclaimed.meta && Number(reclaimed.meta.changes) === 1;
+  }
+  if (!claimed) return false;
   try {
     const sent = await send(env, chatId, message, markup);
-    await env.DB.prepare("UPDATE telegram_deliveries SET message_id = ?, sent_at = ? WHERE delivery_key = ?")
-      .bind(String(sent.message_id), new Date().toISOString(), key).run();
+    await env.DB.prepare("UPDATE telegram_deliveries SET message_id = ?, sent_at = ?, reserved_at = NULL WHERE delivery_key = ? AND reserved_at = ?")
+      .bind(String(sent.message_id), new Date().toISOString(), key, reservedAt).run();
     return true;
   } catch (error) {
-    await env.DB.prepare("DELETE FROM telegram_deliveries WHERE delivery_key = ? AND sent_at IS NULL").bind(key).run();
+    await env.DB.prepare("DELETE FROM telegram_deliveries WHERE delivery_key = ? AND sent_at IS NULL AND reserved_at = ?").bind(key, reservedAt).run();
     throw error;
   }
 }
