@@ -24,7 +24,7 @@ existing static application and its localStorage data remain intact.
   - At each item's planned time: individual task reminder and grouped habit
     reminder for habits sharing a five-minute slot.
   - 14:00 and 18:00: global reminders of remaining pending items.
-  - 23:55: pending items for the day become `MISSED`, with system event history.
+  - 23:55: pending and postponed items scheduled for that Paris day become `MISSED`, with their previous status preserved in system event history.
 - Delivery keys in D1 prevent the same scheduled notification from being sent
   twice by repeated Cron invocations; stale unsent reservations can be reclaimed
   after two minutes if a Worker execution is interrupted.
