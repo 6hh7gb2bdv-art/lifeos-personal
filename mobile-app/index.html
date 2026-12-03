@@ -882,6 +882,163 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 .step-date{display:block;width:auto;max-width:170px;margin-top:7px;padding:6px 8px;font-size:11px;border-radius:8px;background:#0d1725;color:var(--muted)}
 .milestone .step-date-wrap{position:relative;flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(56,189,248,.35);border-radius:50%;background:#101D35;color:var(--muted);font-size:18px;line-height:1}.milestone .step-date{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;padding:0;opacity:0;cursor:pointer;border:0!important;border-radius:50%;background:transparent}
 </style>
+
+<style id="ines-arcade-tactile">
+/* INES-OS — ARCADE TACTILE SYSTEM */
+
+/* 1. Verrou géométrique */
+*,
+*::before,
+*::after {
+  box-sizing: border-box !important;
+}
+
+/* 2. Pastilles et éléments de grilles serrées */
+.habit-days label,
+.goal-tabs button,
+.milestone-pill,
+nav button,
+#taskArea,
+#taskPriority,
+#taskDifficulty,
+#taskImportance,
+#taskMinutes,
+#quickArea,
+#quickPriority,
+#quickDifficulty,
+#quickImportance,
+#quickMinutes {
+  box-shadow:
+    inset 0 0 0 2px #1a1a1a,
+    0 2px 0 #1a1a1a !important;
+}
+
+/* 3. Cartes principales */
+.card,
+.progress-card,
+.xp-card,
+.radar-card,
+.analytics,
+.goal,
+.note-card,
+.work-accordion,
+.progress-hero,
+.health-guide,
+.health-json,
+.health-metric,
+.finance-card,
+.stat-card {
+  box-shadow:
+    inset 0 0 0 2px #1a1a1a,
+    0 4px 0 #1a1a1a !important;
+}
+
+/* 4. Boutons de validation */
+button.primary,
+.form > button.primary,
+form > button.primary,
+.add button.primary,
+.quick-create,
+#telegramGenerateCode,
+#export {
+  box-shadow:
+    inset 0 0 0 2px #1a1a1a,
+    0 4px 0 #1a1a1a !important;
+  transition: transform .12s ease, box-shadow .12s ease !important;
+}
+
+button.primary:active,
+.form > button.primary:active,
+form > button.primary:active,
+.add button.primary:active,
+.quick-create:active,
+#telegramGenerateCode:active,
+#export:active {
+  transform: translateY(3px) !important;
+  box-shadow:
+    inset 0 0 0 2px #1a1a1a,
+    0 1px 0 #1a1a1a !important;
+}
+
+/* Éléments compacts : conserver leur relief sans déplacement */
+.habit-days label:active,
+.goal-tabs button:active,
+.milestone-pill:active,
+nav button:active {
+  box-shadow:
+    inset 0 0 0 2px #1a1a1a,
+    0 2px 0 #1a1a1a !important;
+}
+
+/* 5. Typographie des compteurs et rangs */
+.hero-rank span,
+.hero-rank strong,
+#rankName,
+#levelLabel,
+#comboBadge,
+.hero-combo,
+#xpTotal,
+#heroLevelXP,
+#heroNextLevel,
+#heroStreak,
+#heroComboText,
+.hero-streak span,
+.xp-value,
+#financeSaved,
+#financeTarget,
+#financeRemaining,
+#financeProgress,
+.progress-head #percent {
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -0.03em !important;
+  white-space: nowrap !important;
+  color: #FFFFFF !important;
+  text-shadow:
+    -1px -1px 0 #111,
+     1px -1px 0 #111,
+    -1px  1px 0 #111,
+     1px  1px 0 #111,
+     0    2px 0 #111 !important;
+}
+
+#levelLabel,
+.hero-rank strong,
+#xpTotal,
+.xp-value,
+#comboBadge,
+.hero-combo {
+  color: #FFD23F !important;
+}
+
+/* 6. Barres et jauges arcade */
+.bar,
+.hero-xp-track,
+.deadline-track,
+.health-goal-progress,
+.attribute-row .bar {
+  background: #10131A !important;
+  box-shadow:
+    inset 0 2px 4px rgba(0,0,0,0.4),
+    0 0 0 2px #1a1a1a !important;
+}
+
+.bar span,
+.hero-xp-track span,
+.deadline-track span,
+.health-goal-progress span,
+.attribute-row .bar span {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255,255,255,0.35) 0%,
+      rgba(255,255,255,0.35) 50%,
+      transparent 50%
+    ),
+    var(--tab-accent, #00D4FF) !important;
+}
+</style>
+
 </head>
 <body data-page="home">
 <main>
