@@ -1,0 +1,15 @@
+name = "ines-os-api"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ines-os-db"
+database_id = "4871ee5d-2667-4c25-a94c-5c804f9d7157"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+APP_TIMEZONE = "Europe/Paris"
