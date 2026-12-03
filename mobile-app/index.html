@@ -1478,6 +1478,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
 
+
+
+/* Responsive grid and motion corrections from the static audit */
+.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+.view :is(.attribute-details,.health-grid)>*{min-width:0!important}
+.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid)>*{
+  min-width:0!important;
+}
+.view .work-accordion{overflow:visible!important}
+.view .work-accordion .accordion-body{padding-bottom:20px!important}
+nav{padding-bottom:5px!important}
+.view :is(.bar span,.deadline-track span,.health-goal-progress span){
+  transition:none!important;
+}
+.view .hero-ring-progress{transition:none!important}
+.view .hero-ring-wrap.xp-pulse .hero-ring-progress,
+.view .hero-ring-wrap.level-up .hero-ring-progress{animation:none!important}
+button:not(nav button),.habit-days label{
+  transition-property:transform,opacity!important;
+}
+.habit-days label{box-shadow:var(--tactile-shadow)}
+.habit-days label:active{
+  transform:translateY(3px)!important;
+  box-shadow:var(--tactile-shadow-active)!important;
+}
+input[type="checkbox"]{
+  box-shadow:0 3px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
+}
+input[type="checkbox"]:active{transform:translateY(2px)}
+
 </style>
 </head>
 <body data-page="home">
