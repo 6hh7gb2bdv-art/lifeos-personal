@@ -63,9 +63,11 @@ The PWA is deployed separately through its existing Pages deployment.
 - Habit reminders use the habit's configured HH:mm time.
 - The scheduler processes each five-minute slot. Notification delivery can
   therefore occur within the Cron interval, not necessarily at the exact second.
-- Habit completion is currently represented as a current-day state in the
-  synchronization layer. Full historical per-day reconciliation is still
-  required before relying on Telegram alone for long-term habit analytics.
+- Habit synchronization now creates a separate record for each habit and
+  Paris calendar day. Telegram lists and reminder processing use the current
+  day's record, while the PWA retains its own per-day completion logs.
+- Long-term habit analytics still rely on the PWA's local history; D1 event
+  history is not yet a complete replacement for that local history.
 - Cloudflare deployment and production delivery must be verified after the
   migrations and Worker have been deployed.
 
