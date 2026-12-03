@@ -1,5 +1,4 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
-const STATUSES = ["PENDING", "DONE", "MISSED", "POSTPONED", "CANCELLED"];
 
 function reply(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } });
@@ -75,6 +74,77 @@ async function send(env, chatId, text, markup) {
     chat_id: chatId, text, reply_markup: markup, disable_web_page_preview: true
   });
 }
+
+async function handleStart(message, env) {
+  const chatId = String(message.chat.id), telegramUserId = String(message.from.id);
+  const payload = (message.text || "").trim().split(/\s+/).slice(1)[0];
+  if (payload) {
+    const codeHash = await digest(payload.toUpperCase());
+    const pairing = await env.DB.prepare("SELECT account_id FROM telegram_pairing_codes WHERE code_hash = ? AND expires_at > ? AND consumed_at IS NULL").bind(codeHash, new Date().toISOString()).first();
+    if (!pairing) { await send(env, chatId, "Code invalide ou expiré. Génère un nouveau code depuis INES-OS."); return; }
+    const now = new Date().toISOString();
+    try {
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO telegram_links (account_id, telegram_user_id, telegram_chat_id, linked_at) VALUES (?, ?, ?, ?)").bind(pairing.account_id, telegramUserId, chatId, now),
+        env.DB.prepare("UPDATE telegram_pairing_codes SET consumed_at = ? WHERE code_hash = ? AND consumed_at IS NULL").bind(now, codeHash)
+      ]);
+      await send(env, chatId, "Connexion établie avec INES-OS. Utilise le menu ci-dessous pour commencer.", keyboard());
+    } catch { await send(env, chatId, "Ce compte Telegram est déjà associé ou le code vient d’être utilisé. Vérifie la liaison dans INES-OS."); }
+    return;
+  }
+  const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? OR telegram_chat_id = ?").bind(telegramUserId, chatId).first();
+  if (linked) await send(env, chatId, "INES-OS est connecté. Choisis une commande.", keyboard());
+  else await send(env, chatId, "Pour connecter INES-OS, ouvre l’application, génère un code de liaison puis envoie /start suivi de ce code ici.\n\nExemple : /start ABC123");
+}
+async function showItems(env, chatId, accountId, type) {
+  const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
+  const query = type === "habit"
+    ? "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status != 'CANCELLED' ORDER BY scheduled_at ASC"
+    : "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status != 'CANCELLED' ORDER BY scheduled_at ASC";
+  const result = type === "habit" ? await env.DB.prepare(query).bind(accountId, today).all() : await env.DB.prepare(query).bind(accountId).all();
+  const items = result.results || [];
+  if (!items.length) { await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS pour actualiser la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS pour actualiser la synchronisation.", keyboard()); return; }
+  for (const row of items.slice(0, 30)) {
+    const item = { ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") };
+    const statusLabel = row.status === "DONE" ? "Réalisé" : row.status === "MISSED" ? "Non réalisé" : row.status === "POSTPONED" ? "Reporté" : "À faire";
+    await send(env, chatId, itemLabel(item, today) + "\nStatut : " + statusLabel, { inline_keyboard: [[itemOpenButton(item)]] });
+  }
+}
+async function handleUpdate(update, env) {
+  if (update.message?.text) {
+    const msg = update.message, chatId = String(msg.chat.id);
+    const command = msg.text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
+    if (command === "/start") return handleStart(msg, env);
+    const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?").bind(String(msg.from.id), chatId).first();
+    if (!linked) { await send(env, chatId, "Compte non associé. Ouvre INES-OS et utilise la fonction de liaison Telegram."); return; }
+    if (command === "/help") await send(env, chatId, "Commandes INES-OS :\n/today — actions\n/habits — habitudes\n/progress — progression\n/help — aide", keyboard());
+    else if (command === "/today") await showItems(env, chatId, linked.account_id, "task");
+    else if (command === "/habits") await showItems(env, chatId, linked.account_id, "habit");
+    else if (command === "/progress") {
+      const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
+      await send(env, chatId, "Progression synchronisée\nActions : " + (row?.done || 0) + " réalisées sur " + (row?.total || 0) + ".", keyboard());
+    } else await send(env, chatId, "Commande inconnue. Utilise /help.", keyboard());
+    return;
+  }
+  if (update.callback_query) {
+    const q = update.callback_query, chatId = String(q.message?.chat?.id || "");
+    const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?").bind(String(q.from.id), chatId).first();
+    if (!linked) { await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Compte non associé." }); return; }
+    const parts = (q.data || "").split(":");
+    if (parts[0] === "menu") {
+      await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
+      if (parts[1] === "today") return showItems(env, chatId, linked.account_id, "task");
+      if (parts[1] === "habits") return showItems(env, chatId, linked.account_id, "habit");
+      if (parts[1] === "progress") {
+        const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
+        return send(env, chatId, "Progression : " + (row?.done || 0) + " réalisés sur " + (row?.total || 0) + " actions synchronisées.", keyboard());
+      }
+      if (parts[1] === "help") return send(env, chatId, "Commandes : /today, /habits, /progress, /help.", keyboard());
+    }
+    await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
+  }
+}
+
 function parisParts(date) {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hourCycle: "h23" }).formatToParts(date);
   return Object.fromEntries(parts.map(part => [part.type, part.value]));
@@ -246,8 +316,8 @@ export default {
         const payload = JSON.stringify(item.payload || {});
         const scheduledAt = item.scheduledAt ? String(item.scheduledAt) : null;
         statements.push(env.DB.prepare(
-          "INSERT INTO sync_items (id, account_id, item_type, payload_json, status, scheduled_at, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(account_id, id) DO UPDATE SET item_type = excluded.item_type, payload_json = excluded.payload_json, status = excluded.status, scheduled_at = excluded.scheduled_at, revision = sync_items.revision + CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN 1 ELSE 0 END, updated_at = CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN excluded.updated_at ELSE sync_items.updated_at END WHERE ? = sync_items.revision"
-        ).bind(id, accountId, item.type, payload, item.status, scheduledAt, now, Number.isInteger(Number(item.revision)) ? Number(item.revision) : 0));
+          "INSERT INTO sync_items (id, account_id, item_type, payload_json, status, scheduled_at, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(account_id, id) DO UPDATE SET item_type = excluded.item_type, payload_json = excluded.payload_json, status = excluded.status, scheduled_at = excluded.scheduled_at, revision = sync_items.revision + CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN 1 ELSE 0 END, updated_at = CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN excluded.updated_at ELSE sync_items.updated_at END"
+        ).bind(id, accountId, item.type, payload, item.status, scheduledAt, now));
       }
       if (statements.length) await env.DB.batch(statements);
       const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC").bind(accountId).all();
