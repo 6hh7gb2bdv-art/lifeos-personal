@@ -1597,12 +1597,19 @@ async function pushLocalCloudState(){
    body:JSON.stringify({data:snapshot,updatedAt:snapshotTime})
   });
   if(response.status===409&&result.conflict){
-   if(localUpdatedAt===snapshotTime){
-    applyCloudSnapshot(result.data,result.updatedAt);
-    accountSetStatus("Synchronisé");
-   }else{
+   const remoteTime=Date.parse(result.updatedAt)||0;
+   const snapshotTimestamp=Date.parse(snapshotTime)||0;
+   if(localUpdatedAt!==snapshotTime){
     cloudSyncQueued=true;
     accountSetStatus("Synchronisation...");
+   }else if(remoteTime>snapshotTimestamp){
+    applyCloudSnapshot(result.data,result.updatedAt);
+    accountSetStatus("Synchronisé");
+   }else if(remoteTime===snapshotTimestamp&&accountSnapshotsEqual(result.data,snapshot)){
+    accountSetStatus("Synchronisé");
+   }else{
+    accountSetStatus("Conflit de synchronisation");
+    accountSetMessage("Le serveur a refusé une écriture concurrente. Les données locales ont été conservées ; exporte une sauvegarde avant de résoudre ce conflit.");
    }
   }else if(!response.ok||!result.ok){
    throw new Error(result.error||"Synchronisation impossible");
