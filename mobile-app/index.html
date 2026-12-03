@@ -1167,7 +1167,7 @@ function applyTelegramStatus(item){
   if(shouldDone&&!t.done){t.done=true;t.completedAt=Date.now();awardTask(t)}
   else if(!shouldDone&&t.done){t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}
  } else if(item.type==="habit"){
-  const match=/^habit-(.+)-(\\d{4}-\\d{2}-\\d{2})$/.exec(String(item.id));
+  const match=/^habit-(.+)-(\d{4}-\d{2}-\d{2})$/.exec(String(item.id));
   const id=match?match[1]:String(item.id).replace(/^habit-/,"");
   const itemDay=match?match[2]:(item.payload&&item.payload.day)||today;
   if(itemDay!==today)return;
@@ -1180,6 +1180,7 @@ function applyTelegramStatus(item){
  }
 }
 async function telegramSync(){
+ const today=localDay();
  const account=localStorage.getItem(TELEGRAM_ACCOUNT_KEY);
  if(!account||telegramSyncBusy||!navigator.onLine)return;
  telegramSyncBusy=true;
