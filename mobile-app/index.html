@@ -1527,6 +1527,14 @@ main :is(button,input,textarea,select,.task,.habit-row,.entry,.goal,.card,.work-
 .home-priority-scroll{padding:4px 8px 8px 4px}
 input[type="checkbox"]{box-shadow:0 4px 0 rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12)}
 
+
+/* CSS override for the existing runtime-generated dialog action grid */
+section[role="dialog"] form>div:last-child{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  min-width:0;
+}
+section[role="dialog"] form>div:last-child>*{min-width:0!important}
+
 </style>
 </head>
 <body data-page="home">
