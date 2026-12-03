@@ -1,4 +1,4 @@
-const CACHE = "ines-os-remove-system-active-v1";
+const CACHE = "ines-os-milestone-deadline-button-v1";
 
 const FILES = [
   "./",
