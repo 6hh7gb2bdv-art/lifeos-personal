@@ -9,12 +9,11 @@
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>INES-OS — Personal System</title>
 <style>
-:root{color-scheme:dark;--bg:#090e17;--panel:#172234;--line:#ffffff17;--text:#edf3fc;--muted:#8998ad;--blue:#82adf5;--amber:#e5b77f}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 80% 0%,#243b5a66,transparent 40%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+body{margin:0;background:radial-gradient(ellipse at 80% 0%,#243b5a66,transparent 40%),var(--bg);color:var(--text);}
 main{max-width:680px;margin:auto;padding:env(safe-area-inset-top) 19px 110px}
 header{height:65px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:28px}
-.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}.logo{font-size:19px;font-weight:700;letter-spacing:-.7px;line-height:1.05}.logo span{color:var(--blue)}.tagline{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:10px;line-height:1.25;letter-spacing:.1px;color:#8998ad;white-space:nowrap;opacity:.82}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}.logo{font-size:19px;font-weight:700;letter-spacing:-.7px;line-height:1.05}.logo span{color:var(--blue)}.tagline{font-style:italic;font-size:10px;line-height:1.25;letter-spacing:.1px;color:#8998ad;white-space:nowrap;opacity:.82}
 .status{font-size:11px;color:#8bc9a6}
 .eyebrow{font-size:9px;letter-spacing:2px;color:var(--muted);font-weight:700}
 #habitForm>div{min-width:0;width:100%}
@@ -107,22 +106,13 @@ button,input,textarea,select{touch-action:manipulation}
 @keyframes levelFlash{0%{stroke-width:7;opacity:1}35%{stroke-width:14;opacity:1}100%{stroke-width:7;opacity:.9}}
 
 /* INES-OS — Obsidian tactile visual system */
-:root{
- color-scheme:dark;
- --bg:#08090D;--panel:#10131A;--panel-raised:#141923;--panel-inset:#0B0D12;
- --line:rgba(255,255,255,.075);--line-soft:rgba(255,255,255,.04);
- --text:#F5F7FA;--muted:#7C8594;--blue:#F07868;--amber:#F0B77C;
- --accent:#F07868;--accent-soft:rgba(240,120,104,.14);
- --shadow-card:0 12px 32px rgba(0,0,0,.45);
- --ease-tactile:cubic-bezier(.2,.8,.2,1);
-}
 html{background:var(--bg);scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
 body{
  background:
   radial-gradient(ellipse 90% 36% at 50% -8%,rgba(180,92,79,.105),transparent 72%),
   radial-gradient(ellipse 70% 45% at 50% 0%,rgba(92,105,135,.075),transparent 80%),
   var(--bg);
- color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+ color:var(--text);
  font-feature-settings:"ss01" on;
 }
 main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
@@ -242,13 +232,12 @@ nav button.active b{filter:drop-shadow(0 0 5px rgba(240,120,104,.35))}
 }
 
 /* INES-OS — futuristic HUD typography */
-:root{--font-display:"Orbitron",sans-serif;--font-interface:"Rajdhani",sans-serif;--font-system:"Share Tech Mono",monospace}
-body{font-family:var(--font-interface);font-size:17px;font-weight:500}
-button,input,textarea,select{font-family:var(--font-interface);font-size:16px;font-weight:600}
-.logo,.hero-ring-center strong,h1,.page-title{font-family:var(--font-display);letter-spacing:.05em}
+body{font-size:17px;font-weight:500}
+button,input,textarea,select{font-size:16px;font-weight:600}
+.logo,.hero-ring-center strong,h1,.page-title{letter-spacing:.05em}
 .logo{font-size:clamp(15px,4.2vw,19px);font-weight:800;max-width:100%;overflow-wrap:anywhere}
 h1,.page-title{font-size:clamp(27px,8vw,42px);line-height:1.12;letter-spacing:.05em;overflow-wrap:anywhere;max-width:100%}
-.section h2{font-family:var(--font-display);font-size:clamp(15px,4.4vw,20px);letter-spacing:.05em;line-height:1.25;overflow-wrap:anywhere}
+.section h2{font-size:clamp(15px,4.4vw,20px);letter-spacing:.05em;line-height:1.25;overflow-wrap:anywhere}
 .hero-ring-center strong{font-size:clamp(30px,8.5vw,43px);letter-spacing:.05em;max-width:100%}
 .status,.eyebrow,.stat,.hero-xp-label,.hero-streak,.hero-state,.hero-rank strong,
 .hero-ring-center span,.hero-ring-center small,.milestone-pill,.radar-footnote,
@@ -256,15 +245,15 @@ h1,.page-title{font-size:clamp(27px,8vw,42px);line-height:1.12;letter-spacing:.0
 #financeRemaining,#financeProgress,.xp-value,.number,.health-value,
 .chart-col span i,.goal-meta b,.goal-meter,.deadline-time,.deadline-meta,
 .deadline-status,.habit-row small,.health-unit,.health-date{
- font-family:var(--font-system);font-variant-numeric:tabular-nums
+ font-variant-numeric:tabular-nums
 }
 .status,.eyebrow,.stat,.hero-xp-label,.hero-streak,.hero-state,.hero-rank strong,
 .hero-ring-center span,.hero-ring-center small,.milestone-pill,.radar-footnote{
  letter-spacing:.06em
 }
 .task,.habit-row label,.entry,.goal strong,.goal small,.milestone,.deadline-head strong,
-p,.muted,.work-accordion summary,.accordion-body{font-family:var(--font-interface);font-size:16px}
-nav button{font-family:var(--font-interface);font-size:12px;font-weight:600}
+p,.muted,.work-accordion summary,.accordion-body{font-size:16px}
+nav button{font-size:12px;font-weight:600}
 input,textarea,select{min-width:0;max-width:100%}
 button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 main,.view,.card,.progress-hero,.section,.goal,.task,.habit-row{min-width:0;max-width:100%}
@@ -285,14 +274,12 @@ header{gap:12px}
 @media(max-width:390px){header{gap:7px}.header-controls{gap:6px}.status{font-size:9px}.sfx-toggle{font-size:9px;padding:6px 6px;min-width:52px}}
 
 
-.attribute-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 4px 10px}.attribute-row{min-width:0}.attribute-row>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}.attribute-row strong{font-family:Orbitron,sans-serif;font-size:13px;color:var(--text)}.attribute-row .bar{height:5px;margin:6px 0 4px}.attribute-row small{font-size:9px;color:var(--muted)}@media(max-width:360px){.attribute-details{grid-template-columns:minmax(0,1fr)}}
+.attribute-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 4px 10px}.attribute-row{min-width:0}.attribute-row>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}.attribute-row strong{font-size:13px;color:var(--text)}.attribute-row .bar{height:5px;margin:6px 0 4px}.attribute-row small{font-size:9px;color:var(--muted)}@media(max-width:360px){.attribute-details{grid-template-columns:minmax(0,1fr)}}
 
 /* INES-OS — Nothing Tech / Mana System */
-:root{color-scheme:dark;--bg:#050914;--panel:rgba(10,22,46,.85);--panel-raised:rgba(12,27,54,.92);--panel-inset:#071225;--line:rgba(56,189,248,.35);--line-soft:rgba(56,189,248,.20);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.14);--amber:#00D4FF;--shadow-card:0 0 20px rgba(0,212,255,.12)}
-html,body{background-color:var(--bg);color:var(--text);font-family:"Space Grotesk",sans-serif!important;font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
-*,*::before,*::after{font-family:"Space Grotesk",sans-serif!important;font-variant-numeric:tabular-nums}
+html,body{background-color:var(--bg);color:var(--text);font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
+*,*::before,*::after{font-variant-numeric:tabular-nums}
 body{background:radial-gradient(ellipse 85% 38% at 50% -8%,rgba(0,212,255,.10),transparent 72%),radial-gradient(ellipse 65% 45% at 50% 0%,rgba(56,189,248,.06),transparent 80%),var(--bg);color:var(--text)}
-.logo,h1,.page-title,.hero-ring-center strong{font-family:"DotGothic16",sans-serif!important;letter-spacing:.04em!important}
 .logo span,h1 em,.page-title em{color:var(--blue)}
 /* Removed legacy global 16px typography override to restore per-component type scale. */
 .tagline,.muted,.stat,.eyebrow,.hero-xp-label,.hero-streak,.radar-footnote,.deadline-time,.deadline-meta,.deadline-status,.health-unit,.health-date,.health-empty,.milestone-pill,.goal small,.habit-row small,.chart-labels{color:var(--muted)!important}
@@ -303,7 +290,6 @@ nav{background:rgba(7,17,36,.94)!important;border:1px solid var(--line)!importan
 input,textarea,select,.goal-tabs button,.goal-actions button,.health-json,.import-file,.milestone-pill{background:rgba(5,14,30,.94)!important;border:1px solid var(--line)!important;color:var(--text)!important}
 input:focus,textarea:focus,select:focus{border-color:var(--blue)!important;box-shadow:0 0 0 3px rgba(0,212,255,.13),0 0 18px rgba(0,212,255,.12)!important}
 input::placeholder,textarea::placeholder{color:var(--muted)!important}
-button,.primary,.add button{font-family:"Space Grotesk",sans-serif!important}
 .add button,.primary{background:var(--blue)!important;color:#04111f!important;border:1px solid var(--blue)!important;box-shadow:0 0 14px rgba(0,212,255,.22)}
 nav button.active,.goal-tabs button.active,.logo span,.hero-rank strong,.hero-ring-center span{color:var(--blue)!important}
 input[type="checkbox"]:checked{background:var(--blue)!important;border-color:var(--blue)!important;box-shadow:0 0 12px rgba(0,212,255,.32)!important}
@@ -322,7 +308,7 @@ input[type="checkbox"]:checked{background:var(--blue)!important;border-color:var
 
 /* INES-OS — Native Apple typography */
 html,body,body *{
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ 
 }
 body{
  font-size:16px;
@@ -331,13 +317,13 @@ body{
  font-variant-numeric:tabular-nums;
 }
 h1,.page-title,.section h2,.logo,.hero-ring-center strong{
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ 
  font-weight:700!important;
  letter-spacing:-.02em!important;
  font-style:normal!important;
 }
 button,input,textarea,select{
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ 
  font-size:16px;
  line-height:1.5;
 }
@@ -429,7 +415,7 @@ nav button,nav button *{max-width:100%!important}
 
 /* INES-OS — typography restored to the reference appearance */
 html,body,body *{
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ 
  font-variant-numeric:normal;
 }
 body{font-size:16px!important;line-height:1.5!important;font-weight:400!important}
@@ -438,7 +424,7 @@ body{font-size:16px!important;line-height:1.5!important;font-weight:400!importan
  letter-spacing:-.035em!important;
 }
 .tagline{
- font-family:Georgia,"Times New Roman",serif!important;
+ 
  font-size:16px!important;font-style:italic!important;font-weight:400!important;
  line-height:1.25!important;letter-spacing:0!important;
 }
@@ -482,7 +468,7 @@ p,.muted,.work-accordion summary,.accordion-body{
 nav button{font-size:14px!important;font-weight:500!important;line-height:1.25!important}
 nav button b{font-size:21px!important;line-height:1!important}
 button,input,textarea,select{
- font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ 
  font-size:16px!important;line-height:1.4!important;font-weight:500!important;
 }
 input,textarea,select{font-weight:400!important}
@@ -501,10 +487,10 @@ input,textarea,select{font-weight:400!important}
 
 
 /* Reference typography scale — restored without changing visual theme */
-html,body,body *{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important}
+
 body{font-size:16px!important;line-height:1.5!important;font-weight:400!important}
 .logo{font-size:28px!important;font-weight:750!important;line-height:1.05!important;letter-spacing:-.035em!important}
-.tagline{font-family:Georgia,"Times New Roman",serif!important;font-size:16px!important;font-style:italic!important;font-weight:400!important;line-height:1.25!important;letter-spacing:0!important}
+.tagline{font-size:16px!important;font-style:italic!important;font-weight:400!important;line-height:1.25!important;letter-spacing:0!important}
 .status{font-size:16px!important;font-weight:500!important;letter-spacing:0!important;line-height:1.3!important}
 .sfx-toggle{font-size:13px!important;font-weight:700!important;letter-spacing:.08em!important}
 h1,.page-title{font-size:clamp(30px,8vw,42px)!important;font-weight:700!important;line-height:1.08!important;letter-spacing:-.035em!important;font-style:normal!important}
@@ -527,7 +513,7 @@ h1,.page-title{font-size:clamp(30px,8vw,42px)!important;font-weight:700!importan
 .number,.health-value,.xp-value,#xpTotal,#heroLevelXP,#heroNextLevel,#financeSaved,#financeTarget,#financeRemaining,#financeProgress,.progress-head #percent,.chart-head b,.goal-meta b{font-variant-numeric:tabular-nums!important;font-weight:650!important}
 nav button{font-size:14px!important;font-weight:500!important;line-height:1.25!important}
 nav button b{font-size:21px!important;line-height:1!important}
-button,input,textarea,select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;font-size:16px!important;line-height:1.4!important;font-weight:500!important}
+button,input,textarea,select{font-size:16px!important;line-height:1.4!important;font-weight:500!important}
 input,textarea,select{font-weight:400!important}
 .add button,.primary{font-size:19px!important;font-weight:700!important}
 @media(max-width:390px){
@@ -737,10 +723,7 @@ button.primary:active,form>button.primary:active{
 
 
 /* Borderless surface system — CSS only */
-:root{--surface-flat:#0B1326}
-.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,
-.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,
-.health-empty,.health-metric,.finance-card,.stat-card,.form,.goal-list,
+.goal-list,
 #homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,
 #healthMetrics,#savingList{
  background:#0B1326!important;
@@ -749,11 +732,6 @@ button.primary:active,form>button.primary:active{
  box-shadow:none!important;
  border-radius:20px!important;
  margin-bottom:20px!important;
-}
-.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,
-.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,
-.health-empty,.health-metric,.finance-card,.stat-card,.form{
- border-color:transparent!important;
 }
 .task,.milestone,.habit-row,.entry,.deadline-item{
  background:transparent!important;
@@ -784,7 +762,7 @@ button.primary,.form>button.primary,form>button.primary,.add button.primary{
 .card:hover{box-shadow:none!important;transform:none!important}
 
 /* INES-OS — Mana Organique design system */
-:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--surface-flat:#0B1326;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none}
+:root{color-scheme:dark;--bg:#050914;--panel:#0B1326;--panel-raised:#101D35;--panel-inset:#172641;--surface-flat:#0B1326;--line:rgba(248,250,252,.09);--line-soft:rgba(248,250,252,.055);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.10);--amber:#F5B84B;--mana:#00D4FF;--mana-light:#8BE8FF;--mana-deep:#075985;--health:#36D6A0;--work:#00D4FF;--creation:#A99BFF;--finance:#F5B84B;--learning:#8BE8FF;--relations:#F08BB4;--success:#36D6A0;--warning:#F5B84B;--danger:#F07878;--text-primary:#F8FAFC;--text-secondary:#94A3B8;--shadow-card:none;--ease-tactile:cubic-bezier(.2,.8,.2,1);--radius-card:20px;--radius-inner:14px;--radius-pill:9999px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--surface-shadow:0 8px 20px rgba(0,0,0,.22);--surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);--surface-inset:inset 0 1px 0 rgba(255,255,255,.07);--surface-border-mix:28%;--surface-padding:16px;--tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);--tactile-shadow-active:0 1px 0 rgba(0,0,0,.48)}
 html{background:var(--bg)!important}
 body{background:radial-gradient(ellipse 82% 30% at 50% -10%,rgba(0,212,255,.075),transparent 72%),var(--bg)!important;color:var(--text)!important}
 header{border-bottom-color:var(--line-soft)!important}
@@ -792,7 +770,7 @@ header{border-bottom-color:var(--line-soft)!important}
 .tagline{color:var(--text-secondary)!important}.status{color:var(--success)!important}
 .eyebrow,.stat,.muted,.hero-xp-label,.hero-streak,.radar-footnote{color:var(--text-secondary)!important}
 h1,.page-title,.section h2{color:var(--text-primary)!important}
-.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,.health-empty,.health-metric,.finance-card,.stat-card,.form,#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
+#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
 .work-accordion summary{background:transparent!important}
 .progress-hero{background:radial-gradient(ellipse at 50% 45%,rgba(0,212,255,.075),transparent 62%),var(--panel)!important}
 .number,.number strong,.hero-xp-label strong,.hero-ring-center strong,#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.chart-head strong{color:var(--text-primary)!important}
@@ -1162,24 +1140,7 @@ nav button b {
 /* INES-OS — visual consolidation / CSS-only layer
    Source of truth: the final Mana Organique palette above.
    Existing markup, selectors, data attributes and JavaScript remain untouched. */
-:root{
-  --radius-card:20px;
-  --radius-inner:14px;
-  --radius-pill:9999px;
-  --sp-1:4px;
-  --sp-2:8px;
-  --sp-3:12px;
-  --sp-4:16px;
-  --sp-5:20px;
-  --sp-6:24px;
-  --surface-shadow:0 8px 20px rgba(0,0,0,.22);
-  --surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);
-  --surface-inset:inset 0 1px 0 rgba(255,255,255,.07);
-  --surface-border-mix:28%;
-  --surface-padding:16px;
-  --tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);
-  --tactile-shadow-active:0 1px 0 rgba(0,0,0,.48);
-}
+
 *,*::before,*::after{box-sizing:border-box}
 html,body{
   width:100%;
@@ -1197,7 +1158,7 @@ body{
     radial-gradient(ellipse 82% 30% at 50% -10%,rgba(0,212,255,.075),transparent 72%),
     var(--bg)!important;
   color:var(--text-primary)!important;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+  
   line-height:1.5;
 }
 main{
@@ -1279,12 +1240,15 @@ body[data-page] .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.s
   max-width:100%;
 }
 
+/* Single typography source: native Apple system stack */
+html,body,body *{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;font-variant-numeric:normal;}
+
 /* Native Apple typography and measured numeric hierarchy */
 html,body,body *{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+  
 }
 h1,.page-title,.section h2,.logo,.hero-ring-center strong{
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+  
   line-height:1.15!important;
   letter-spacing:-.025em!important;
 }
