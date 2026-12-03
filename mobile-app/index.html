@@ -1510,6 +1510,18 @@ input[type="checkbox"]{
 }
 input[type="checkbox"]:active{transform:translateY(2px)}
 
+
+
+/* Final guardrails: the remaining legacy grid and transition targets */
+.view .goal-meter{grid-template-columns:75px minmax(0,1fr) 30px!important}
+.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid,.goal-meter)>*{min-width:0!important}
+main :is(button,input,textarea,select,.task,.habit-row,.entry,.goal,.card,.work-accordion){
+  transition-property:transform,opacity!important;
+}
+@media(max-width:360px){
+  .view .attribute-details{grid-template-columns:minmax(0,1fr)!important}
+}
+
 </style>
 </head>
 <body data-page="home">
