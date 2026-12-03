@@ -2069,7 +2069,7 @@ $("plannerGenerate").onclick=()=>{
  "5. Reste réaliste sur les durées et échéances. Si une date n'est pas connue, utilise null. N'invente aucune donnée personnelle, mesure, disponibilité ou préférence.",
  "6. Avant le résultat final, présente une synthèse lisible du plan pour validation. Après validation, génère le JSON final.",
  "CONTRAT DE SORTIE OBLIGATOIRE :",
- "Le JSON final doit être un objet unique, valide, sans commentaire, sans Markdown ni bloc de code autour. Il doit respecter exactement le contrat suivant et ne contenir que les catégories sélectionnées. Les catégories non sélectionnées doivent être des tableaux vides.",
+ "Le JSON final doit être un objet unique strictement conforme à RFC 8259, valide, sans commentaire, sans Markdown ni bloc de code autour. Utilise exclusivement des guillemets droits ASCII (\\") pour les clés et chaînes, jamais de guillemets typographiques. N’omets aucune valeur : utilise null pour une valeur inconnue et [] pour une collection vide. Toutes les propriétés de premier niveau goals, tasks, habits, healthGoals et healthTrackers doivent toujours exister et être des tableaux, y compris les catégories non sélectionnées qui doivent être []. project.title doit être une chaîne non vide. Respecte exactement les noms et types du contrat et n’ajoute aucune propriété.",
  JSON.stringify(contract,null,2),
  "RÈGLES DE COMPATIBILITÉ :",
  "- schemaVersion doit rester 1 ; format doit être INES-OS-PLANNER ; operation doit être append.",
@@ -2092,15 +2092,28 @@ $("plannerCopy").onclick=async()=>{
 function plannerParseJSON(raw){
  let text=String(raw||"").trim().replace(/^\uFEFF/,"");
  text=text.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
- const parsed=JSON.parse(text);
+ // Réparations conservatrices des erreurs de format les plus courantes.
+ text=text.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+ text=text.replace(/("(?:goals|tasks|habits|healthGoals|healthTrackers)"\s*:\s*)(?=,|})/g,"$1[]");
+ text=text.replace(/("days"\s*:\s*)(\d+(?:\s*,\s*\d+)+)(?=\s*[}\]])/g,"$1[$2]");
+ text=text.replace(/,\s*([}\]])/g,"$1");
+ let parsed;
+ try{parsed=JSON.parse(text)}catch(error){
+  const detail=error&&error.message?error.message:"syntaxe invalide";
+  throw new Error("JSON invalide ("+detail+"). Vérifie les guillemets, les virgules et les tableaux, puis demande à ChatGPT de régénérer uniquement le JSON.");
+ }
  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Le contenu doit être un objet JSON.");
  return parsed;
 }
 function plannerValidateImport(value){
  const p=value.format==="INES-OS-PLANNER"?value:(value.inesOsImport||value);
  if(p.format!=="INES-OS-PLANNER"||p.schemaVersion!==1||p.operation!=="append")throw new Error("Format INES-OS-PLANNER version 1 attendu.");
+ const allowedTop=["schemaVersion","format","operation","project","goals","tasks","habits","healthGoals","healthTrackers"];
+ Object.keys(p).forEach(k=>{if(!allowedTop.includes(k))throw new Error("Propriété non autorisée : "+k+".")});
+ if(!p.project||typeof p.project!=="object"||Array.isArray(p.project)||typeof p.project.title!=="string"||!p.project.title.trim())throw new Error("project.title doit être un titre non vide.");
+ if(Object.keys(p.project).some(k=>k!=="title"))throw new Error("Seule la propriété project.title est autorisée.");
  const arrays=["goals","tasks","habits","healthGoals","healthTrackers"];
- arrays.forEach(k=>{if(!Array.isArray(p[k]))throw new Error("La propriété "+k+" doit être un tableau.")});
+ arrays.forEach(k=>{if(!Array.isArray(p[k]))throw new Error("La propriété "+k+" doit être un tableau, même vide.")});
  const domains=["Personnel","Santé","Travail","Création","Relations","Finances","Apprentissage"];
  const dateOK=v=>v===null||v===undefined||/^\d{4}-\d{2}-\d{2}$/.test(v);
  const timeOK=v=>v===null||v===undefined||/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
