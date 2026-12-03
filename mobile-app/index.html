@@ -1149,13 +1149,13 @@ syncSFXButton();
 let telegramSyncTimer=null,telegramSyncBusy=false,telegramApplyingRemote=false;
 const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 function telegramItems(){
- const today=localDay();
+ const today=parisCalendarDay();
  const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",revision:Number((data.telegramSyncRevisions||{})[String(t.id)])||0,status:t.done?"DONE":((data.telegramItemStatuses||{})[String(t.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[String(t.id)]||t.deadline||null),payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
  const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",revision:Number((data.telegramSyncRevisions||{})[id])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})[id]||(data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[id]||(h.time?today+"T"+h.time+":00":today+"T09:00:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
 }
 function applyTelegramStatus(item){
- const today=localDay();
+ const today=parisCalendarDay();
  if(!data.telegramItemStatuses||typeof data.telegramItemStatuses!=="object")data.telegramItemStatuses={};
  if(!data.telegramItemSchedules||typeof data.telegramItemSchedules!=="object")data.telegramItemSchedules={};
  data.telegramItemStatuses[item.id]=item.status;
@@ -1180,7 +1180,7 @@ function applyTelegramStatus(item){
  }
 }
 async function telegramSync(){
- const today=localDay();
+ const today=parisCalendarDay();
  const account=localStorage.getItem(TELEGRAM_ACCOUNT_KEY);
  if(!account||telegramSyncBusy||!navigator.onLine)return;
  telegramSyncBusy=true;
@@ -1459,6 +1459,7 @@ $("savingForm").onsubmit=e=>{e.preventDefault();const target=Number($("savingTar
 
 
 function localDay(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day}
+function parisCalendarDay(d=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
 function toggleHabitCompletion(habit,checked,today){if(!data.telegramItemStatuses||typeof data.telegramItemStatuses!=="object")data.telegramItemStatuses={};data.telegramItemStatuses["habit-"+String(habit.id)]=checked?"DONE":"PENDING";if(!Array.isArray(habit.logs))habit.logs=[];if(!Array.isArray(habit.xpAwardedDays))habit.xpAwardedDays=[];const at=habit.logs.indexOf(today),eventId="habit-"+habit.id+"-"+today;if(checked){if(at<0)habit.logs.push(today);addAttributeEvent(eventId,habit.area||habit.domain,2,"habit",today);if(!habit.xpAwardedDays.includes(today)){const reward=5;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;habit.xpAwardedDays.push(today);logXP("gain",reward,"Habitude réalisée : "+habit.name)}}else if(at>=0){habit.logs.splice(at,1);data.attributeHistory=data.attributeHistory.filter(e=>e.id!==eventId);const awarded=habit.xpAwardedDays.indexOf(today);if(awarded>=0){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-5);habit.xpAwardedDays.splice(awarded,1);logXP("loss",5,"Habitude décochée : "+habit.name)}}save()}
 function renderHomeHabits(){
  data.habits.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
