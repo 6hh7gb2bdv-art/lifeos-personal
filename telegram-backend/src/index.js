@@ -31,6 +31,36 @@ async function telegram(env, method, payload) {
   if (!response.ok || !result.ok) throw new Error(result.description || "Telegram API error");
   return result.result;
 }
+const APP_URL = "https://lifeos-personal.6hh7gb2bdv.workers.dev/";
+function itemDeepLink(item) {
+  const key = item.item_type === "habit" ? "openHabit" : "openTask";
+  return APP_URL + "?" + key + "=" + encodeURIComponent(item.id);
+}
+function deadlineEmoji(item, today) {
+  if (item.item_type === "habit") return "🔁";
+  const deadline = item.payload && item.payload.deadline;
+  if (!deadline) return "♾️";
+  if (deadline < today) return "🔴";
+  if (deadline === today) return "🟠";
+  const tomorrow = new Date(today + "T12:00:00");
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const next = tomorrow.getFullYear() + "-" + String(tomorrow.getMonth()+1).padStart(2,"0") + "-" + String(tomorrow.getDate()).padStart(2,"0");
+  return deadline === next ? "🟡" : "📅";
+}
+function difficultyEmoji(item) {
+  const difficulty = Number(item.payload && item.payload.difficulty) || 2;
+  if (difficulty <= 1) return "🟢";
+  if (difficulty <= 2) return "🟡";
+  if (difficulty <= 3) return "🟠";
+  return "🔥";
+}
+function itemLabel(item, today) {
+  const title = String(item.payload && (item.payload.text || item.payload.name) || "Élément").slice(0, 110);
+  return (item.item_type === "task" ? "⬜ " + deadlineEmoji(item, today) + " " + difficultyEmoji(item) : "⬜ 🔁") + " " + title;
+}
+function itemOpenButton(item, label) {
+  return { text: label || "Ouvrir dans INES-OS", url: itemDeepLink(item) };
+}
 function keyboard() {
   return { inline_keyboard: [[
     { text: "Aujourd’hui", callback_data: "menu:today" },
@@ -107,31 +137,23 @@ async function handleStart(message, env) {
   }
 }
 async function showItems(env, chatId, accountId, type) {
-  const parisToday = parisParts(new Date());
-  const today = parisToday.year + "-" + parisToday.month + "-" + parisToday.day;
+  const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
   const query = type === "habit"
-    ? "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
-    : "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC";
-  const result = type === "habit"
-    ? await env.DB.prepare(query).bind(accountId, today).all()
-    : await env.DB.prepare(query).bind(accountId).all();
-  const items = (result.results || []).filter(row => row.status !== "CANCELLED");
+    ? "SELECT id, item_type, payload_json, status, revision, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
+    : "SELECT id, item_type, payload_json, status, revision, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC";
+  const result = type === "habit" ? await env.DB.prepare(query).bind(accountId, today).all() : await env.DB.prepare(query).bind(accountId).all();
+  const items = result.results || [];
   if (!items.length) {
     await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS et actualise la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS et actualise la synchronisation.", keyboard());
     return;
   }
   for (const row of items.slice(0, 30)) {
-    const payload = JSON.parse(row.payload_json || "{}");
-    const title = String(payload.text || payload.name || "Élément sans titre").slice(0, 180);
+    const item = { ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") };
     const statusLabel = row.status === "DONE" ? "Réalisé" : row.status === "MISSED" ? "Non réalisé" : row.status === "POSTPONED" ? "Reporté" : "À faire";
-    const buttons = [];
-    if (row.status !== "DONE") buttons.push({ text: "Fait", callback_data: "item:DONE:" + row.id + ":" + row.revision });
-    if (row.status !== "MISSED") buttons.push({ text: "Non réalisé", callback_data: "item:MISSED:" + row.id + ":" + row.revision });
-    if (row.status !== "POSTPONED" && row.status !== "CANCELLED") buttons.push({ text: "Reporter", callback_data: "item:POSTPONED:" + row.id + ":" + row.revision });
-    if (row.status !== "CANCELLED") buttons.push({ text: "Annuler", callback_data: "item:CANCELLED:" + row.id + ":" + row.revision });
-    await send(env, chatId, (type === "habit" ? "Habitude" : "Action") + " — " + title + "\nStatut : " + statusLabel, { inline_keyboard: [buttons] });
+    await send(env, chatId, itemLabel(item, today) + "\nStatut : " + statusLabel, { inline_keyboard: [[itemOpenButton(item)]] });
   }
 }
+
 async function handleUpdate(update, env) {
   if (update.message?.text) {
     const msg = update.message;
@@ -329,35 +351,39 @@ async function runNotifications(env, now) {
       const tasks = todays.filter(x => x.item_type === "task");
       const habits = todays.filter(x => x.item_type === "habit");
       const lines = ["Bonjour. Voici ton programme du jour :"];
-      if (tasks.length) lines.push("", "Actions", ...tasks.map(x => "• " + String(x.payload.text || "Action").slice(0, 100)));
-      if (habits.length) lines.push("", "Habitudes", ...habits.map(x => "• " + String(x.payload.name || "Habitude").slice(0, 100) + (x.schedule ? " — " + String(x.schedule.hour).padStart(2, "0") + ":" + String(x.schedule.minute).padStart(2, "0") : "")));
+      const buttons = [];
+      if (tasks.length) {
+        lines.push("", "Actions", ...tasks.map(x => itemLabel(x, day)));
+        buttons.push(...tasks.slice(0, 8).map(x => [itemOpenButton(x)]));
+      }
+      if (habits.length) {
+        lines.push("", "Habitudes", ...habits.map(x => itemLabel(x, day) + (x.schedule ? " — " + String(x.schedule.hour).padStart(2, "0") + ":" + String(x.schedule.minute).padStart(2, "0") : "")));
+        buttons.push(...habits.slice(0, Math.max(0, 8-buttons.length)).map(x => [itemOpenButton(x)]));
+      }
       if (!tasks.length && !habits.length) lines.push("", "Aucun élément planifié ou synchronisé pour aujourd’hui.");
-      await deliverOnce(env, link.account_id, link.telegram_chat_id, "morning:" + link.account_id + ":" + day, "morning_summary", day + "T08:00", lines.join("\n"), keyboard());
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "morning:" + link.account_id + ":" + day, "morning_summary", day + "T08:00", lines.join("\n"), buttons.length ? { inline_keyboard: buttons } : keyboard());
     }
     if ((hh === 14 || hh === 18) && slot === 0) {
-      const pending = todays.filter(x => x.status === "PENDING" && x.schedule && (x.item_type === "task" || x.item_type === "habit"));
+      const pending = todays.filter(x => x.status === "PENDING" && (x.item_type === "task" || x.item_type === "habit"));
       const label = hh === 14 ? "Rappel de 14 h" : "Rappel de 18 h";
       const lines = [label + " — voici ce qu’il reste à faire :"];
-      if (pending.length) lines.push(...pending.map(x => "• " + String(x.payload.text || x.payload.name || "Élément").slice(0, 110)));
+      const buttons = pending.slice(0, 8).map(x => [itemOpenButton(x)]);
+      if (pending.length) lines.push(...pending.map(x => itemLabel(x, day)));
       else lines.push("Tout est à jour pour le moment.");
-      await deliverOnce(env, link.account_id, link.telegram_chat_id, "reminder:" + link.account_id + ":" + day + ":" + hh, "global_reminder", day + "T" + String(hh).padStart(2, "0") + ":00", lines.join("\n"), keyboard());
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "reminder:" + link.account_id + ":" + day + ":" + hh, "global_reminder", day + "T" + String(hh).padStart(2, "0") + ":00", lines.join("\n"), buttons.length ? { inline_keyboard: buttons } : keyboard());
     }
     const due = todays.filter(x => x.schedule && x.schedule.hour === hh && Math.floor(x.schedule.minute / 5) === Math.floor(mm / 5));
     const dueHabits = due.filter(x => x.item_type === "habit");
     if (dueHabits.length) {
-      const names = dueHabits.map(x => "• " + String(x.payload.name || "Habitude").slice(0, 100));
-      const buttons = dueHabits.slice(0, 8).map(x => [{ text: "Fait : " + String(x.payload.name || "Habitude").slice(0, 35), callback_data: "item:DONE:" + x.id + ":" + x.revision }]);
+      const names = dueHabits.map(x => itemLabel(x, day));
+      const buttons = dueHabits.slice(0, 8).map(x => [itemOpenButton(x)]);
       const minuteKey = String(hh).padStart(2, "0") + ":" + String(slot).padStart(2, "0");
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "habit-time:" + link.account_id + ":" + day + ":" + minuteKey, "habit_group", day + "T" + minuteKey, "Habitudes prévues à " + minuteKey + "\n" + names.join("\n"), { inline_keyboard: buttons });
     }
     for (const item of due.filter(x => x.item_type === "task")) {
-      const title = String(item.payload.text || "Action").slice(0, 150);
+      const title = itemLabel(item, day);
       const timeKey = String(hh).padStart(2, "0") + ":" + String(slot).padStart(2, "0");
-      await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, "C’est l’heure de cette action : " + title, { inline_keyboard: [[
-        { text: "Fait", callback_data: "item:DONE:" + item.id + ":" + item.revision },
-        { text: "Reporter", callback_data: "item:POSTPONED:" + item.id + ":" + item.revision },
-        { text: "Annuler", callback_data: "item:CANCELLED:" + item.id + ":" + item.revision }
-      ]] });
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, "C’est l’heure de cette action : " + title, { inline_keyboard: [[itemOpenButton(item)]] });
     }
     if (hh === 23 && slot === 55) {
       for (const item of todays.filter(x => x.status === "PENDING" || x.status === "POSTPONED")) {
