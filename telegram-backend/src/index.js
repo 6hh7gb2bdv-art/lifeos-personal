@@ -7,8 +7,8 @@ function cors(request) {
   const origin = request.headers.get("Origin") || "*";
   return {
     "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "content-type, x-ines-account",
+    "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
+    "access-control-allow-headers": "authorization, content-type, x-ines-account",
     "vary": "Origin"
   };
 }
@@ -340,6 +340,251 @@ async function runNotifications(env, now) {
     }
   }
 }
+
+/* INES-OS user accounts and full-state cloud sync */
+const AUTH_PASSWORD_ITERATIONS = 100000;
+const AUTH_SESSION_DAYS = 365;
+const AUTH_MAX_DATA_BYTES = 2_000_000;
+let authSchemaReady = null;
+
+function ensureAuthSchema(db) {
+  if (!db) throw new Error("Base cloud non configurée");
+  if (!authSchemaReady) {
+    authSchemaReady = db.batch([
+      db.prepare("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, salt TEXT NOT NULL, data_json TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) )"),
+      db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) )"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_user_expiry ON sessions(user_id, expires_at)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)")
+    ]).catch(error => {
+      authSchemaReady = null;
+      throw error;
+    });
+  }
+  return authSchemaReady;
+}
+
+function normalizeAccountUsername(value) {
+  const cleaned = String(value ?? "").normalize("NFKC").trim().replace(/\s+/gu, " ");
+  return cleaned.toLocaleLowerCase("fr-FR");
+}
+
+function hexToBytes(value) {
+  const bytes = new Uint8Array(value.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(value.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
+}
+
+async function deriveAccountPasswordHash(password, saltHex) {
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(String(password)), "PBKDF2", false, ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt: hexToBytes(saltHex),
+    iterations: AUTH_PASSWORD_ITERATIONS,
+    hash: "SHA-256"
+  }, material, 256);
+  return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function constantTimeHexEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i++) difference |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return difference === 0;
+}
+
+function accountTimestamp(value) {
+  if (value === undefined || value === null || value === "") return new Date().toISOString();
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+async function readAccountBody(request, maxBytes = AUTH_MAX_DATA_BYTES + 65536) {
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+    const error = new Error("Données trop volumineuses : limite de 2 Mo.");
+    error.status = 413;
+    throw error;
+  }
+  try {
+    const body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("Invalid JSON object");
+    return body;
+  } catch {
+    const error = new Error("Corps JSON invalide.");
+    error.status = 400;
+    throw error;
+  }
+}
+
+function serializeAccountData(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    const error = new Error("État INES-OS invalide.");
+    error.status = 400;
+    throw error;
+  }
+  const json = JSON.stringify(value);
+  const bytes = new TextEncoder().encode(json).byteLength;
+  if (bytes > AUTH_MAX_DATA_BYTES) {
+    const error = new Error("Données trop volumineuses : limite de 2 Mo.");
+    error.status = 413;
+    throw error;
+  }
+  return json;
+}
+
+function accountBearerToken(request) {
+  const header = request.headers.get("authorization") || "";
+  const match = /^Bearer\s+([a-f0-9]{64})$/i.exec(header);
+  return match ? match[1].toLowerCase() : "";
+}
+
+async function findAccountSession(db, token) {
+  if (!token) return null;
+  return db.prepare(
+    "SELECT s.token, s.user_id, s.expires_at, u.username, u.data_json, u.updated_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?"
+  ).bind(token, new Date().toISOString()).first();
+}
+
+function accountSessionExpiry() {
+  return new Date(Date.now() + AUTH_SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+async function createAccountSession(db, userId) {
+  const token = randomToken(32);
+  const expiresAt = accountSessionExpiry();
+  await db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)")
+    .bind(token, userId, expiresAt).run();
+  return { token, expiresAt };
+}
+
+function accountError(message, status = 400, headers = {}) {
+  return reply({ ok: false, error: message }, status, headers);
+}
+
+async function handleAccountAPI(request, env, headers, url) {
+  if (!env.DB) return accountError("Base cloud non configurée", 503, headers);
+  try {
+    await ensureAuthSchema(env.DB);
+  } catch (error) {
+    console.error("INES-OS account schema initialization failed", error);
+    return accountError("Base cloud indisponible", 503, headers);
+  }
+
+  const db = env.DB;
+  const path = url.pathname;
+  const method = request.method;
+
+  try {
+    if (path === "/api/account/register" && method === "POST") {
+      const body = await readAccountBody(request);
+      const username = normalizeAccountUsername(body.username);
+      if (Array.from(username).length < 2) return accountError("Pseudo trop court", 400, headers);
+      const password = String(body.password ?? "");
+      if (Array.from(password).length < 4) return accountError("4 caractères minimum requis", 400, headers);
+      const existing = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+      if (existing) return accountError("Pseudo déjà pris", 409, headers);
+
+      const dataJSON = serializeAccountData(body.data || {});
+      const updatedAt = accountTimestamp(body.updatedAt);
+      if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
+      const userId = randomToken(16);
+      const salt = randomToken(16);
+      const passwordHash = await deriveAccountPasswordHash(password, salt);
+      const sessionToken = randomToken(32);
+      const expiresAt = accountSessionExpiry();
+      try {
+        await db.batch([
+          db.prepare("INSERT INTO users (id, username, password_hash, salt, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(userId, username, passwordHash, salt, dataJSON, updatedAt),
+          db.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)")
+            .bind(sessionToken, userId, expiresAt)
+        ]);
+      } catch (error) {
+        if (String(error?.message || "").toLowerCase().includes("unique")) return accountError("Pseudo déjà pris", 409, headers);
+        throw error;
+      }
+      return reply({ ok: true, token: sessionToken, username, data: JSON.parse(dataJSON), updatedAt, expiresAt }, 201, headers);
+    }
+
+    if (path === "/api/account/login" && method === "POST") {
+      const body = await readAccountBody(request);
+      const username = normalizeAccountUsername(body.username);
+      if (Array.from(username).length < 2) return accountError("Pseudo trop court", 400, headers);
+      const password = String(body.password ?? "");
+      const user = await db.prepare("SELECT id, username, password_hash, salt, data_json, updated_at FROM users WHERE username = ?")
+        .bind(username).first();
+      if (!user || !constantTimeHexEqual(await deriveAccountPasswordHash(password, user.salt), user.password_hash)) {
+        return accountError("Pseudo ou mot de passe incorrect", 401, headers);
+      }
+      const session = await createAccountSession(db, user.id);
+      let userData;
+      try { userData = JSON.parse(user.data_json || "{}"); } catch { userData = {}; }
+      return reply({ ok: true, token: session.token, username: user.username, data: userData, updatedAt: user.updated_at, expiresAt: session.expiresAt }, 200, headers);
+    }
+
+    if (path === "/api/account/logout" && method === "POST") {
+      const token = accountBearerToken(request);
+      if (!token) return accountError("Session invalide ou expirée.", 401, headers);
+      await db.prepare("DELETE FROM sessions WHERE token = ?").bind(token).run();
+      return reply({ ok: true }, 200, headers);
+    }
+
+    const isBeacon = path === "/api/account/sync/beacon" && method === "POST";
+    const isSync = path === "/api/account/sync" && (method === "GET" || method === "PUT");
+    if (isBeacon || isSync) {
+      let body = null;
+      let token = accountBearerToken(request);
+      if (method === "PUT" || isBeacon) {
+        body = await readAccountBody(request, AUTH_MAX_DATA_BYTES + 65536);
+        if (!token && isBeacon && /^[a-f0-9]{64}$/i.test(String(body.token || ""))) token = String(body.token).toLowerCase();
+      }
+      const session = await findAccountSession(db, token);
+      if (!session) return accountError("Session invalide ou expirée.", 401, headers);
+
+      const expiresAt = accountSessionExpiry();
+      if (method === "GET") {
+        await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
+        let userData;
+        try { userData = JSON.parse(session.data_json || "{}"); } catch { userData = {}; }
+        return reply({ ok: true, username: session.username, data: userData, updatedAt: session.updated_at, expiresAt }, 200, headers);
+      }
+
+      const dataJSON = serializeAccountData(body.data);
+      const updatedAt = accountTimestamp(body.updatedAt);
+      if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
+
+      if (updatedAt < session.updated_at) {
+        await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
+        let cloudData;
+        try { cloudData = JSON.parse(session.data_json || "{}"); } catch { cloudData = {}; }
+        return reply({ ok: false, conflict: true, data: cloudData, updatedAt: session.updated_at, expiresAt }, 409, headers);
+      }
+
+      const written = await db.batch([
+        db.prepare("UPDATE users SET data_json = ?, updated_at = ? WHERE id = ? AND updated_at <= ?")
+          .bind(dataJSON, updatedAt, session.user_id, updatedAt),
+        db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token)
+      ]);
+      const changes = written[0]?.meta?.changes;
+      if (Number(changes) !== 1) {
+        const latest = await db.prepare("SELECT data_json, updated_at FROM users WHERE id = ?").bind(session.user_id).first();
+        let cloudData;
+        try { cloudData = JSON.parse(latest?.data_json || "{}"); } catch { cloudData = {}; }
+        return reply({ ok: false, conflict: true, data: cloudData, updatedAt: latest?.updated_at || "", expiresAt }, 409, headers);
+      }
+      return reply({ ok: true, username: session.username, updatedAt, expiresAt }, 200, headers);
+    }
+
+    return accountError("Not found", 404, headers);
+  } catch (error) {
+    if (error?.status) return accountError(error.message, error.status, headers);
+    console.error("INES-OS account API error", error);
+    return accountError("Erreur interne de synchronisation cloud.", 500, headers);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -354,6 +599,8 @@ export default {
         webhookConfigured: Boolean(env.TELEGRAM_WEBHOOK_SECRET)
       }, 200, headers);
     }
+
+    if (url.pathname.startsWith("/api/account/")) return handleAccountAPI(request, env, headers, url);
 
     if (request.method === "POST" && url.pathname === "/api/telegram/pairing") {
       if (!env.DB) return reply({ error: "Database unavailable" }, 503, headers);
