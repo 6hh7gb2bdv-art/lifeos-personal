@@ -635,6 +635,32 @@ header{
  .hero-ring-center strong{font-size:36px!important}
 }
 
+
+/* Compact icon-only controls for goal cards */
+.goal-actions{
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ flex-wrap:wrap!important;gap:7px!important;margin-top:12px!important;
+}
+.goal-actions button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+ height:36px!important;min-height:36px!important;padding:0!important;
+ border-radius:50%!important;font-size:0!important;line-height:1!important;
+ white-space:nowrap!important;overflow:hidden!important;
+ background:rgba(5,9,20,.58)!important;border:1px solid rgba(56,189,248,.28)!important;
+ color:#94A3B8!important;box-shadow:none!important;
+}
+.goal-actions button::before{
+ font-size:17px!important;line-height:1!important;font-weight:500!important;
+}
+.goal-actions button[data-goal-budget]::before{content:"€"}
+.goal-actions button[data-goal-complete]::before{content:"✓"}
+.goal-actions button[data-goal-edit]::before{content:"✎"}
+.goal-actions button[data-step-add]::before{content:"＋"}
+.goal-actions button[data-goal-delete]::before{content:"×"}
+.goal-actions button[data-goal-restore]::before{content:"↻"}
+.goal-actions button:active{transform:scale(.94)!important;background:rgba(0,212,255,.12)!important}
+
 </style>
 </head>
 <body>
