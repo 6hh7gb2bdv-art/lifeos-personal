@@ -41,9 +41,9 @@ input,textarea,select{background:#0d1725;border:1px solid var(--line);border-rad
 input[type="date"]{display:block;min-width:0;max-width:100%;width:100%;-webkit-appearance:none;appearance:none;box-sizing:border-box;text-align:left}
 .add{display:flex;gap:8px;margin-top:12px}.add button,.primary{background:var(--blue);color:#101a29;border:0;border-radius:12px;padding:12px 16px;font-weight:700}
 .add button{font-size:20px;padding:0 17px}
-nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:650px;display:flex;justify-content:space-between;gap:0;padding:10px 2px 8px;background:#101a2aee;backdrop-filter:blur(20px);border:1px solid #ffffff24;border-radius:19px;overflow-x:auto;scrollbar-width:none}
+nav{position:fixed;z-index:1000;isolation:isolate;pointer-events:auto;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:650px;display:flex;justify-content:space-between;gap:0;padding:10px 2px 8px;background:#101a2aee;backdrop-filter:blur(20px);border:1px solid #ffffff24;border-radius:19px;overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
-nav button{flex:1 1 0;min-width:0;padding:2px 0;background:none;border:0;color:var(--muted);font-size:9px;white-space:nowrap;display:grid;gap:4px;justify-items:center}
+nav button{pointer-events:auto;touch-action:manipulation;flex:1 1 0;min-width:0;padding:2px 0;background:none;border:0;color:var(--muted);font-size:9px;white-space:nowrap;display:grid;gap:4px;justify-items:center}
 nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .view{display:none}.view.active{display:block}
 .page-title{font-size:42px;letter-spacing:-2px;margin:15px 0}
@@ -64,6 +64,11 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .import-file{display:block;width:100%;margin-top:12px;padding:12px;background:#0d1725;border:1px dashed #71829a;border-radius:12px;color:var(--muted);font-size:12px}
 .health-date{color:var(--muted);font-size:11px;margin-top:10px}
 .health-empty{padding:18px 4px;color:var(--muted);font-size:13px;line-height:1.6}
+.health-guide{font-size:12px;line-height:1.6}
+.health-guide ol{padding-left:20px;margin:10px 0}
+.health-guide li{padding:0 0 10px 3px;color:var(--muted)}
+.health-guide li strong{color:var(--text)}
+.health-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1725;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:11px;color:#c5d0df}
 
 </style>
 </head>
@@ -115,10 +120,27 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <p class="muted">Activité, sommeil et récupération. Les données restent stockées localement dans ce navigateur.</p>
 <div class="card" style="margin-top:18px">
 <div class="chart-head"><strong>Synchronisation Apple Santé</strong><span class="status" id="healthStatus">● EN ATTENTE</span></div>
-<p class="muted">Importe un fichier JSON produit par un Raccourci iOS. LifeOS ne lit pas directement Apple Santé depuis Safari.</p>
-<label class="stat" for="healthImport">Importer les données de santé (.json)</label>
+<p class="muted">Safari ne lit pas directement Apple Santé. Le premier pont gratuit sera un Raccourci iOS qui exporte le total quotidien de pas dans un fichier JSON.</p>
+<label class="stat" for="healthImport">Importer le fichier généré (.json)</label>
 <input class="import-file" id="healthImport" type="file" accept=".json,application/json">
 <div class="health-date" id="healthUpdated">Aucune importation effectuée.</div>
+</div>
+<div class="section"><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Créer le raccourci « LifeOS — Pas »</h2></div>
+<div class="card health-guide">
+<p class="muted">À configurer une seule fois dans l’app Raccourcis d’Apple. Pour commencer, on importe les pas du jour ; les autres mesures seront ajoutées après validation de ce premier test.</p>
+<ol>
+<li>Ouvre <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis donne-lui le nom <strong>LifeOS — Pas</strong>.</li>
+<li>Ajoute l’action <strong>Rechercher des échantillons de santé</strong> (Find Health Samples). Choisis le type <strong>Pas</strong> et le filtre de date <strong>Aujourd’hui</strong>.</li>
+<li>Ajoute <strong>Calculer les statistiques</strong> (Calculate Statistics) sur les échantillons trouvés et sélectionne <strong>Somme</strong>.</li>
+<li>Ajoute <strong>Date actuelle</strong>, puis <strong>Formater la date</strong> au format personnalisé <code>yyyy-MM-dd</code>.</li>
+<li>Ajoute une action <strong>Texte</strong> et construis le JSON ci-dessous en insérant les variables « Date formatée » et « Somme » depuis la barre des variables :</li>
+</ol>
+<pre class="health-json">{"date":"DATE_FORMATÉE","steps":TOTAL_DES_PAS}</pre>
+<ol start="6">
+<li>Ajoute <strong>Enregistrer le fichier</strong>, nomme-le <code>lifeos-sante.json</code> et enregistre-le dans « Sur mon iPhone » ou iCloud Drive.</li>
+<li>Exécute le raccourci une fois, puis reviens ici et importe le fichier avec le bouton ci-dessus.</li>
+</ol>
+<p class="muted">Apple documente l’action « Rechercher des échantillons de santé ». Le nom exact de certaines actions peut varier légèrement selon la langue d’iOS.</p>
 </div>
 <div class="section"><div class="eyebrow">DERNIÈRES DONNÉES IMPORTÉES</div><h2>Indicateurs</h2></div>
 <div id="healthMetrics" class="health-grid"><div class="card wide health-empty">Aucune donnée pour le moment. La prochaine étape sera de configurer le Raccourci iOS qui transmettra les mesures sélectionnées.</div></div>
