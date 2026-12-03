@@ -1171,8 +1171,11 @@ nav button b {
   --sp-4:16px;
   --sp-5:20px;
   --sp-6:24px;
-  --surface-shadow:0 10px 24px rgba(0,0,0,.24);
+  --surface-shadow:0 8px 20px rgba(0,0,0,.22);
+  --surface-shadow-raised:0 12px 28px rgba(0,0,0,.28);
   --surface-inset:inset 0 1px 0 rgba(255,255,255,.07);
+  --surface-border-mix:28%;
+  --surface-padding:16px;
   --tactile-shadow:0 4px 0 rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.20);
   --tactile-shadow-active:0 1px 0 rgba(0,0,0,.48);
 }
@@ -1250,6 +1253,16 @@ main>*{min-width:0;max-width:100%}
   background-image:linear-gradient(155deg,rgba(255,255,255,.025),rgba(0,0,0,.10))!important;
   box-shadow:var(--surface-inset),var(--surface-shadow)!important;
   min-width:0;
+}
+/* Domain-tinted outlines and a restrained raised tier; visual-only overrides */
+body[data-page] .view :is(.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,.health-empty,.health-metric,.finance-card,.stat-card,.form){
+  border-color:color-mix(in srgb,var(--tab-accent) var(--surface-border-mix),var(--line-soft))!important;
+}
+body[data-page] .view :is(.progress-hero,.xp-card,.radar-card){
+  box-shadow:var(--surface-inset),var(--surface-shadow-raised)!important;
+}
+body[data-page] .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.stat-card){
+  padding:var(--surface-padding);
 }
 .view :is(.card,.goal,.analytics,.health-metric,.finance-card,.stat-card){
   padding:clamp(14px,3.8vw,20px);
