@@ -1539,8 +1539,61 @@ function inesNativePicker(type,value,title){
  });
 }
 
+
+/* Éditeur unifié INES-OS — actions et étapes d’objectifs */
+async function inesEditRecord(title,fields){
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");overlay.setAttribute("role","presentation");
+  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"10060",display:"grid",placeItems:"center",padding:"18px",background:"rgba(2,6,18,.76)",backdropFilter:"blur(9px)",WebkitBackdropFilter:"blur(9px)",boxSizing:"border-box"});
+  const panel=document.createElement("section");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",title);
+  Object.assign(panel.style,{width:"100%",maxWidth:"430px",maxHeight:"min(86dvh,760px)",overflowY:"auto",boxSizing:"border-box",padding:"20px",borderRadius:"22px",background:"linear-gradient(180deg,#14213a 0%,#0d1629 100%)",border:"1px solid rgba(255,255,255,.12)",boxShadow:"0 22px 65px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08)",color:"#f8fafc",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif"});
+  const heading=document.createElement("h2");heading.textContent=title;Object.assign(heading.style,{fontSize:"20px",lineHeight:"1.25",fontWeight:"750",margin:"0 0 16px",color:"#f8fafc"});
+  const form=document.createElement("form");Object.assign(form.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"12px",minWidth:"0"});
+  const controls={};
+  fields.forEach(field=>{
+   const wrap=document.createElement("label");Object.assign(wrap.style,{display:"grid",gap:"6px",minWidth:"0",gridColumn:field.full?"1 / -1":"auto",color:"#9eacc2",fontSize:"11px",fontWeight:"700",letterSpacing:".11em",textTransform:"uppercase"});
+   const caption=document.createElement("span");caption.textContent=field.label;let control;
+   if(field.type==="select"){control=document.createElement("select");field.options.forEach(option=>{const o=document.createElement("option");o.value=String(option.value);o.textContent=option.label;control.append(o)})}
+   else{control=document.createElement("input");control.type=field.type||"text"}
+   control.value=field.value==null?"":String(field.value);control.setAttribute("aria-label",field.label);
+   Object.assign(control.style,{display:"block",width:"100%",minWidth:"0",maxWidth:"100%",height:"48px",boxSizing:"border-box",padding:"0 8px",borderRadius:"12px",border:"1px solid rgba(255,255,255,.09)",outline:"none",background:"#1b2945",color:"#f8fafc",fontSize:"16px",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",colorScheme:"dark"});
+   if(field.type==="date"||field.type==="time"){control.style.textAlign="center";control.style.webkitAppearance="none";control.style.appearance="none"}
+   if(field.required)control.required=true;controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
+  });
+  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px"});
+  const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
+  const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
+  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));
+  Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
+  actions.append(cancel,submit);panel.append(heading,form,actions);overlay.append(panel);document.body.append(overlay);
+  let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
+  cancel.onclick=()=>finish(null);overlay.addEventListener("click",e=>{if(e.target===overlay)finish(null)});
+  form.onsubmit=e=>{e.preventDefault();const result={};for(const field of fields){const value=controls[field.name].value;if(field.required&&!String(value).trim()){controls[field.name].focus();return}result[field.name]=value}finish(result)};
+  form.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();finish(null)}});
+  requestAnimationFrame(()=>{const first=fields.find(f=>f.type!=="date"&&f.type!=="time")||fields[0];controls[first.name]?.focus({preventScroll:true})});
+ });
+}
+const INES_DOMAINS=["Personnel","Santé","Travail","Création","Relations","Finances","Apprentissage"];
+const INES_PRIORITIES=[{value:"high",label:"Haute"},{value:"normal",label:"Normale"},{value:"low",label:"Basse"}];
+const INES_DIFFICULTIES=[1,2,3,4,5].map(n=>({value:String(n),label:n+" / 5"}));
+const INES_IMPORTANCE=[1,2,3,4,5].map(n=>({value:String(n),label:n+" / 5"}));
+const INES_MINUTES=[15,30,45,60,90,120,180].map(n=>({value:String(n),label:n+" min"}));
+
 function taskHTML(t){const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";const late=!t.done&&t.deadline&&t.deadline<localDay();const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale";return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+'</small>'+(t.deadline&&!t.done?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
-function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){if(x.checked){t.done=true;t.completedAt=Date.now();awardTask(t)}else{t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=async()=>{const t=data.tasks.find(t=>t.id==x.dataset.edit);if(!t)return;const value=prompt("Intitulé de l’action :",t.text);if(value===null)return;if(!value.trim()){alert("Le texte ne peut pas être vide.");return}const area=prompt("Domaine (Personnel, Santé, Travail, Création, Relations, Finances, Apprentissage) :",t.area||"Personnel");if(area===null)return;const priority=prompt("Priorité : haute, normale ou basse",t.priority==="high"?"haute":t.priority==="low"?"basse":"normale");if(priority===null)return;const deadline=await inesNativePicker("date",t.deadline||"","Échéance de l’action");if(deadline===null)return;const time=await inesNativePicker("time",t.time||"","Heure prévue");if(time===null)return;const priorities={"haute":"high","normale":"normal","basse":"low","high":"high","normal":"normal","low":"low"};if(!priorities[priority.trim().toLowerCase()]){alert("Priorité invalide. Utilise haute, normale ou basse.");return}t.text=value.trim();t.area=area.trim()||"Personnel";t.priority=priorities[priority.trim().toLowerCase()];t.deadline=deadline||null;t.time=time||null;save();render()})}
+function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){if(x.checked){t.done=true;t.completedAt=Date.now();awardTask(t)}else{t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=async()=>{
+ const t=data.tasks.find(t=>t.id==x.dataset.edit);if(!t)return;
+ const v=await inesEditRecord("Modifier l’action",[
+  {name:"text",label:"Intitulé",type:"text",value:t.text,required:true,full:true},
+  {name:"area",label:"Domaine",type:"select",value:t.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x}))},
+  {name:"priority",label:"Priorité",type:"select",value:t.priority||"normal",options:INES_PRIORITIES},
+  {name:"deadline",label:"Échéance",type:"date",value:t.deadline||""},
+  {name:"time",label:"Heure prévue",type:"time",value:t.time||""},
+  {name:"difficulty",label:"Difficulté",type:"select",value:String(t.difficulty||2),options:INES_DIFFICULTIES},
+  {name:"importance",label:"Importance",type:"select",value:String(t.importance||2),options:INES_IMPORTANCE},
+  {name:"minutes",label:"Temps estimé",type:"select",value:String(t.minutes||30),options:INES_MINUTES}
+ ]);
+ if(!v)return;t.text=v.text.trim();t.area=v.area;t.priority=v.priority;t.deadline=v.deadline||null;t.time=v.time||null;t.difficulty=Number(v.difficulty);t.importance=Number(v.importance);t.minutes=Number(v.minutes);save();render();
+});}
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false,difficulty:2,deadline:null}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budget=Number($("goalBudget").value)||0;if(budget>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,target:budget,current:0,deadline:goal.deadline,goalId:goal.id};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
 function render(){
@@ -1569,8 +1622,36 @@ document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const 
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
  document.querySelectorAll("[data-goal-edit]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalEdit)];if(!g)return;const name=prompt("Nom de l’objectif :",g.name);if(name===null)return;if(!name.trim()){alert("Le nom ne peut pas être vide.");return}const area=prompt("Domaine :",g.area||"Personnel");if(area===null)return;const deadline=prompt("Échéance au format AAAA-MM-JJ (laisser vide pour aucune) :",g.deadline||"");if(deadline===null)return;if(deadline&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline)){alert("Format de date invalide. Utilise AAAA-MM-JJ.");return}g.name=name.trim();g.area=area.trim()||"Personnel";g.deadline=deadline||null;save();render()});
- document.querySelectorAll("[data-step-add]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.stepAdd)];if(!g)return;const text=prompt("Nouvelle étape :");if(text===null||!text.trim())return;const difficulty=Number(prompt("Difficulté de cette étape (1 à 5) :", "2"));if(!Number.isInteger(difficulty)||difficulty<1||difficulty>5){alert("La difficulté doit être un nombre de 1 à 5.");return}if(!Array.isArray(g.steps))g.steps=[];g.steps.push({id:Date.now()+Math.random(),text:text.trim(),done:false,difficulty,deadline:deadline||null});save();render()});
- document.querySelectorAll("[data-step-edit]").forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.stepEdit.split(":").map(Number);const s=data.goals[i]?.steps?.[j];if(!s)return;const text=prompt("Modifier l’étape :",s.text);if(text===null)return;if(!text.trim()){alert("Le texte ne peut pas être vide.");return}const difficulty=Number(prompt("Difficulté (1 à 5) :",String(s.difficulty||2)));if(!Number.isInteger(difficulty)||difficulty<1||difficulty>5){alert("La difficulté doit être un nombre de 1 à 5.");return}s.text=text.trim();s.difficulty=difficulty;save();render()});
+ document.querySelectorAll("[data-step-add]").forEach(b=>b.onclick=async()=>{
+ const g=data.goals[Number(b.dataset.stepAdd)];if(!g)return;
+ const v=await inesEditRecord("Ajouter une étape",[
+  {name:"text",label:"Intitulé",type:"text",value:"",required:true,full:true},
+  {name:"area",label:"Domaine",type:"select",value:g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x}))},
+  {name:"priority",label:"Priorité",type:"select",value:"normal",options:INES_PRIORITIES},
+  {name:"deadline",label:"Échéance",type:"date",value:""},
+  {name:"time",label:"Heure prévue",type:"time",value:""},
+  {name:"difficulty",label:"Difficulté",type:"select",value:"2",options:INES_DIFFICULTIES},
+  {name:"importance",label:"Importance",type:"select",value:"2",options:INES_IMPORTANCE},
+  {name:"minutes",label:"Temps estimé",type:"select",value:"30",options:INES_MINUTES}
+ ]);
+ if(!v)return;if(!Array.isArray(g.steps))g.steps=[];
+ g.steps.push({id:Date.now()+Math.random(),text:v.text.trim(),done:false,area:v.area,priority:v.priority,deadline:v.deadline||null,time:v.time||null,difficulty:Number(v.difficulty),importance:Number(v.importance),minutes:Number(v.minutes),createdAt:Date.now()});
+ save();render();
+ });
+ document.querySelectorAll("[data-step-edit]").forEach(b=>b.onclick=async()=>{
+ const [i,j]=b.dataset.stepEdit.split(":").map(Number),g=data.goals[i],s=g?.steps?.[j];if(!s)return;
+ const v=await inesEditRecord("Modifier l’étape",[
+  {name:"text",label:"Intitulé",type:"text",value:s.text,required:true,full:true},
+  {name:"area",label:"Domaine",type:"select",value:s.area||g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x}))},
+  {name:"priority",label:"Priorité",type:"select",value:s.priority||"normal",options:INES_PRIORITIES},
+  {name:"deadline",label:"Échéance",type:"date",value:s.deadline||""},
+  {name:"time",label:"Heure prévue",type:"time",value:s.time||""},
+  {name:"difficulty",label:"Difficulté",type:"select",value:String(s.difficulty||2),options:INES_DIFFICULTIES},
+  {name:"importance",label:"Importance",type:"select",value:String(s.importance||2),options:INES_IMPORTANCE},
+  {name:"minutes",label:"Temps estimé",type:"select",value:String(s.minutes||30),options:INES_MINUTES}
+ ]);
+ if(!v)return;s.text=v.text.trim();s.area=v.area;s.priority=v.priority;s.deadline=v.deadline||null;s.time=v.time||null;s.difficulty=Number(v.difficulty);s.importance=Number(v.importance);s.minutes=Number(v.minutes);save();render();
+ });
  document.querySelectorAll("[data-step-deadline]").forEach(input=>input.onchange=()=>{const [i,j]=input.dataset.stepDeadline.split(":").map(Number),step=data.goals[i]?.steps?.[j];if(!step)return;step.deadline=input.value||null;save();render()});
  document.querySelectorAll("[data-step-del]").forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.stepDel.split(":").map(Number);const g=data.goals[i];if(!g?.steps?.[j])return;if(confirm("Supprimer cette étape ?")){g.steps.splice(j,1);g.progress=g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0;save();render()}});
 document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalDelete);if(confirm("Supprimer cet objectif et ses étapes ?")){(goalView==="active"?data.goals:data.completedGoals).splice(i,1);save();render()}});
