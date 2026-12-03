@@ -4,13 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08090D">
+<meta name="theme-color" content="#050914">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>INES-OS — Personal System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#090e17;--panel:#172234;--line:#ffffff17;--text:#edf3fc;--muted:#8998ad;--blue:#82adf5;--amber:#e5b77f}
 *{box-sizing:border-box}
@@ -289,6 +289,39 @@ header{gap:12px}
 
 
 .attribute-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 4px 10px}.attribute-row{min-width:0}.attribute-row>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}.attribute-row strong{font-family:Orbitron,sans-serif;font-size:13px;color:var(--text)}.attribute-row .bar{height:5px;margin:6px 0 4px}.attribute-row small{font-size:9px;color:var(--muted)}@media(max-width:360px){.attribute-details{grid-template-columns:1fr}}
+
+/* INES-OS — Nothing Tech / Mana System */
+:root{color-scheme:dark;--bg:#050914;--panel:rgba(10,22,46,.85);--panel-raised:rgba(12,27,54,.92);--panel-inset:#071225;--line:rgba(56,189,248,.35);--line-soft:rgba(56,189,248,.20);--text:#F8FAFC;--muted:#94A3B8;--blue:#00D4FF;--accent:#00D4FF;--accent-soft:rgba(0,212,255,.14);--amber:#00D4FF;--shadow-card:0 0 20px rgba(0,212,255,.12)}
+html,body{background-color:var(--bg);color:var(--text);font-family:"Space Grotesk",sans-serif!important;font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
+*,*::before,*::after{font-family:"Space Grotesk",sans-serif!important;font-variant-numeric:tabular-nums}
+body{background:radial-gradient(ellipse 85% 38% at 50% -8%,rgba(0,212,255,.10),transparent 72%),radial-gradient(ellipse 65% 45% at 50% 0%,rgba(56,189,248,.06),transparent 80%),var(--bg);color:var(--text)}
+.logo,h1,.page-title,.hero-ring-center strong{font-family:"DotGothic16",sans-serif!important;letter-spacing:.04em!important}
+.logo span,h1 em,.page-title em{color:var(--blue)}
+body *:not(.logo):not(h1):not(.page-title):not(.hero-ring-center strong){font-size:16px!important;line-height:1.55!important}
+.tagline,.muted,.stat,.eyebrow,.hero-xp-label,.hero-streak,.radar-footnote,.deadline-time,.deadline-meta,.deadline-status,.health-unit,.health-date,.health-empty,.milestone-pill,.goal small,.habit-row small,.chart-labels{color:var(--muted)!important}
+h1,.page-title,.section h2,.chart-head strong,.number,.health-value,.hero-ring-center strong,.hero-xp-label strong,#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.deadline-head strong{color:var(--text)}
+.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.task-card,.note-card,.work-accordion,.progress-hero{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow-card)!important}
+.progress-hero{background:radial-gradient(ellipse at 50% 48%,rgba(0,212,255,.10),transparent 58%),linear-gradient(150deg,rgba(10,22,46,.96),rgba(5,9,20,.98))!important}
+nav{background:rgba(7,17,36,.94)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow-card)}
+input,textarea,select,.goal-tabs button,.goal-actions button,.health-json,.import-file,.milestone-pill{background:rgba(5,14,30,.94)!important;border:1px solid var(--line)!important;color:var(--text)!important}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)!important;box-shadow:0 0 0 3px rgba(0,212,255,.13),0 0 18px rgba(0,212,255,.12)!important}
+input::placeholder,textarea::placeholder{color:var(--muted)!important}
+button,.primary,.add button{font-family:"Space Grotesk",sans-serif!important}
+.add button,.primary{background:var(--blue)!important;color:#04111f!important;border:1px solid var(--blue)!important;box-shadow:0 0 14px rgba(0,212,255,.22)}
+nav button.active,.goal-tabs button.active,.logo span,.hero-rank strong,.hero-ring-center span{color:var(--blue)!important}
+input[type="checkbox"]:checked{background:var(--blue)!important;border-color:var(--blue)!important;box-shadow:0 0 12px rgba(0,212,255,.32)!important}
+.bar,.hero-xp-track,.deadline-track{background:rgba(148,163,184,.18)!important}
+.bar span,.hero-xp-track span,.deadline-track span{background:linear-gradient(90deg,#00D4FF,#38BDF8)!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.5))!important}
+.hero-ring-progress{stroke:#00D4FF!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.5))!important}
+.hero-ring-center strong{color:#F8FAFC!important;text-shadow:0 0 20px rgba(0,212,255,.18)}
+.radar-shape{fill:rgba(0,212,255,.18)!important;stroke:#00D4FF!important;filter:drop-shadow(0 0 8px rgba(0,212,255,.35))}
+.radar-grid,.radar-axes{stroke:rgba(148,163,184,.2)!important}
+.task,.milestone,.goal-steps,.deadline-item{border-color:var(--line-soft)!important}
+.task.done{background:rgba(0,212,255,.055)!important}
+.hero-state.validated,.hero-combo{color:var(--blue)!important;border-color:rgba(0,212,255,.4)!important;background:rgba(0,212,255,.09)!important}
+.hero-xp-float{color:var(--blue)!important;text-shadow:0 0 16px rgba(0,212,255,.5)!important}
+.hero-ring-wrap.xp-pulse .hero-ring-progress,.hero-ring-wrap.level-up .hero-ring-progress{stroke:#00D4FF!important;filter:drop-shadow(0 0 10px rgba(0,212,255,.6))!important}
+
 </style>
 </head>
 <body>
