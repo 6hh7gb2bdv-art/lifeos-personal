@@ -465,6 +465,7 @@ function accountError(message, status = 400, headers = {}) {
 }
 
 async function handleAccountAPI(request, env, headers, url) {
+  headers = { ...headers, "cache-control": "no-store", "pragma": "no-cache" };
   if (!env.DB) return accountError("Base cloud non configurée", 503, headers);
   try {
     await ensureAuthSchema(env.DB);
