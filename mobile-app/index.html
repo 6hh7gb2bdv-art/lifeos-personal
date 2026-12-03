@@ -8,7 +8,6 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>INES-OS — Personal System</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <style>
 :root{color-scheme:dark;--bg:#090e17;--panel:#172234;--line:#ffffff17;--text:#edf3fc;--muted:#8998ad;--blue:#82adf5;--amber:#e5b77f}
 *{box-sizing:border-box}
@@ -425,6 +424,79 @@ nav button,nav button *{max-width:100%!important}
  .status{font-size:8px!important}
  nav button{font-size:8px!important}
  .hero-rank span{font-size:12px!important}
+}
+
+
+/* INES-OS — typography restored to the reference appearance */
+html,body,body *{
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ font-variant-numeric:normal;
+}
+body{font-size:16px!important;line-height:1.5!important;font-weight:400!important}
+.logo{
+ font-size:28px!important;font-weight:750!important;line-height:1.05!important;
+ letter-spacing:-.035em!important;
+}
+.tagline{
+ font-family:Georgia,"Times New Roman",serif!important;
+ font-size:16px!important;font-style:italic!important;font-weight:400!important;
+ line-height:1.25!important;letter-spacing:0!important;
+}
+.status{font-size:16px!important;font-weight:500!important;letter-spacing:0!important;line-height:1.3!important}
+.sfx-toggle{font-size:13px!important;font-weight:700!important;letter-spacing:.08em!important}
+h1,.page-title{
+ font-size:clamp(30px,8vw,42px)!important;font-weight:700!important;
+ line-height:1.08!important;letter-spacing:-.035em!important;font-style:normal!important;
+}
+.section h2{font-size:30px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:-.025em!important}
+.eyebrow,.stat,.hero-xp-label,.hero-streak,.hero-state,.hero-rank strong,
+.hero-ring-center span,.hero-ring-center small,.radar-footnote{
+ font-size:12px!important;font-weight:650!important;line-height:1.35!important;
+ letter-spacing:.14em!important;
+}
+.hero-rank span{font-size:20px!important;font-weight:650!important;line-height:1.3!important;letter-spacing:-.02em!important}
+.hero-rank strong{font-size:19px!important;letter-spacing:.08em!important}
+.hero-state{font-size:13px!important;letter-spacing:.14em!important}
+.hero-xp-label{font-size:15px!important;letter-spacing:.12em!important}
+.hero-xp-label strong,#xpTotal{font-size:18px!important;font-weight:700!important;letter-spacing:0!important}
+.hero-ring-center strong{font-size:clamp(48px,12vw,64px)!important;font-weight:700!important;line-height:1!important;letter-spacing:-.035em!important}
+.hero-ring-center span{font-size:12px!important;letter-spacing:.22em!important}
+.hero-ring-center small{font-size:15px!important;letter-spacing:0!important}
+.hero-streak{font-size:14px!important;letter-spacing:.12em!important}
+.task,.habit-row label,.entry,.goal strong,.milestone,.deadline-head strong,
+p,.muted,.work-accordion summary,.accordion-body{
+ font-size:16px!important;line-height:1.5!important;font-weight:400!important;
+}
+.task{font-size:18px!important}
+.habit-row label{font-size:17px!important}
+.goal strong,.deadline-head strong{font-size:18px!important;font-weight:650!important}
+.goal small,.habit-row small,.deadline-time,.deadline-meta,.deadline-status,
+.health-unit,.health-date,.chart-labels,.milestone-pill{
+ font-size:12px!important;line-height:1.4!important;
+}
+.number,.health-value,.xp-value,#xpTotal,#heroLevelXP,#heroNextLevel,
+#financeSaved,#financeTarget,#financeRemaining,#financeProgress,
+.progress-head #percent,.chart-head b,.goal-meta b{
+ font-size:inherit;font-weight:650!important;font-variant-numeric:tabular-nums!important;
+}
+nav button{font-size:14px!important;font-weight:500!important;line-height:1.25!important}
+nav button b{font-size:21px!important;line-height:1!important}
+button,input,textarea,select{
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,sans-serif!important;
+ font-size:16px!important;line-height:1.4!important;font-weight:500!important;
+}
+input,textarea,select{font-weight:400!important}
+.add button,.primary{font-size:19px!important;font-weight:700!important}
+@media(max-width:390px){
+ .logo{font-size:25px!important}
+ .tagline{font-size:14px!important}
+ .status{font-size:13px!important}
+ .section h2{font-size:27px!important}
+ .hero-rank span{font-size:17px!important}
+ .hero-rank strong{font-size:16px!important}
+ .hero-ring-center strong{font-size:clamp(44px,12vw,58px)!important}
+ nav button{font-size:12px!important}
+ nav button b{font-size:19px!important}
 }
 
 </style>
