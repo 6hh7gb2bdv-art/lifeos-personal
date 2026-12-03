@@ -1,4 +1,4 @@
-const CACHE = "ines-os-clean-labels-v1";
+const CACHE = "ines-os-remove-score-note-v1";
 
 const FILES = [
   "./",
