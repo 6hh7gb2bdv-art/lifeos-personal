@@ -147,7 +147,7 @@ async function handleUpdate(update, env) {
       const now = new Date().toISOString(), nextRevision = Number(current.revision) + 1, eventId = randomToken(16);
       await env.DB.batch([
         env.DB.prepare("UPDATE sync_items SET status = 'POSTPONED', scheduled_at = ?, revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ?").bind(scheduledAt, nextRevision, now, pending.account_id, pending.item_id, current.revision),
-        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) VALUES (?, ?, ?, 'postponed', ?, 'POSTPONED', ?, 'telegram', ?)").bind(eventId, pending.account_id, pending.item_id, current.status, nextRevision, now),
+        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) SELECT ?, ?, ?, 'postponed', ?, 'POSTPONED', ?, 'telegram', ? WHERE EXISTS (SELECT 1 FROM sync_items WHERE account_id = ? AND id = ? AND status = 'POSTPONED' AND revision = ? AND updated_at = ?)").bind(eventId, pending.account_id, pending.item_id, current.status, nextRevision, now, pending.account_id, pending.item_id, nextRevision, now),
         env.DB.prepare("DELETE FROM telegram_pending_actions WHERE chat_id = ?").bind(chatId)
       ]);
       await send(env, chatId, "Report enregistré pour le " + new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(new Date(scheduledAt)) + ".", keyboard());
@@ -226,8 +226,13 @@ async function handleUpdate(update, env) {
       const eventId = randomToken(16);
       await env.DB.batch([
         env.DB.prepare("UPDATE sync_items SET status = ?, revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ?").bind(nextStatus, nextRevision, now, linked.account_id, itemId, current.revision),
-        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) VALUES (?, ?, ?, 'status_changed', ?, ?, ?, 'telegram', ?)").bind(eventId, linked.account_id, itemId, current.status, nextStatus, nextRevision, now)
+        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) SELECT ?, ?, ?, 'status_changed', ?, ?, ?, 'telegram', ? WHERE EXISTS (SELECT 1 FROM sync_items WHERE account_id = ? AND id = ? AND status = ? AND revision = ? AND updated_at = ?)").bind(eventId, linked.account_id, itemId, current.status, nextStatus, nextRevision, now, linked.account_id, itemId, nextStatus, nextRevision, now)
       ]);
+      const applied = await env.DB.prepare("SELECT status, revision FROM sync_items WHERE account_id = ? AND id = ?").bind(linked.account_id, itemId).first();
+      if (!applied || applied.status !== nextStatus || Number(applied.revision) !== nextRevision) {
+        await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "L’élément vient d’être modifié ailleurs. Recharge la liste.", show_alert: true });
+        return;
+      }
       await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Statut enregistré." });
       const label = { DONE: "Réalisé", MISSED: "Non réalisé", POSTPONED: "Reporté", CANCELLED: "Annulé", PENDING: "À faire" }[nextStatus];
       await telegram(env, "editMessageText", { chat_id: chatId, message_id: q.message.message_id, text: (q.message.text || "Élément") + "\n\nNouveau statut : " + label, reply_markup: { inline_keyboard: [] } });
