@@ -45,6 +45,23 @@ async function send(env, chatId, text, markup) {
     chat_id: chatId, text, reply_markup: markup, disable_web_page_preview: true
   });
 }
+function parisDateTimeToISO(value) {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = target;
+  for (let i = 0; i < 3; i++) {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute));
+    guess += target - represented;
+  }
+  const check = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
+  const parts = Object.fromEntries(check.map(part => [part.type, part.value]));
+  if (Number(parts.year) !== year || Number(parts.month) !== month || Number(parts.day) !== day || Number(parts.hour) !== hour || Number(parts.minute) !== minute) return null;
+  return new Date(guess).toISOString();
+}
 async function handleStart(message, env) {
   const chatId = String(message.chat.id);
   const telegramUserId = String(message.from.id);
@@ -98,6 +115,7 @@ async function showItems(env, chatId, accountId, type) {
     const buttons = [];
     if (row.status !== "DONE") buttons.push({ text: "Fait", callback_data: "item:DONE:" + row.id + ":" + row.revision });
     if (row.status !== "MISSED") buttons.push({ text: "Non réalisé", callback_data: "item:MISSED:" + row.id + ":" + row.revision });
+    if (row.status !== "POSTPONED" && row.status !== "CANCELLED") buttons.push({ text: "Reporter", callback_data: "item:POSTPONED:" + row.id + ":" + row.revision });
     if (row.status !== "CANCELLED") buttons.push({ text: "Annuler", callback_data: "item:CANCELLED:" + row.id + ":" + row.revision });
     await send(env, chatId, (type === "habit" ? "Habitude" : "Action") + " — " + title + "\nStatut : " + statusLabel, { inline_keyboard: [buttons] });
   }
@@ -108,6 +126,33 @@ async function handleUpdate(update, env) {
     const chatId = String(msg.chat.id);
     const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
     if (command === "/start") return handleStart(msg, env);
+    const pending = await env.DB.prepare("SELECT account_id, item_id, expected_revision FROM telegram_pending_actions WHERE chat_id = ? AND expires_at > ?").bind(chatId, new Date().toISOString()).first();
+    if (pending && !command.startsWith("/")) {
+      const scheduledAt = parisDateTimeToISO(msg.text.trim());
+      if (!scheduledAt || new Date(scheduledAt).getTime() <= Date.now()) {
+        await send(env, chatId, "Date invalide ou passée. Envoie une date future au format AAAA-MM-JJ HH:mm (heure de Paris), ou /cancel.");
+        return;
+      }
+      const current = await env.DB.prepare("SELECT status, revision FROM sync_items WHERE account_id = ? AND id = ?").bind(pending.account_id, pending.item_id).first();
+      if (!current || Number(current.revision) !== Number(pending.expected_revision)) {
+        await env.DB.prepare("DELETE FROM telegram_pending_actions WHERE chat_id = ?").bind(chatId).run();
+        await send(env, chatId, "L’élément a changé depuis ta demande. Recharge /today ou /habits.");
+        return;
+      }
+      const now = new Date().toISOString(), nextRevision = Number(current.revision) + 1, eventId = randomToken(16);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE sync_items SET status = 'POSTPONED', scheduled_at = ?, revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ?").bind(scheduledAt, nextRevision, now, pending.account_id, pending.item_id, current.revision),
+        env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) VALUES (?, ?, ?, 'postponed', ?, 'POSTPONED', ?, 'telegram', ?)").bind(eventId, pending.account_id, pending.item_id, current.status, nextRevision, now),
+        env.DB.prepare("DELETE FROM telegram_pending_actions WHERE chat_id = ?").bind(chatId)
+      ]);
+      await send(env, chatId, "Report enregistré pour le " + new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" }).format(new Date(scheduledAt)) + ".", keyboard());
+      return;
+    }
+    if (command === "/cancel") {
+      await env.DB.prepare("DELETE FROM telegram_pending_actions WHERE chat_id = ?").bind(chatId).run();
+      await send(env, chatId, "Saisie du report annulée.", keyboard());
+      return;
+    }
     const linked = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?")
       .bind(String(msg.from.id), chatId).first();
     if (!linked) {
@@ -150,6 +195,18 @@ async function handleUpdate(update, env) {
     }
     if (parts[0] === "item" && parts.length === 4 && STATUSES.includes(parts[1])) {
       const [, nextStatus, itemId, expectedRevision] = parts;
+      if (nextStatus === "POSTPONED") {
+        const current = await env.DB.prepare("SELECT revision FROM sync_items WHERE account_id = ? AND id = ?").bind(linked.account_id, itemId).first();
+        if (!current || String(current.revision) !== expectedRevision) {
+          await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Cet élément a changé. Recharge la liste.", show_alert: true });
+          return;
+        }
+        await env.DB.prepare("INSERT INTO telegram_pending_actions (chat_id, account_id, item_id, expected_revision, expires_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(chat_id) DO UPDATE SET account_id = excluded.account_id, item_id = excluded.item_id, expected_revision = excluded.expected_revision, expires_at = excluded.expires_at, created_at = CURRENT_TIMESTAMP")
+          .bind(chatId, linked.account_id, itemId, Number(expectedRevision), new Date(Date.now() + 10 * 60 * 1000).toISOString()).run();
+        await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Choisis une nouvelle date et heure." });
+        await send(env, chatId, "À quelle date et heure reporter cet élément ?\nFormat : AAAA-MM-JJ HH:mm\nFuseau : Europe/Paris\nExemple : 2026-12-05 09:30\nEnvoie /cancel pour annuler.");
+        return;
+      }
       const current = await env.DB.prepare("SELECT status, revision FROM sync_items WHERE account_id = ? AND id = ?").bind(linked.account_id, itemId).first();
       if (!current || String(current.revision) !== expectedRevision) {
         await telegram(env, "answerCallbackQuery", { callback_query_id: q.id, text: "Cet élément a changé. Recharge la liste.", show_alert: true });
