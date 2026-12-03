@@ -70,7 +70,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 .health-guide li strong{color:var(--text)}
 .health-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1725;border:1px solid var(--line);border-radius:11px;padding:12px;font-size:11px;color:#c5d0df}
 
-.health-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.health-help-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid #40516a;border-radius:50%;background:#172438;color:#8ab4ff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}.health-guide[hidden]{display:none!important} .progress-card{padding:18px}.progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.progress-head #percent{font-size:23px;font-weight:750;line-height:1;letter-spacing:-.7px;text-align:right;font-variant-numeric:tabular-nums}.progress-card .bar{margin-top:14px;height:6px}#home .grid{gap:12px}#home .grid>.card{padding:18px}#home .section{margin-top:30px;margin-bottom:15px}#home .analytics{margin-top:0}#home .chart{height:122px}#home #goalChart{padding-top:2px}#home #homeTasks{margin-bottom:2px}.xp-card{margin:14px 0}.xp-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.xp-value{font-size:25px;font-weight:750;color:var(--blue)}.level-line{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:var(--muted)}.milestone-pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.milestone-pill{border:1px solid var(--line);border-radius:20px;padding:6px 9px;font-size:10px;color:var(--muted)}.milestone-pill.done{border-color:#82adf566;color:var(--blue)}.goal-tabs{display:flex;gap:8px;margin:18px 0 10px}.goal-tabs button{flex:1;background:#0d1725;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--muted);font-size:12px}.goal-tabs button.active{border-color:var(--blue);color:var(--blue)}</style>
+.health-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.health-help-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid #40516a;border-radius:50%;background:#172438;color:#8ab4ff;font-size:22px;font-weight:700;line-height:1;cursor:pointer}.health-guide[hidden]{display:none!important} .progress-card{padding:18px}.progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.progress-head #percent{font-size:23px;font-weight:750;line-height:1;letter-spacing:-.7px;text-align:right;font-variant-numeric:tabular-nums}.progress-card .bar{margin-top:14px;height:6px}#home .grid{gap:12px}#home .grid>.card{padding:18px}#home .section{margin-top:30px;margin-bottom:15px}#home .analytics{margin-top:0}#home .chart{height:122px}#home #goalChart{padding-top:2px}#home #homeTasks{margin-bottom:2px}.xp-card{margin:14px 0}.xp-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.xp-value{font-size:25px;font-weight:750;color:var(--blue)}.level-line{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:var(--muted)}.milestone-pills{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.milestone-pill{border:1px solid var(--line);border-radius:20px;padding:6px 9px;font-size:10px;color:var(--muted)}.milestone-pill.done{border-color:#82adf566;color:var(--blue)}.goal-tabs{display:flex;gap:8px;margin:18px 0 10px}.goal-tabs button{flex:1;background:#0d1725;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--muted);font-size:12px}.goal-tabs button.active{border-color:var(--blue);color:var(--blue)}.work-accordion{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#172438bb,#101a2acc);margin:14px 0;overflow:hidden}.work-accordion summary{list-style:none;padding:17px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;cursor:pointer}.work-accordion summary::-webkit-details-marker{display:none}.work-accordion summary:after{content:"＋";color:var(--blue);font-size:18px}.work-accordion[open] summary:after{content:"−"}.work-accordion summary span{font-size:10px;font-weight:400;color:var(--muted);margin-left:auto}.accordion-body{padding:0 14px 15px}.habit-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.habit-row:last-child{border-bottom:0}.habit-row label{display:flex;align-items:center;gap:10px;flex:1;font-size:13px}.habit-row small{color:var(--muted);font-size:10px}</style>
 </head>
 <body>
 <main>
@@ -96,9 +96,13 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="card"><div id="homeTasks"></div><form class="add" id="quick"><input id="quickInput" placeholder="Ajouter une action…" maxlength="100"><button>＋</button></form></div>
 </section>
 
-<section class="view" id="actions">
-<div class="eyebrow">EXÉCUTION</div><h1 class="page-title">Tes <em>actions.</em></h1>
-<p class="muted">Transforme tes intentions en prochaines étapes réalisables.</p>
+<section class="view" id="work"><div class="eyebrow">ORGANISATION PERSONNELLE</div><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion" open><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
+<p class="muted">Enregistre tes habitudes, coche celles réalisées et observe ta régularité sur sept jours.</p>
+<form class="card form" id="habitForm"><input id="habitName" maxlength="70" placeholder="Nouvelle habitude — ex. : lire 20 minutes" required><button class="primary">Ajouter à ma routine</button></form>
+<div class="card analytics" style="margin-top:12px"><div class="chart-head"><span class="stat">Régularité des 7 derniers jours</span><strong id="habitWeekTotal">0 / 0</strong></div><div id="habitChart" class="chart" aria-label="Graphique des habitudes réalisées sur les sept derniers jours"></div><div id="habitChartLabels" class="chart-labels"></div></div>
+<div class="section"><div class="eyebrow">AUJOURD’HUI</div><h2>Mes habitudes</h2></div><div id="habitList"></div>
+</div></details><details class="work-accordion" open><summary>Actions <span>Organiser et exécuter</span></summary><div class="accordion-body">
+
 <div class="card">
 <form class="form" id="taskForm">
 <input id="taskInput" placeholder="Nouvelle action…" maxlength="100" required>
@@ -114,14 +118,11 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="section"><label class="stat" for="taskFilter">Afficher</label><select id="taskFilter"><option value="open">À faire</option><option value="all">Toutes</option><option value="done">Terminées</option><option value="overdue">En retard</option></select></div>
 <div id="tasks"></div>
 </div>
-</section>
+</div></details><details class="work-accordion"><summary>Objectifs <span>Construire tes projets</span></summary><div class="accordion-body">
 
-<section class="view" id="objectives">
-<div class="eyebrow">DIRECTION</div><h1 class="page-title">Tes <em>objectifs.</em></h1>
-<p class="muted">Définis un état souhaité, puis rends-le observable.</p>
 <form class="card form" id="goalForm"><label class="stat">Nouvel objectif</label><input id="goalInput" placeholder="Ex. : terminer un projet" maxlength="120" required><select id="area"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select><label class="stat" for="goalDeadline">Échéance (facultative)</label><input id="goalDeadline" type="date"><label class="stat" for="goalBudget">Budget nécessaire (€) — facultatif</label><input id="goalBudget" type="number" min="0" step="0.01" placeholder="Ex. : 2500"><label class="stat" for="goalSteps">Étapes concrètes — une par ligne</label><textarea id="goalSteps" rows="4" placeholder="Définir le plan&#10;Réaliser la première étape&#10;Finaliser"></textarea><button class="primary">Créer l'objectif</button></form>
 <div class="goal-tabs"><button type="button" class="active" id="activeGoalsTab">En cours</button><button type="button" id="completedGoalsTab">Accomplis</button></div><div id="goalList"></div>
-</section>
+</div></details></section>
 
 <section class="view" id="journal">
 <div class="eyebrow">OBSERVATION</div><h1 class="page-title">Mon <em>journal.</em></h1>
@@ -174,7 +175,7 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 </section>
 
 <section class="view" id="space">
-<div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Ton <em>espace.</em></h1>
+<div class="eyebrow">CONFIGURATION</div><h1 class="page-title">Mon <em>espace.</em></h1>
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
@@ -188,6 +189,9 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
 </div>
 <div class="card" style="margin-top:12px">
+<strong>Réinitialiser la mémoire de session</strong><p class="muted">Efface les données enregistrées localement dans INES-OS sur cet appareil : routines, actions, objectifs, journal, santé, progression et épargne. Cette opération est irréversible. Exporte une sauvegarde avant de continuer.</p><button class="primary" id="resetSession" style="background:#8d4652;color:#fff">Réinitialiser INES-OS</button><div class="health-date" id="resetStatus" aria-live="polite"></div>
+</div>
+<div class="card" style="margin-top:12px">
 <strong>Où sont stockées tes données ?</strong>
 <p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
 </div>
@@ -196,19 +200,20 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 
 <nav>
 <button class="active" data-page="home"><b>⌂</b>Accueil</button>
-<button data-page="actions"><b>☷</b>Actions</button>
-<button data-page="objectives"><b>◎</b>Objectifs</button>
+<button data-page="work"><b>☷</b>Mes actions</button>
 <button data-page="journal"><b>▤</b>Mon journal</button>
 <button data-page="health"><b>♡</b>Santé</button><button data-page="finance"><b>€</b>Finance</button><button data-page="space"><b>◌</b>Espace</button>
 </nav>
 
 <script>
 
+
 const KEY="lifeos-mobile-v1";
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))||{tasks:[],goals:[],notes:[],health:[]}}catch{data={tasks:[],goals:[],notes:[],health:[]}}
 if(!Array.isArray(data.health))data.health=[];
 if(!Array.isArray(data.completedGoals))data.completedGoals=[];
+if(!Array.isArray(data.habits))data.habits=[];
 if(!data.finance||typeof data.finance!=="object")data.finance={transactions:[],savings:[]};
 if(!Array.isArray(data.finance.transactions))data.finance.transactions=[];
 if(!Array.isArray(data.finance.savings))data.finance.savings=[];
@@ -236,7 +241,7 @@ function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onch
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budget=Number($("goalBudget").value)||0;if(budget>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,target:budget,current:0,deadline:goal.deadline,goalId:goal.id};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
 function render(){
-applyMissedDeadlines();renderProgression();
+applyMissedDeadlines();renderProgression();renderHabits();
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
 $("open").textContent=data.tasks.filter(t=>!t.done).length;$("goals").textContent=data.goals.length;
 let pct=data.tasks.length?Math.round(data.tasks.filter(t=>t.done).length/data.tasks.length*100):0;$("percent").textContent=pct+"%";$("bar").style.width=pct+"%";
@@ -293,7 +298,7 @@ $("healthImport").onchange=async e=>{
 };
 
 $("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
-$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:[],savings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
+$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],habits:Array.isArray(payload.habits)?payload.habits:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:[],savings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
 render();
 
@@ -316,11 +321,28 @@ function renderFinance(){
   const left=Math.max(0,cap-amount);
   return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+money(amount)+' épargnés sur '+money(cap)+'</small><small>'+money(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions"><button data-saving-add="'+i+'">Actualiser l’épargne</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button></div></div>';
  }).join("")||'<p class="muted">Aucun objectif d’épargne. Crée un premier cap pour commencer.</p>';
- document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingAdd)];if(!s)return;const n=Number(prompt("Montant total actuellement mis de côté (€) :",String(s.current||0)));if(!Number.isFinite(n)||n<0)return;s.current=n;save();renderFinance()});
+ document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingAdd)];if(!s)return;const n=Number(prompt("Montant à ajouter à ton épargne (€) :",""));if(!Number.isFinite(n)||n<=0)return;s.current=Number(s.current||0)+n;save();renderFinance()});
  document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingEdit)];if(!s)return;const name=prompt("Nom de l’objectif :",s.name);if(name===null)return;const target=Number(prompt("Montant cible (€) :",String(s.target)));if(!name.trim()||!Number.isFinite(target)||target<=0)return;const current=Number(prompt("Montant déjà épargné (€) :",String(s.current||0)));if(!Number.isFinite(current)||current<0)return;s.name=name.trim();s.target=target;s.current=current;save();renderFinance()});
  document.querySelectorAll("[data-saving-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.savingDelete);if(confirm("Supprimer cet objectif d’épargne ?")){sv.splice(i,1);save();renderFinance()}});
 }
 $("savingForm").onsubmit=e=>{e.preventDefault();const target=Number($("savingTarget").value),current=Number($("savingCurrent").value);if(!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return;data.finance.savings.unshift({id:Date.now()+Math.random(),name:$("savingName").value.trim(),target,current,deadline:$("savingDeadline").value||null});save();$("savingName").value="";$("savingTarget").value="";$("savingCurrent").value="0";$("savingDeadline").value="";renderFinance()};
+
+
+
+function localDay(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day}
+function renderHabits(){
+ const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
+ const totals=days.map(day=>data.habits.filter(h=>(h.logs||[]).includes(day)).length);
+ const max=Math.max(1,data.habits.length);
+ $("habitChart").innerHTML=totals.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
+ $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
+ $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+(data.habits.length*7);
+ $("habitList").innerHTML=data.habits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
+ document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;if(!Array.isArray(habit.logs))habit.logs=[];const at=habit.logs.indexOf(today);if(box.checked&&at<0)habit.logs.push(today);if(!box.checked&&at>=0)habit.logs.splice(at,1);save();renderHabits()});
+ document.querySelectorAll("[data-habit-delete]").forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.habitDelete);if(confirm("Supprimer cette habitude et son historique ?")){data.habits.splice(i,1);save();renderHabits()}});
+}
+$("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;data.habits.unshift({id:Date.now()+Math.random(),name,createdAt:Date.now(),logs:[]});$("habitName").value="";save();renderHabits()};
+$("resetSession").onclick=()=>{if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Exporte une sauvegarde avant de continuer. Cette action est irréversible."))return;if(prompt("Pour confirmer, écris RESET")!=="RESET")return;const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],finance:{transactions:[],savings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};data=fresh;save();render();$("resetStatus").textContent="INES-OS a été réinitialisé sur cet appareil."};
 
 </script>
 
