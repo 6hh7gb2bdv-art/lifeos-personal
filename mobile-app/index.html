@@ -165,15 +165,12 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 </section>
 
 <section class="view" id="finance">
-<div class="eyebrow">PILOTAGE PERSONNEL</div><h1 class="page-title">Tes <em>finances.</em></h1>
-<p class="muted">Suis tes flux, tes réserves et les moyens nécessaires à tes objectifs.</p>
-<div class="grid" style="margin-top:18px"><div class="card"><span class="stat">Solde net enregistré</span><strong class="number" id="financeBalance">0 €</strong></div><div class="card"><span class="stat">Épargne affectée</span><strong class="number" id="financeSaved">0 €</strong></div><div class="card"><span class="stat">Entrées ce mois</span><strong class="number" id="financeIncome">0 €</strong></div><div class="card"><span class="stat">Sorties ce mois</span><strong class="number" id="financeExpenses">0 €</strong></div></div>
-<div class="section"><div class="eyebrow">MOUVEMENTS</div><h2>Ajouter une opération</h2></div>
-<form class="card form" id="financeForm"><select id="financeType"><option value="expense">Dépense</option><option value="income">Revenu</option></select><input id="financeLabel" placeholder="Libellé — ex. salaire, courses…" maxlength="90" required><div class="grid"><input id="financeAmount" type="number" min="0.01" step="0.01" placeholder="Montant (€)" required><input id="financeDate" type="date" required></div><select id="financeCategory"><option>Vie courante</option><option>Logement</option><option>Alimentation</option><option>Transport</option><option>Loisirs</option><option>Santé</option><option>Travail</option><option>Épargne</option><option>Autre</option></select><button class="primary">Enregistrer l’opération</button></form>
-<div class="section"><div class="eyebrow">CAPITALISATION</div><h2>Mes objectifs financiers</h2></div>
-<form class="card form" id="savingForm"><input id="savingName" placeholder="Ex. : financer mon permis" maxlength="90" required><div class="grid"><input id="savingTarget" type="number" min="1" step="0.01" placeholder="Montant cible (€)" required><input id="savingCurrent" type="number" min="0" step="0.01" placeholder="Déjà épargné (€)" value="0" required></div><label class="stat" for="savingDeadline">Date cible (facultative)</label><input id="savingDeadline" type="date"><button class="primary">Créer l’objectif financier</button></form>
-<div id="savingList"></div>
-<div class="section"><div class="eyebrow">HISTORIQUE</div><h2>Opérations récentes</h2></div><div id="financeTransactions"></div>
+<div class="eyebrow">CAPITALISATION</div><h1 class="page-title">Mon <em>épargne.</em></h1>
+<p class="muted">Transforme tes projets en objectifs chiffrés. INES-OS suit le chemin jusqu’au montant visé ; ta banque reste la référence pour tes comptes et tes opérations.</p>
+<div class="grid" style="margin-top:18px"><div class="card"><span class="stat">Capital épargné</span><strong class="number" id="financeSaved">0 €</strong></div><div class="card"><span class="stat">Objectifs cumulés</span><strong class="number" id="financeTarget">0 €</strong></div><div class="card"><span class="stat">Reste à atteindre</span><strong class="number" id="financeRemaining">0 €</strong></div><div class="card"><span class="stat">Progression globale</span><strong class="number" id="financeProgress">0 %</strong></div></div>
+<div class="section"><div class="eyebrow">NOUVEAU CAP</div><h2>Créer un objectif d’épargne</h2></div>
+<form class="card form" id="savingForm"><input id="savingName" placeholder="Ex. : financer mon permis" maxlength="90" required><label class="stat" for="savingTarget">Montant à atteindre (€)</label><input id="savingTarget" type="number" min="1" step="0.01" placeholder="Ex. : 2500" required><label class="stat" for="savingCurrent">Déjà épargné (€)</label><input id="savingCurrent" type="number" min="0" step="0.01" placeholder="0" value="0" required><label class="stat" for="savingDeadline">Date cible (facultative)</label><input id="savingDeadline" type="date"><button class="primary">Créer mon objectif</button></form>
+<div class="section"><div class="eyebrow">MES CAPS</div><h2>Objectifs d’épargne</h2></div><div id="savingList"></div>
 </section>
 
 <section class="view" id="space">
@@ -303,21 +300,27 @@ render();
 
 function money(n){return (Number(n)||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2})}
 function renderFinance(){
- const tx=data.finance.transactions,sv=data.finance.savings,now=new Date(),month=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
- const income=tx.filter(t=>t.type==="income"&&String(t.date||"").startsWith(month)).reduce((s,t)=>s+Number(t.amount||0),0);
- const expenses=tx.filter(t=>t.type==="expense"&&String(t.date||"").startsWith(month)).reduce((s,t)=>s+Number(t.amount||0),0);
- const balance=tx.reduce((s,t)=>s+(t.type==="income"?1:-1)*Number(t.amount||0),0),saved=sv.reduce((s,t)=>s+Number(t.current||0),0);
- $("financeBalance").textContent=money(balance);$("financeSaved").textContent=money(saved);$("financeIncome").textContent=money(income);$("financeExpenses").textContent=money(expenses);
- $("savingList").innerHTML=sv.map((s,i)=>{const pct=Math.min(100,Math.round(Number(s.current)/Math.max(1,Number(s.target))*100));const linkedGoal=s.goalId?[...data.goals,...data.completedGoals].find(g=>g.id===s.goalId):null;return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(linkedGoal?'<small class="muted">Objectif INES-OS : '+safe(linkedGoal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><small>'+money(s.current)+' sur '+money(s.target)+(s.deadline?' · Cible : '+new Date(s.deadline+'T12:00:00').toLocaleDateString('fr-FR'):'')+'</small><div class="goal-actions"><button data-saving-add="'+i+'">Ajouter à l’épargne</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button></div></div>'}).join("")||'<p class="muted">Aucun objectif financier défini.</p>';
- $("financeTransactions").innerHTML=tx.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30).map((t,i)=>'<div class="task"><div style="flex:1;min-width:0"><span>'+safe(t.label)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:4px">'+safe(t.category)+' · '+new Date(t.date+"T12:00:00").toLocaleDateString("fr-FR")+'</small></div><b style="color:'+(t.type==="income"?'#8bc9a6':'#e5a078')+'">'+(t.type==="income"?"+":"−")+money(t.amount)+'</b><button class="delete" data-tx-delete="'+t.id+'">×</button></div>').join("")||'<p class="muted">Aucune opération enregistrée.</p>';
- document.querySelectorAll("[data-tx-delete]").forEach(b=>b.onclick=()=>{if(confirm("Supprimer cette opération ?")){data.finance.transactions=data.finance.transactions.filter(t=>t.id!=b.dataset.txDelete);save();renderFinance()}});
- document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingAdd)];if(!s)return;const n=Number(prompt("Montant à ajouter (€) :","0"));if(!Number.isFinite(n)||n<=0)return;s.current=Number(s.current||0)+n;save();renderFinance()});
- document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingEdit)];if(!s)return;const name=prompt("Nom de l’objectif :",s.name);if(name===null)return;const target=Number(prompt("Montant cible (€) :",s.target));if(!name.trim()||!Number.isFinite(target)||target<=0)return;s.name=name.trim();s.target=target;save();renderFinance()});
- document.querySelectorAll("[data-saving-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.savingDelete);if(confirm("Supprimer cet objectif financier ?")){sv.splice(i,1);save();renderFinance()}});
+ const sv=data.finance.savings;
+ const target=sv.reduce((sum,s)=>sum+Math.max(0,Number(s.target)||0),0);
+ const saved=sv.reduce((sum,s)=>sum+Math.min(Math.max(0,Number(s.current)||0),Math.max(0,Number(s.target)||0)),0);
+ const remaining=Math.max(0,target-saved);
+ const progress=target>0?Math.round(saved/target*100):0;
+ $("financeSaved").textContent=money(saved);
+ $("financeTarget").textContent=money(target);
+ $("financeRemaining").textContent=money(remaining);
+ $("financeProgress").textContent=progress+" %";
+ $("savingList").innerHTML=sv.map((s,i)=>{
+  const goal=s.goalId?[...data.goals,...data.completedGoals].find(g=>g.id===s.goalId):null;
+  const amount=Math.max(0,Number(s.current)||0),cap=Math.max(0,Number(s.target)||0);
+  const pct=cap>0?Math.min(100,Math.round(amount/cap*100)):0;
+  const left=Math.max(0,cap-amount);
+  return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+money(amount)+' épargnés sur '+money(cap)+'</small><small>'+money(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions"><button data-saving-add="'+i+'">Actualiser l’épargne</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button></div></div>';
+ }).join("")||'<p class="muted">Aucun objectif d’épargne. Crée un premier cap pour commencer.</p>';
+ document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingAdd)];if(!s)return;const n=Number(prompt("Montant total actuellement mis de côté (€) :",String(s.current||0)));if(!Number.isFinite(n)||n<0)return;s.current=n;save();renderFinance()});
+ document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=()=>{const s=sv[Number(b.dataset.savingEdit)];if(!s)return;const name=prompt("Nom de l’objectif :",s.name);if(name===null)return;const target=Number(prompt("Montant cible (€) :",String(s.target)));if(!name.trim()||!Number.isFinite(target)||target<=0)return;const current=Number(prompt("Montant déjà épargné (€) :",String(s.current||0)));if(!Number.isFinite(current)||current<0)return;s.name=name.trim();s.target=target;s.current=current;save();renderFinance()});
+ document.querySelectorAll("[data-saving-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.savingDelete);if(confirm("Supprimer cet objectif d’épargne ?")){sv.splice(i,1);save();renderFinance()}});
 }
-$("financeForm").onsubmit=e=>{e.preventDefault();const amount=Number($("financeAmount").value);if(!Number.isFinite(amount)||amount<=0)return;data.finance.transactions.unshift({id:Date.now()+Math.random(),type:$("financeType").value,label:$("financeLabel").value.trim(),amount,date:$("financeDate").value||new Date().toISOString().slice(0,10),category:$("financeCategory").value});save();$("financeLabel").value="";$("financeAmount").value="";renderFinance()};
 $("savingForm").onsubmit=e=>{e.preventDefault();const target=Number($("savingTarget").value),current=Number($("savingCurrent").value);if(!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return;data.finance.savings.unshift({id:Date.now()+Math.random(),name:$("savingName").value.trim(),target,current,deadline:$("savingDeadline").value||null});save();$("savingName").value="";$("savingTarget").value="";$("savingCurrent").value="0";$("savingDeadline").value="";renderFinance()};
-$("financeDate").value=new Date().toISOString().slice(0,10);
 
 </script>
 
