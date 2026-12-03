@@ -1,4 +1,4 @@
-const CACHE = "ines-os-goal-step-date-picker-v1";
+const CACHE = "ines-os-health-goal-xp-v1";
 
 const FILES = [
   "./",
