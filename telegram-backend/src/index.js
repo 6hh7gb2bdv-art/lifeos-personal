@@ -589,6 +589,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const headers = cors(request);
+    if (env.DB) {
+      try { await ensureAuthSchema(env.DB); }
+      catch (error) { console.error("INES-OS account schema initialization failed", error); }
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
     if (request.method === "GET" && url.pathname === "/health") {
