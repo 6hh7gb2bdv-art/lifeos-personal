@@ -2094,7 +2094,7 @@ function plannerNormalizeObjectCollections(source){
  let text=source;
  // Convertit un objet isolé ou une suite d'objets en tableau pour les collections attendues.
  for(const key of keys){
-  const pattern=new RegExp('"'+key+'"\\\\s*:\\\\s*\\\\{',"g");
+  const pattern=new RegExp('"'+key+'"\\s*:\\s*\\{',"g");
   const matches=[...text.matchAll(pattern)];
   for(let m=matches.length-1;m>=0;m--){
    const match=matches[m],open=match.index+match[0].lastIndexOf("{");
@@ -2102,7 +2102,7 @@ function plannerNormalizeObjectCollections(source){
     let depth=0,inString=false,escaped=false;
     for(let i=start;i<text.length;i++){
      const c=text[i];
-     if(inString){if(escaped)escaped=false;else if(c==="\\\\")escaped=true;else if(c==='"')inString=false;continue}
+     if(inString){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')inString=false;continue}
      if(c==='"'){inString=true;continue}
      if(c==="{")depth++;
      else if(c==="}"&&--depth===0)return i+1;
@@ -2113,9 +2113,9 @@ function plannerNormalizeObjectCollections(source){
    if(end<0)continue;
    let cursor=end,parts=[text.slice(open,end)];
    while(true){
-    let p=cursor;while(/\\\\s/.test(text[p]||""))p++;
+    let p=cursor;while(/\s/.test(text[p]||""))p++;
     if(text[p]!==",")break;
-    let q=p+1;while(/\\\\s/.test(text[q]||""))q++;
+    let q=p+1;while(/\s/.test(text[q]||""))q++;
     if(text[q]!=="{")break;
     const nextEnd=readObject(q);if(nextEnd<0)break;
     parts.push(text.slice(q,nextEnd));cursor=nextEnd;
@@ -2126,15 +2126,15 @@ function plannerNormalizeObjectCollections(source){
  return text;
 }
 function plannerParseJSON(raw){
- let text=String(raw||"").trim().replace(/^\\uFEFF/,"");
- text=text.replace(/^\\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\\x60{3}$/,"");
+ let text=String(raw||"").trim().replace(/^\uFEFF/,"");
+ text=text.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
  // Normalise les guillemets typographiques et les crochets échappés par certains rendus.
  text=text.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
- text=text.replace(/\\\\([\\[\\]])/g,"$1");
+ text=text.replace(/\\([\[\]])/g,"$1");
  text=plannerNormalizeObjectCollections(text);
- text=text.replace(/("(?:goals|tasks|habits|healthGoals|healthTrackers)"\\s*:\\s*)(?=,|})/g,"$1[]");
- text=text.replace(/("days"\\s*:\\s*)(\\d+(?:\\s*,\\s*\\d+)+)(?=\\s*[}\\]])/g,"$1[$2]");
- text=text.replace(/,\\s*([}\\]])/g,"$1");
+ text=text.replace(/("(?:goals|tasks|habits|healthGoals|healthTrackers)"\s*:\s*)(?=,|})/g,"$1[]");
+ text=text.replace(/("days"\s*:\s*)(\d+(?:\s*,\s*\d+)+)(?=\s*[}\]])/g,"$1[$2]");
+ text=text.replace(/,\s*([}\]])/g,"$1");
  let parsed;
  try{parsed=JSON.parse(text)}catch(error){
   const detail=error&&error.message?error.message:"syntaxe invalide";
