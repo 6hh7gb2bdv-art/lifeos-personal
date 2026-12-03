@@ -1146,7 +1146,68 @@ $("sfxToggle").onclick=()=>{
 };
 syncSFXButton();
 
-const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+let telegramSyncTimer=null,telegramSyncBusy=false,telegramApplyingRemote=false;
+const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
+function telegramItems(){
+ const today=localDay();
+ const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
+ const habits=data.habits.map(h=>({id:"habit-"+String(h.id),type:"habit",status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":"PENDING",scheduledAt:h.time?today+"T"+h.time+":00":today+"T23:59:00",payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}));
+ return tasks.concat(habits);
+}
+function applyTelegramStatus(item){
+ const today=localDay();
+ if(item.type==="task"){
+  const t=data.tasks.find(x=>String(x.id)===String(item.id));
+  if(!t)return;
+  const shouldDone=item.status==="DONE";
+  if(shouldDone&&!t.done){t.done=true;t.completedAt=Date.now();awardTask(t)}
+  else if(!shouldDone&&t.done){t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}
+ } else if(item.type==="habit"){
+  const id=String(item.id).replace(/^habit-/,"");
+  const habit=data.habits.find(x=>String(x.id)===id);
+  if(!habit)return;
+  const done=Array.isArray(habit.logs)&&habit.logs.includes(today);
+  const shouldDone=item.status==="DONE";
+  if(done!==shouldDone)toggleHabitCompletion(habit,shouldDone,today);
+ }
+}
+async function telegramSync(){
+ const account=localStorage.getItem(TELEGRAM_ACCOUNT_KEY);
+ if(!account||telegramSyncBusy||!navigator.onLine)return;
+ telegramSyncBusy=true;
+ try{
+  const base="https://ines-os-api.6hh7gb2bdv.workers.dev/api/sync";
+  const headers={"content-type":"application/json","x-ines-account":account};
+  const get=await fetch(base,{headers:{"x-ines-account":account}});
+  if(!get.ok)throw new Error("Lecture de synchronisation impossible");
+  const remote=await get.json();
+  if(!remote.ok)throw new Error(remote.error||"Erreur de synchronisation");
+  if(!data.telegramSyncRevisions||typeof data.telegramSyncRevisions!=="object")data.telegramSyncRevisions={};
+  let changed=false;
+  telegramApplyingRemote=true;
+  for(const item of remote.items||[]){
+   const seen=Number(data.telegramSyncRevisions[item.id])||0;
+   if(Number(item.revision)>seen){
+    applyTelegramStatus(item);
+    data.telegramSyncRevisions[item.id]=Number(item.revision);
+    changed=true;
+   }
+  }
+  telegramApplyingRemote=false;
+  if(changed)localStorage.setItem(KEY,JSON.stringify(data));
+  const outgoing=telegramItems();
+  const post=await fetch(base,{method:"POST",headers,body:JSON.stringify({items:outgoing})});
+  if(!post.ok)throw new Error("Écriture de synchronisation impossible");
+  const saved=await post.json();
+  if(!saved.ok)throw new Error(saved.error||"Erreur d’écriture");
+  for(const item of saved.items||[])data.telegramSyncRevisions[item.id]=Number(item.revision)||1;
+  localStorage.setItem(KEY,JSON.stringify(data));
+  if(changed)render();
+ }catch(error){console.warn("INES-OS Telegram sync:",error.message)}
+ finally{telegramApplyingRemote=false;telegramSyncBusy=false}
+}
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));if(!telegramApplyingRemote){clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200)}};
+
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
@@ -1330,6 +1391,7 @@ $("healthImport").onchange=async e=>{
 };
 
 $("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
+setTimeout(telegramSync,2500);setInterval(telegramSync,30000);
 $("telegramGenerateCode").onclick=async()=>{
  const button=$("telegramGenerateCode"),status=$("telegramLinkStatus");
  button.disabled=true;status.textContent="Génération du code…";
