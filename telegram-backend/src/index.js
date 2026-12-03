@@ -46,21 +46,30 @@ async function send(env, chatId, text, markup) {
   });
 }
 function parisDateTimeToISO(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(value);
-  if (!match) return null;
-  const [year, month, day, hour, minute] = match.slice(1).map(Number);
-  const target = Date.UTC(year, month - 1, day, hour, minute);
-  let guess = target;
-  for (let i = 0; i < 3; i++) {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
-    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-    const represented = Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day), Number(values.hour), Number(values.minute));
-    guess += target - represented;
-  }
-  const check = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess));
-  const parts = Object.fromEntries(check.map(part => [part.type, part.value]));
-  if (Number(parts.year) !== year || Number(parts.month) !== month || Number(parts.day) !== day || Number(parts.hour) !== hour || Number(parts.minute) !== minute) return null;
-  return new Date(guess).toISOString();
+ const input=String(value||"").trim().toLowerCase().replace(/\\s+/g," ");
+ if(!input)return null;
+ const fmt={timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"};
+ const now=Object.fromEntries(new Intl.DateTimeFormat("en-GB",fmt).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ let year=Number(now.year),month=Number(now.month),day=Number(now.day),hour=9,minute=0,rest=input;
+ const tm=/(?:^|\\s)(\\d{1,2})(?:h|:)(\\d{0,2})$/.exec(rest);
+ if(tm){hour=Number(tm[1]);minute=Number(tm[2]||0);rest=rest.slice(0,tm.index).trim()}
+ else{const tm2=/(?:^|\\s)(\\d{1,2})$/.exec(rest);if(tm2&&/(demain|aujourd|apres|après|\\d{1,2}[\\/.-])/.test(rest)){hour=Number(tm2[1]);rest=rest.slice(0,tm2.index).trim()}}
+ if(["demain","aujourd'hui","aujourdhui","apres-demain","après-demain",""].includes(rest)){
+  const offset=rest==="demain"?1:(rest.startsWith("apres")||rest.startsWith("après"))?2:0;
+  const base=new Date(Date.UTC(year,month-1,day+offset));year=base.getUTCFullYear();month=base.getUTCMonth()+1;day=base.getUTCDate();
+ }else{
+  let m=/^(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{4}))?$/.exec(rest);
+  if(m){day=Number(m[1]);month=Number(m[2]);if(m[3])year=Number(m[3]);else if(month<Number(now.month)||month===Number(now.month)&&day<Number(now.day))year++}
+  else{m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(rest);if(!m)return null;year=Number(m[1]);month=Number(m[2]);day=Number(m[3])}
+ }
+ if(hour>23||minute>59)return null;
+ const d=new Date(Date.UTC(year,month-1,day));
+ if(d.getUTCFullYear()!==year||d.getUTCMonth()+1!==month||d.getUTCDate()!==day)return null;
+ const target=Date.UTC(year,month-1,day,hour,minute);let guess=target;
+ for(let i=0;i<3;i++){const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",fmt).formatToParts(new Date(guess)).map(x=>[x.type,x.value]));guess+=target-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)}
+ const check=Object.fromEntries(new Intl.DateTimeFormat("en-GB",fmt).formatToParts(new Date(guess)).map(x=>[x.type,x.value]));
+ if(+check.year!==year||+check.month!==month||+check.day!==day||+check.hour!==hour||+check.minute!==minute)return null;
+ return new Date(guess).toISOString();
 }
 async function handleStart(message, env) {
   const chatId = String(message.chat.id);
@@ -135,7 +144,7 @@ async function handleUpdate(update, env) {
     if (pending && !command.startsWith("/")) {
       const scheduledAt = parisDateTimeToISO(msg.text.trim());
       if (!scheduledAt || new Date(scheduledAt).getTime() <= Date.now()) {
-        await send(env, chatId, "Date invalide ou passée. Envoie une date future au format AAAA-MM-JJ HH:mm (heure de Paris), ou /cancel.");
+        await send(env, chatId, "Date invalide ou passée. Essaie « demain 9h », « 05/12 14h30 » ou « 05/12/2026 09:30 ». Sans heure, 09:00 est utilisé. /cancel pour annuler.");
         return;
       }
       const current = await env.DB.prepare("SELECT status, revision FROM sync_items WHERE account_id = ? AND id = ?").bind(pending.account_id, pending.item_id).first();
