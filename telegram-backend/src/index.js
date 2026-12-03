@@ -103,7 +103,7 @@ async function showItems(env, chatId, accountId, type) {
     ? "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC"
     : "SELECT id, payload_json, status, revision FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status NOT IN ('CANCELLED') ORDER BY scheduled_at ASC";
   const result = await env.DB.prepare(query).bind(accountId).all();
-  const items = (result.results || []).filter(row => type === "task" ? row.status === "PENDING" || row.status === "DONE" : true);
+  const items = (result.results || []).filter(row => row.status !== "CANCELLED");
   if (!items.length) {
     await send(env, chatId, type === "habit" ? "Aucune habitude synchronisée. Ouvre INES-OS et actualise la synchronisation." : "Aucune action synchronisée. Ouvre INES-OS et actualise la synchronisation.", keyboard());
     return;
@@ -126,6 +126,8 @@ async function handleUpdate(update, env) {
     const chatId = String(msg.chat.id);
     const command = msg.text.trim().split(/\\s+/)[0].split("@")[0].toLowerCase();
     if (command === "/start") return handleStart(msg, env);
+    const authorized = await env.DB.prepare("SELECT account_id FROM telegram_links WHERE telegram_user_id = ? AND telegram_chat_id = ?").bind(String(msg.from.id), chatId).first();
+    if (!authorized) { await send(env, chatId, "Compte non associé. Ouvre INES-OS et utilise la fonction de liaison Telegram."); return; }
     const pending = await env.DB.prepare("SELECT account_id, item_id, expected_revision FROM telegram_pending_actions WHERE chat_id = ? AND expires_at > ?").bind(chatId, new Date().toISOString()).first();
     if (pending && !command.startsWith("/")) {
       const scheduledAt = parisDateTimeToISO(msg.text.trim());
