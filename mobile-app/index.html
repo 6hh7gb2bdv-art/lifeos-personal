@@ -127,20 +127,26 @@ nav button b{font-size:18px;font-weight:400}nav button.active{color:var(--blue)}
 </div>
 <div class="section"><div class="eyebrow">CONFIGURATION GRATUITE</div><h2>Créer le raccourci « LifeOS — Pas »</h2></div>
 <div class="card health-guide">
-<p class="muted">À configurer une seule fois dans l’app Raccourcis d’Apple. Pour commencer, on importe les pas du jour ; les autres mesures seront ajoutées après validation de ce premier test.</p>
+<p class="muted">On va le faire en deux temps. Pour l’instant, configure uniquement les pas du jour. Suis les étapes dans l’ordre ; tu n’as pas besoin de comprendre les variables.</p>
+<div class="card" style="margin:12px 0;border-color:#82adf566">
+<strong>Tu es déjà dans « Rechercher des échantillons de santé » ?</strong>
+<p class="muted">Sur ta capture, la ligne « Valeur est Calculer les statistiques… » est un <strong>filtre incorrect</strong>. Tu as placé le calcul à l’intérieur de la recherche. Il faut supprimer cette ligne, puis ajouter le calcul comme une action séparée en dessous.</p>
+</div>
 <ol>
-<li>Ouvre <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis donne-lui le nom <strong>LifeOS — Pas</strong>.</li>
-<li>Ajoute l’action <strong>Rechercher des échantillons de santé</strong> (Find Health Samples). Choisis le type <strong>Pas</strong> et le filtre de date <strong>Aujourd’hui</strong>.</li>
-<li>Ajoute <strong>Calculer les statistiques</strong> (Calculate Statistics) sur les échantillons trouvés et sélectionne <strong>Somme</strong>.</li>
-<li>Ajoute <strong>Date actuelle</strong>, puis <strong>Formater la date</strong> au format personnalisé <code>yyyy-MM-dd</code>.</li>
-<li>Ajoute une action <strong>Texte</strong> et construis le JSON ci-dessous en insérant les variables « Date formatée » et « Somme » depuis la barre des variables :</li>
+<li><strong>Créer le raccourci.</strong> Ouvre l’app <strong>Raccourcis</strong>, appuie sur <strong>+</strong>, puis nomme-le <strong>LifeOS — Pas</strong>.</li>
+<li><strong>Ajouter la recherche.</strong> Appuie sur <strong>Ajouter une action</strong> et cherche <strong>Rechercher des échantillons de santé</strong>. Sélectionne cette action.</li>
+<li><strong>Régler la recherche.</strong> Dans le bloc, règle <strong>Type</strong> sur <strong>Pas</strong>. Ajoute le filtre <strong>Date de début</strong> → <strong>est aujourd’hui</strong>. Ne rajoute aucun filtre « Valeur ».</li>
+<li><strong>Si tu vois la ligne incorrecte de ta capture :</strong> appuie sur le petit bouton rond <strong>−</strong> à droite de « Valeur est… ». La ligne doit disparaître. Garde uniquement le type « Pas » et la date « aujourd’hui ».</li>
+<li><strong>Ajouter le calcul séparément.</strong> Appuie dans la zone de recherche d’actions tout en bas de l’écran, cherche <strong>Calculer les statistiques</strong>, puis ajoute cette action <em>après</em> le bloc de recherche — pas à l’intérieur de celui-ci. Dans le calcul, choisis <strong>Somme</strong>. Si l’action demande une entrée, sélectionne le résultat de la première action : <strong>Échantillons de santé</strong>.</li>
+<li><strong>Ajouter la date.</strong> Ajoute l’action <strong>Date actuelle</strong>, puis <strong>Formater la date</strong>. Choisis le format personnalisé et saisis <code>yyyy-MM-dd</code>.</li>
+<li><strong>Créer le contenu du fichier.</strong> Ajoute l’action <strong>Texte</strong>. Saisis la structure ci-dessous. Remplace les deux mots entre crochets par les variables proposées par Raccourcis : « Date formatée » pour la date et le résultat « Somme » pour le nombre de pas.</li>
 </ol>
-<pre class="health-json">{"date":"DATE_FORMATÉE","steps":TOTAL_DES_PAS}</pre>
-<ol start="6">
-<li>Ajoute <strong>Enregistrer le fichier</strong>, nomme-le <code>lifeos-sante.json</code> et enregistre-le dans « Sur mon iPhone » ou iCloud Drive.</li>
-<li>Exécute le raccourci une fois, puis reviens ici et importe le fichier avec le bouton ci-dessus.</li>
+<pre class="health-json">{"date":"[Date formatée]","steps":[Somme]}</pre>
+<ol start="8">
+<li><strong>Enregistrer le fichier.</strong> Ajoute <strong>Enregistrer le fichier</strong>. Désactive « Demander où enregistrer » si cette option apparaît, puis choisis iCloud Drive ou « Sur mon iPhone ». Donne au fichier le nom <code>lifeos-sante.json</code>.</li>
+<li><strong>Tester et importer.</strong> Appuie sur ▶︎ pour exécuter le raccourci. Vérifie que le fichier a été créé. Reviens ensuite dans LifeOS, dans l’onglet <strong>Santé</strong>, et sélectionne ce fichier dans « Importer le fichier généré ».</li>
 </ol>
-<p class="muted">Apple documente l’action « Rechercher des échantillons de santé ». Le nom exact de certaines actions peut varier légèrement selon la langue d’iOS.</p>
+<p class="muted"><strong>Important :</strong> les mots entre crochets dans l’exemple ne doivent pas rester du texte ordinaire : insère les variables bleues depuis la barre de variables de Raccourcis. Si tu bloques à une étape, envoie une capture de l’écran correspondant ; on corrigera uniquement cette étape.</p>
 </div>
 <div class="section"><div class="eyebrow">DERNIÈRES DONNÉES IMPORTÉES</div><h2>Indicateurs</h2></div>
 <div id="healthMetrics" class="health-grid"><div class="card wide health-empty">Aucune donnée pour le moment. La prochaine étape sera de configurer le Raccourci iOS qui transmettra les mesures sélectionnées.</div></div>
