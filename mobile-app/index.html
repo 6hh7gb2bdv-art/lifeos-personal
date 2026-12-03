@@ -1373,7 +1373,7 @@ input[type="checkbox"]:focus-visible{outline:2px solid var(--tab-accent);outline
 nav{
   backdrop-filter:blur(12px) saturate(150%)!important;
   -webkit-backdrop-filter:blur(12px) saturate(150%)!important;
-  padding-bottom:calc(5px + env(safe-area-inset-bottom))!important;
+  padding-bottom:5px!important;
 }
 nav button{
   min-width:0!important;
@@ -1425,18 +1425,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid)>*{
   min-width:0!important;
 }
-.view .work-accordion{overflow:visible!important}
 .view .work-accordion .accordion-body{padding-bottom:20px!important}
-.view :is(.bar span,.deadline-track span,.health-goal-progress span){
-  transition:none!important;
-}
-.view .hero-ring-progress{transition:none!important}
-.view .hero-ring-wrap.xp-pulse .hero-ring-progress,
-.view .hero-ring-wrap.level-up .hero-ring-progress{animation:none!important}
-button:not(nav button),.habit-days label{
-  transition-property:transform,opacity!important;
-}
-.habit-days label{box-shadow:var(--tactile-shadow)}
+.habit-days label{box-shadow:var(--tactile-shadow);transition:transform .14s ease,box-shadow .14s ease}
 .habit-days label:active{
   transform:translateY(3px)!important;
   box-shadow:var(--tactile-shadow-active)!important;
@@ -1451,9 +1441,6 @@ input[type="checkbox"]:active{transform:translateY(2px)}
 /* Final guardrails: the remaining legacy grid and transition targets */
 .view .goal-meter{grid-template-columns:75px minmax(0,1fr) 30px!important}
 .view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid,.goal-meter)>*{min-width:0!important}
-main :is(button,input,textarea,select,.task,.habit-row,.entry,.goal,.card,.work-accordion){
-  transition-property:transform,opacity!important;
-}
 @media(max-width:360px){
   .view .attribute-details{grid-template-columns:minmax(0,1fr)!important}
 }
@@ -1563,11 +1550,10 @@ input[type="checkbox"]:checked::after{
 /* Phase 7 — viewport safety at 360, 375 and 430 px; navigation stays centered */
 html,body{max-width:100%;overscroll-behavior-x:none}
 main,.view,.view>*{min-width:0}
-.view :is(.grid,.quick-detail-grid,.attribute-details,.health-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
 nav{
   left:50%!important;right:auto!important;width:min(calc(100% - 24px),650px)!important;
   max-width:650px!important;box-sizing:border-box!important;
-  padding-bottom:calc(5px + env(safe-area-inset-bottom))!important;
+  padding-bottom:5px!important;
 }
 nav button{flex:1 1 0!important;min-width:0!important}
 @media(max-width:375px){
