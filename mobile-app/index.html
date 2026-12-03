@@ -1151,7 +1151,7 @@ const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 function telegramItems(){
  const today=localDay();
  const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",revision:Number((data.telegramSyncRevisions||{})[String(t.id)])||0,status:t.done?"DONE":((data.telegramItemStatuses||{})[String(t.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[String(t.id)]||t.deadline||null),payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
- const habits=data.habits.map(h=>({id:"habit-"+String(h.id),type:"habit",revision:Number((data.telegramSyncRevisions||{})["habit-"+String(h.id)])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})["habit-"+String(h.id)]||(h.time?today+"T"+h.time+":00":today+"T23:59:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}));
+ const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",revision:Number((data.telegramSyncRevisions||{})[id])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})[id]||(data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[id]||(h.time?today+"T"+h.time+":00":today+"T23:59:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
 }
 function applyTelegramStatus(item){
@@ -1167,12 +1167,16 @@ function applyTelegramStatus(item){
   if(shouldDone&&!t.done){t.done=true;t.completedAt=Date.now();awardTask(t)}
   else if(!shouldDone&&t.done){t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}
  } else if(item.type==="habit"){
-  const id=String(item.id).replace(/^habit-/,"");
+  const match=/^habit-(.+)-(\\d{4}-\\d{2}-\\d{2})$/.exec(String(item.id));
+  const id=match?match[1]:String(item.id).replace(/^habit-/,"");
+  const itemDay=match?match[2]:(item.payload&&item.payload.day)||today;
+  if(itemDay!==today)return;
   const habit=data.habits.find(x=>String(x.id)===id);
   if(!habit)return;
   const done=Array.isArray(habit.logs)&&habit.logs.includes(today);
   const shouldDone=item.status==="DONE";
   if(done!==shouldDone)toggleHabitCompletion(habit,shouldDone,today);
+  data.telegramItemStatuses[item.id]=item.status;
  }
 }
 async function telegramSync(){
@@ -1190,6 +1194,7 @@ async function telegramSync(){
   let changed=false;
   telegramApplyingRemote=true;
   for(const item of remote.items||[]){
+   if(item.type==="habit"&&item.payload?.day!==today)continue;
    const seen=Number(data.telegramSyncRevisions[item.id])||0;
    if(Number(item.revision)>seen){
     applyTelegramStatus(item);
