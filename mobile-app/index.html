@@ -1513,6 +1513,13 @@ function accountRender(){
   const name=$("accountActiveUsername");
   if(name)name.textContent=accountUsername();
   accountSetStatus(cloudStatusLabel);
+ }else{
+  $("accountCreateMode")?.classList.toggle("active",accountMode==="register");
+  $("accountLoginMode")?.classList.toggle("active",accountMode==="login");
+  const submit=$("accountSubmit");
+  if(submit)submit.textContent=accountMode==="register"?"Créer mon compte":"Se connecter";
+  const password=$("accountPassword");
+  if(password)password.autocomplete=accountMode==="register"?"new-password":"current-password";
  }
 }
 async function accountRequest(path,options={}){
