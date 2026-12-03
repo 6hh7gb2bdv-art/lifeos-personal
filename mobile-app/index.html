@@ -1305,6 +1305,31 @@ nav button b {
 <div class="health-date" id="telegramLinkStatus" aria-live="polite">Aucun compte Telegram associé.</div>
 </div>
 
+
+<div class="section"><div class="eyebrow">COMPTE</div><h2>Compte et synchronisation cloud</h2></div>
+<div class="card" id="accountSyncCard">
+ <strong>Compte et synchronisation cloud</strong>
+ <p class="muted">Tes données restent enregistrées sur cet appareil et se synchronisent entre tes appareils lorsque tu es connecté.</p>
+ <div id="accountSignedOut">
+  <div class="goal-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0">
+   <button type="button" id="accountCreateMode" class="active">Créer un compte</button>
+   <button type="button" id="accountLoginMode">Se connecter</button>
+  </div>
+  <form class="form" id="accountAuthForm">
+   <div><label class="stat" for="accountUsername">Pseudo</label><input id="accountUsername" name="username" type="text" autocomplete="username" minlength="2" required placeholder="Ton pseudo"></div>
+   <div><label class="stat" for="accountPassword">Mot de passe</label><input id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="4" required placeholder="4 caractères minimum"></div>
+   <button class="primary" id="accountSubmit" type="submit">Créer mon compte</button>
+  </form>
+  <div class="health-date" id="accountAuthMessage" role="status" aria-live="polite"></div>
+ </div>
+ <div id="accountSignedIn" hidden>
+  <div class="goal-meta"><span class="stat">COMPTE ACTIF</span><strong id="accountActiveUsername"></strong></div>
+  <div class="health-date" id="accountCloudStatus" role="status" aria-live="polite">Synchronisation...</div>
+  <button class="primary" type="button" id="accountSyncNow">Synchroniser maintenant</button>
+  <button class="primary" type="button" id="accountLogout" style="margin-top:8px;background:var(--panel-raised);color:var(--text-secondary);border-color:var(--line)">Se déconnecter</button>
+ </div>
+</div>
+
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
@@ -1446,7 +1471,250 @@ async function telegramSync(){
  }catch(error){console.warn("INES-OS Telegram sync:",error.message)}
  finally{telegramSyncBusy=false}
 }
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200)};
+
+/* Compte utilisateur et synchronisation cloud local-first */
+const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
+const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
+const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
+const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
+let localUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
+if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
+localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
+let cloudStatusLabel="Hors ligne";
+
+function accountToken(){return localStorage.getItem(ACCOUNT_TOKEN_KEY)||""}
+function accountUsername(){return localStorage.getItem(ACCOUNT_USERNAME_KEY)||""}
+function accountSetStatus(value){
+ cloudStatusLabel=value;
+ const status=$("accountCloudStatus");
+ if(status)status.textContent=value;
+}
+function accountSetMessage(value){
+ const message=$("accountAuthMessage");
+ if(message)message.textContent=value||"";
+}
+function accountSwitchMode(mode){
+ accountMode=mode==="login"?"login":"register";
+ $("accountCreateMode")?.classList.toggle("active",accountMode==="register");
+ $("accountLoginMode")?.classList.toggle("active",accountMode==="login");
+ const submit=$("accountSubmit");
+ if(submit)submit.textContent=accountMode==="register"?"Créer mon compte":"Se connecter";
+ const password=$("accountPassword");
+ if(password)password.autocomplete=accountMode==="register"?"new-password":"current-password";
+ accountSetMessage("");
+}
+function accountRender(){
+ const connected=!!accountToken();
+ const signedOut=$("accountSignedOut"),signedIn=$("accountSignedIn");
+ if(signedOut)signedOut.hidden=connected;
+ if(signedIn)signedIn.hidden=!connected;
+ if(connected){
+  const name=$("accountActiveUsername");
+  if(name)name.textContent=accountUsername();
+  accountSetStatus(cloudStatusLabel);
+ }else{
+  accountSwitchMode(accountMode);
+ }
+}
+async function accountRequest(path,options={}){
+ const headers={...(options.headers||{})};
+ if(options.body&&!headers["content-type"])headers["content-type"]="application/json";
+ if(options.auth!==false&&accountToken())headers.authorization="Bearer "+accountToken();
+ const response=await fetch(ACCOUNT_API_BASE+path,{...options,headers});
+ let result={};
+ try{result=await response.json()}catch(_){}
+ return {response,result};
+}
+function cloudStateHasData(value){
+ return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length>0;
+}
+function normalizeCloudState(value){
+ const state=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
+ if(!Array.isArray(state.tasks))state.tasks=[];
+ if(!Array.isArray(state.goals))state.goals=[];
+ if(!Array.isArray(state.completedGoals))state.completedGoals=[];
+ if(!Array.isArray(state.habits))state.habits=[];
+ if(!Array.isArray(state.notes))state.notes=[];
+ if(!Array.isArray(state.health))state.health=[];
+ if(!Array.isArray(state.healthGoals))state.healthGoals=[];
+ if(!Array.isArray(state.healthTrackers))state.healthTrackers=[];
+ if(!Array.isArray(state.attributeHistory))state.attributeHistory=[];
+ if(!state.finance||typeof state.finance!=="object")state.finance={transactions:[],savings:[],completedSavings:[]};
+ if(!Array.isArray(state.finance.transactions))state.finance.transactions=[];
+ if(!Array.isArray(state.finance.savings))state.finance.savings=[];
+ if(!Array.isArray(state.finance.completedSavings))state.finance.completedSavings=[];
+ if(!state.progression||typeof state.progression!=="object")state.progression={xp:0,cycleStart:new Date().toISOString().slice(0,10),events:[]};
+ if(!Number.isFinite(state.progression.xp))state.progression.xp=0;
+ if(!Array.isArray(state.progression.events))state.progression.events=[];
+ return state;
+}
+function applyCloudSnapshot(cloudData,updatedAt){
+ data=normalizeCloudState(cloudData);
+ localStorage.setItem(KEY,JSON.stringify(data));
+ localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
+ localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+ render();
+}
+function markLocalMutation(){
+ const previous=Date.parse(localUpdatedAt)||0;
+ localUpdatedAt=new Date(Math.max(Date.now(),previous+1)).toISOString();
+ localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+ scheduleCloudSync(1500);
+}
+function scheduleCloudSync(delay=1500){
+ if(!accountToken())return;
+ clearTimeout(cloudSyncTimer);
+ cloudSyncTimer=setTimeout(()=>{pushLocalCloudState()},delay);
+}
+async function pushLocalCloudState(){
+ if(!accountToken())return;
+ if(!navigator.onLine){accountSetStatus("Hors ligne");return}
+ if(cloudSyncBusy){cloudSyncQueued=true;return}
+ cloudSyncBusy=true;
+ const snapshotTime=localUpdatedAt;
+ let snapshot;
+ try{snapshot=JSON.parse(JSON.stringify(data))}catch(_){cloudSyncBusy=false;return}
+ accountSetStatus("Synchronisation...");
+ try{
+  const {response,result}=await accountRequest("/api/account/sync",{
+   method:"PUT",
+   body:JSON.stringify({data:snapshot,updatedAt:snapshotTime})
+  });
+  if(response.status===409&&result.conflict){
+   applyCloudSnapshot(result.data,result.updatedAt);
+   accountSetStatus("Synchronisé");
+  }else if(!response.ok||!result.ok){
+   throw new Error(result.error||"Synchronisation impossible");
+  }else{
+   if(localUpdatedAt===snapshotTime&&result.updatedAt){
+    localUpdatedAt=result.updatedAt;
+    localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+   }
+   accountSetStatus("Synchronisé");
+   if(localUpdatedAt!==snapshotTime)cloudSyncQueued=true;
+  }
+ }catch(error){
+  accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
+ }finally{
+  cloudSyncBusy=false;
+  if(cloudSyncQueued){cloudSyncQueued=false;scheduleCloudSync(250)}
+ }
+}
+async function reconcileCloudSession(){
+ if(!accountToken())return;
+ if(!navigator.onLine){accountSetStatus("Hors ligne");return}
+ if(cloudSyncBusy){cloudSyncQueued=true;return}
+ cloudSyncBusy=true;
+ accountSetStatus("Synchronisation...");
+ let shouldPush=false;
+ try{
+  const {response,result}=await accountRequest("/api/account/sync",{method:"GET"});
+  if(response.status===401){
+   localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+   localStorage.removeItem(ACCOUNT_USERNAME_KEY);
+   cloudStatusLabel="Session expirée. Reconnecte-toi.";
+   accountRender();
+   return;
+  }
+  if(!response.ok||!result.ok)throw new Error(result.error||"Synchronisation impossible");
+  const remoteTime=Date.parse(result.updatedAt)||0;
+  const localTime=Date.parse(localUpdatedAt)||0;
+  if(cloudStateHasData(result.data)&&remoteTime>localTime){
+   applyCloudSnapshot(result.data,result.updatedAt);
+   accountSetStatus("Synchronisé");
+  }else if(!cloudStateHasData(result.data)||localTime>remoteTime){
+   shouldPush=true;
+  }else{
+   accountSetStatus("Synchronisé");
+  }
+ }catch(error){
+  accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
+ }finally{
+  cloudSyncBusy=false;
+ }
+ if(shouldPush)await pushLocalCloudState();
+ if(cloudSyncQueued){cloudSyncQueued=false;scheduleCloudSync(250)}
+}
+async function sendCloudKeepalive(){
+ const token=accountToken();
+ if(!token||!navigator.onLine)return;
+ clearTimeout(cloudSyncTimer);
+ let body;
+ try{body=JSON.stringify({token,data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})}catch(_){return}
+ try{
+  const bytes=new TextEncoder().encode(body).byteLength;
+  if(bytes<=60000&&navigator.sendBeacon){
+   const blob=new Blob([body],{type:"text/plain;charset=UTF-8"});
+   if(navigator.sendBeacon(ACCOUNT_API_BASE+"/api/account/sync/beacon",blob))return;
+  }
+  fetch(ACCOUNT_API_BASE+"/api/account/sync",{
+   method:"PUT",keepalive:true,
+   headers:{"authorization":"Bearer "+token,"content-type":"application/json"},
+   body:JSON.stringify({data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})
+  }).catch(()=>{});
+ }catch(_){}
+}
+function initAccountUI(){
+ $("accountCreateMode").onclick=()=>accountSwitchMode("register");
+ $("accountLoginMode").onclick=()=>accountSwitchMode("login");
+ $("accountAuthForm").onsubmit=async event=>{
+  event.preventDefault();
+  const username=String($("accountUsername").value||"").normalize("NFKC").trim().replace(/\s+/gu," ").toLocaleLowerCase("fr-FR");
+  const password=String($("accountPassword").value||"");
+  if(Array.from(username).length<2){accountSetMessage("Pseudo trop court");return}
+  if(Array.from(password).length<4){accountSetMessage("4 caractères minimum requis");return}
+  const submit=$("accountSubmit");submit.disabled=true;
+  accountSetMessage("");accountSetStatus("Synchronisation...");
+  try{
+   const path=accountMode==="register"?"/api/account/register":"/api/account/login";
+   const payload=accountMode==="register"?{username,password,data,updatedAt:localUpdatedAt}:{username,password};
+   const {response,result}=await accountRequest(path,{method:"POST",auth:false,body:JSON.stringify(payload)});
+   if(!response.ok||!result.ok)throw new Error(result.error||"Connexion impossible");
+   localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
+   localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
+   if(accountMode==="login"&&!cloudStateHasData(result.data)){
+    accountSetStatus("Synchronisation...");
+    accountRender();
+    await pushLocalCloudState();
+   }else{
+    applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
+    accountSetStatus("Synchronisé");
+    accountRender();
+   }
+   $("accountPassword").value="";
+   accountSetMessage("");
+  }catch(error){
+   accountSetMessage(error.message||"Connexion impossible");
+   accountSetStatus(navigator.onLine?"Hors ligne":"Hors ligne");
+  }finally{submit.disabled=false;accountRender()}
+ };
+ $("accountSyncNow").onclick=()=>reconcileCloudSession();
+ $("accountLogout").onclick=async()=>{
+  const token=accountToken();if(!token)return;
+  const button=$("accountLogout");button.disabled=true;
+  try{
+   const {response,result}=await accountRequest("/api/account/logout",{method:"POST"});
+   if(!response.ok||!result.ok)throw new Error(result.error||"Déconnexion impossible");
+   clearTimeout(cloudSyncTimer);
+   localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+   localStorage.removeItem(ACCOUNT_USERNAME_KEY);
+   cloudStatusLabel="Hors ligne";
+   accountMode="login";accountRender();accountSetMessage("Déconnecté. Les données locales ont été conservées.");
+  }catch(error){accountSetStatus(error.message||"Déconnexion impossible")}
+  finally{button.disabled=false}
+ };
+ accountRender();
+}
+function restoreAccountSession(){
+ if(accountToken())reconcileCloudSession();
+ else accountRender();
+}
+window.addEventListener("online",()=>{if(accountToken())reconcileCloudSession()});
+window.addEventListener("pagehide",sendCloudKeepalive);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sendCloudKeepalive()});
+
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));markLocalMutation();clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200)};
 
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
@@ -1770,7 +2038,7 @@ $("telegramGenerateCode").onclick=async()=>{
  }catch(error){status.textContent="Erreur : "+error.message}
  finally{button.disabled=false}
 };
-$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],habits:Array.isArray(payload.habits)?payload.habits:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:Array.isArray(payload.finance?.transactions)?payload.finance.transactions:[],savings:Array.isArray(payload.finance?.savings)?payload.finance.savings:[],completedSavings:Array.isArray(payload.finance?.completedSavings)?payload.finance.completedSavings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[],healthGoals:Array.isArray(payload.healthGoals)?payload.healthGoals:[],healthTrackers:Array.isArray(payload.healthTrackers)?payload.healthTrackers:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
+$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],habits:Array.isArray(payload.habits)?payload.habits:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:Array.isArray(payload.finance?.transactions)?payload.finance.transactions:[],savings:Array.isArray(payload.finance?.savings)?payload.finance.savings:[],completedSavings:Array.isArray(payload.finance?.completedSavings)?payload.finance.completedSavings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[],healthGoals:Array.isArray(payload.healthGoals)?payload.healthGoals:[],healthTrackers:Array.isArray(payload.healthTrackers)?payload.healthTrackers:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
 render();
 (function openTelegramItem(){
@@ -1951,6 +2219,7 @@ function renderHabits(){
  document.querySelectorAll("[data-habit-delete]").forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.habitDelete);if(confirm("Supprimer cette habitude et son historique ?")){data.habits.splice(i,1);save();renderHabits()}});
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;const selectedDays=[...document.querySelectorAll('input[name="habitDay"]:checked')].map(x=>Number(x.value));if(!selectedDays.length){alert("Sélectionne au moins un jour.");return}data.habits.unshift({id:Date.now()+Math.random(),name,area:$("habitArea").value,time:$("habitTime").value||null,days:selectedDays,createdAt:Date.now(),logs:[],xpAwardedDays:[]});$("habitName").value="";$("habitTime").value="";save();renderHabits();renderHomeHabits();renderAnnualHabitStats()};
+initAccountUI();restoreAccountSession();
 $("resetSession").onclick=()=>{if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Exporte une sauvegarde avant de continuer. Cette action est irréversible."))return;if(prompt("Pour confirmer, écris RESET")!=="RESET")return;const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};data=fresh;save();render();$("resetStatus").textContent="INES-OS a été réinitialisé sur cet appareil."};
 
 </script>
