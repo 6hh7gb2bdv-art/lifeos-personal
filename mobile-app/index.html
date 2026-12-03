@@ -847,6 +847,16 @@ body[data-page] .health-log-form button{color:var(--tab-accent)!important;border
 /* Health goals — live progress linked to the latest measurement */
 .health-goal-progress{height:8px;width:100%;margin:14px 0 10px;overflow:hidden;border-radius:999px;background:rgba(148,163,184,.18)}
 .health-goal-progress span{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#36D6A0,#8BE8FF);transition:width .55s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 10px rgba(54,214,160,.28)}
+
+/* Health goal and tracker controls: explicit icons for the icon-only buttons */
+body[data-page="health"] .goal-actions button[data-health-goal-history]::before,
+body[data-page="health"] .goal-actions button[data-health-tracker-history]::before{content:"◷"}
+body[data-page="health"] .goal-actions button[data-health-goal-edit]::before,
+body[data-page="health"] .goal-actions button[data-health-tracker-edit]::before{content:"✎"}
+body[data-page="health"] .goal-actions button[data-health-goal-delete]::before,
+body[data-page="health"] .goal-actions button[data-health-tracker-delete]::before{content:"×"}
+body[data-page="health"] .goal-actions button::before{display:block;font-size:19px!important;line-height:1!important;font-weight:500!important;color:var(--tab-accent)!important}
+body[data-page="health"] .goal-actions button{border-color:var(--tab-border)!important;background:var(--tab-soft)!important;color:var(--tab-accent)!important}
 </style>
 </head>
 <body data-page="home">
