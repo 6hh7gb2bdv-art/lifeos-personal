@@ -215,6 +215,7 @@ button,input,textarea,select{touch-action:manipulation}
 <polygon id="radarShape" class="radar-shape" points="210,261 210,261 210,261 210,261 210,261 210,261"/>
 <g class="radar-labels"><text x="210" y="30" text-anchor="middle">SANTÉ</text><text x="314" y="99" text-anchor="start">TRAVAIL</text><text x="314" y="220" text-anchor="start">CRÉATION</text><text x="210" y="286" text-anchor="middle">FINANCES</text><text x="106" y="220" text-anchor="end">APPRENTISSAGE</text><text x="106" y="99" text-anchor="end">RELATIONS</text></g>
 </svg></div><div class="radar-footnote">Progression calculée à partir des actions et habitudes associées à chaque domaine.</div></div>
+<div class="section"><div class="eyebrow">ANALYSE ANNUELLE</div><h2>Régularité des habitudes</h2></div><div class="card"><div id="habitYearSummary" class="muted">Analyse de tes habitudes sur l’année en cours.</div><div class="chart-head" style="margin-top:18px"><span class="stat">Taux de réalisation mensuel</span><strong id="habitYearAverage">—</strong></div><div id="habitYearChart" class="chart" style="height:150px"></div><div id="habitYearLabels" class="chart-labels"></div><div class="section"><div class="eyebrow">PAR HABITUDE</div><h2>Moyennes individuelles</h2></div><div id="habitYearDetails"></div></div>
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
@@ -227,7 +228,7 @@ button,input,textarea,select{touch-action:manipulation}
 <input class="import-file" id="backupImport" type="file" accept=".json,application/json">
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
 </div>
-<div class="section"><div class="eyebrow">ANALYSE ANNUELLE</div><h2>Régularité des habitudes</h2></div><div class="card"><div id="habitYearSummary" class="muted">Analyse de tes habitudes sur l’année en cours.</div><div class="chart-head" style="margin-top:18px"><span class="stat">Taux de réalisation mensuel</span><strong id="habitYearAverage">—</strong></div><div id="habitYearChart" class="chart" style="height:150px"></div><div id="habitYearLabels" class="chart-labels"></div><div class="section"><div class="eyebrow">PAR HABITUDE</div><h2>Moyennes individuelles</h2></div><div id="habitYearDetails"></div></div>
+
 <div class="card" style="margin-top:12px">
 <strong>Réinitialiser la mémoire de session</strong><p class="muted">Efface les données enregistrées localement dans INES-OS sur cet appareil : routines, actions, objectifs, journal, santé, progression et épargne. Cette opération est irréversible. Exporte une sauvegarde avant de continuer.</p><button class="primary" id="resetSession" style="background:#8d4652;color:#fff">Réinitialiser INES-OS</button><div class="health-date" id="resetStatus" aria-live="polite"></div>
 </div>
