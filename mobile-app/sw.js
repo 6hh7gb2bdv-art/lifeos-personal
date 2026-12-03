@@ -1,4 +1,4 @@
-const CACHE = "ines-os-telegram-readonly-v8";
+const CACHE = "ines-os-clean-labels-v1";
 
 const FILES = [
   "./",
