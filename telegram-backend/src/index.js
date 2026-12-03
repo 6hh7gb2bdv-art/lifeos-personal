@@ -354,7 +354,9 @@ function ensureAuthSchema(db) {
       db.prepare("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, salt TEXT NOT NULL, data_json TEXT NOT NULL DEFAULT '{}', updated_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) )"),
       db.prepare("CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) )"),
       db.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_user_expiry ON sessions(user_id, expires_at)"),
-      db.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)")
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)"),
+      db.prepare("CREATE TABLE IF NOT EXISTS ai_access_tokens (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT NOT NULL UNIQUE, scopes_json TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT, last_used_at TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) )"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_ai_access_tokens_user ON ai_access_tokens(user_id, created_at)")
     ]).catch(error => {
       authSchemaReady = null;
       throw error;
@@ -533,6 +535,55 @@ async function handleAccountAPI(request, env, headers, url) {
       return reply({ ok: true }, 200, headers);
     }
 
+    const aiTokensPath = path === "/api/account/ai-tokens";
+    const aiTokenRevokeMatch = /^\/api\/account\/ai-tokens\/([a-f0-9]{32})$/i.exec(path);
+    if ((aiTokensPath && (method === "GET" || method === "POST")) || (aiTokenRevokeMatch && method === "DELETE")) {
+      const ownerSession = await findAccountSession(db, accountBearerToken(request));
+      if (!ownerSession) return accountError("Session invalide ou expirée.", 401, headers);
+      if (method === "GET") {
+        const rows = await db.prepare(
+          "SELECT id, scopes_json, expires_at, revoked_at, last_used_at, created_at FROM ai_access_tokens WHERE user_id = ? ORDER BY created_at DESC"
+        ).bind(ownerSession.user_id).all();
+        return reply({ ok: true, tokens: (rows.results || []).map(row => ({
+          id: row.id, scopes: JSON.parse(row.scopes_json), expiresAt: row.expires_at,
+          revokedAt: row.revoked_at, lastUsedAt: row.last_used_at, createdAt: row.created_at
+        })) }, 200, headers);
+      }
+      if (method === "DELETE") {
+        const revokedAt = new Date().toISOString();
+        const result = await db.prepare(
+          "UPDATE ai_access_tokens SET revoked_at = ? WHERE id = ? AND user_id = ? AND revoked_at IS NULL"
+        ).bind(revokedAt, aiTokenRevokeMatch[1].toLowerCase(), ownerSession.user_id).run();
+        return reply({ ok: true, revoked: Number(result.meta?.changes) === 1 }, 200, headers);
+      }
+      const body = await readAccountBody(request, 4096);
+      const allowedSections = new Set([
+        "tasks", "goals", "completedGoals", "habits", "notes",
+        "health", "healthGoals", "healthTrackers", "attributeHistory",
+        "finance", "progression"
+      ]);
+      if (!Array.isArray(body.scopes) || !body.scopes.length || body.scopes.length > allowedSections.size ||
+          body.scopes.some(scope => typeof scope !== "string" || !allowedSections.has(scope)) ||
+          new Set(body.scopes).size !== body.scopes.length) {
+        return accountError("Scopes invalides : indique une ou plusieurs sections autorisées, sans doublon.", 400, headers);
+      }
+      const expiresInDays = body.expiresInDays === undefined ? 30 : Number(body.expiresInDays);
+      if (!Number.isInteger(expiresInDays) || expiresInDays < 1 || expiresInDays > 90) {
+        return accountError("La durée doit être comprise entre 1 et 90 jours.", 400, headers);
+      }
+      const rawToken = randomToken(32);
+      const tokenId = randomToken(16);
+      const tokenHash = await digest(rawToken);
+      const tokenExpiry = new Date(Date.now() + expiresInDays * 86400000).toISOString();
+      await db.prepare(
+        "INSERT INTO ai_access_tokens (id, user_id, token_hash, scopes_json, expires_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(tokenId, ownerSession.user_id, tokenHash, JSON.stringify(body.scopes), tokenExpiry).run();
+      return reply({
+        ok: true, id: tokenId, token: rawToken, scopes: body.scopes, expiresAt: tokenExpiry,
+        warning: "Ce jeton ne sera plus affiché. Conserve-le dans un gestionnaire de secrets."
+      }, 201, headers);
+    }
+
     const isBeacon = path === "/api/account/sync/beacon" && method === "POST";
     const isSync = path === "/api/account/sync" && (method === "GET" || method === "PUT");
     const isAIContext = path === "/api/account/ai-context" && method === "GET";
@@ -544,8 +595,6 @@ async function handleAccountAPI(request, env, headers, url) {
         if (!token && isBeacon && /^[a-f0-9]{64}$/i.test(String(body.token || ""))) token = String(body.token).toLowerCase();
       }
       const session = await findAccountSession(db, token);
-      if (!session) return accountError("Session invalide ou expirée.", 401, headers);
-
       const expiresAt = accountSessionExpiry();
       if (isAIContext) {
         const allowedSections = new Set([
@@ -555,31 +604,53 @@ async function handleAccountAPI(request, env, headers, url) {
         ]);
         const requested = String(url.searchParams.get("sections") || "")
           .split(",").map(value => value.trim()).filter(Boolean);
-        if (!requested.length) {
+        const uniqueRequested = [...new Set(requested)];
+        if (!uniqueRequested.length) {
           return accountError("Précise les sections à lire dans le paramètre sections.", 400, headers);
         }
-        if (requested.length > allowedSections.size || requested.some(section => !allowedSections.has(section))) {
-          return accountError("Une ou plusieurs sections demandées ne sont pas autorisées.", 400, headers);
+        if (uniqueRequested.length !== requested.length || uniqueRequested.some(section => !allowedSections.has(section))) {
+          return accountError("Une ou plusieurs sections demandées ne sont pas autorisées ou sont répétées.", 400, headers);
         }
+        let access = session;
+        let tokenScopes = null;
+        if (!access && token) {
+          const tokenHash = await digest(token);
+          access = await db.prepare(
+            "SELECT t.id AS access_token_id, t.user_id, t.scopes_json, u.data_json, u.updated_at FROM ai_access_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > ?"
+          ).bind(tokenHash, new Date().toISOString()).first();
+          if (access) {
+            try { tokenScopes = JSON.parse(access.scopes_json); }
+            catch { return accountError("Scopes du jeton illisibles.", 500, headers); }
+            if (!Array.isArray(tokenScopes) || uniqueRequested.some(section => !tokenScopes.includes(section))) {
+              return accountError("Ce jeton ne possède pas les droits de lecture demandés.", 403, headers);
+            }
+            await db.prepare("UPDATE ai_access_tokens SET last_used_at = ? WHERE id = ?")
+              .bind(new Date().toISOString(), access.access_token_id).run();
+          }
+        }
+        if (!access) return accountError("Session ou jeton IA invalide, révoqué ou expiré.", 401, headers);
         let userData;
-        try { userData = JSON.parse(session.data_json || "{}"); }
+        try { userData = JSON.parse(access.data_json || "{}"); }
         catch { return accountError("Données cloud illisibles.", 500, headers); }
         if (!userData || typeof userData !== "object" || Array.isArray(userData)) {
           return accountError("État INES-OS invalide.", 500, headers);
         }
         const selectedData = {};
-        for (const section of [...new Set(requested)]) {
+        for (const section of uniqueRequested) {
           if (Object.prototype.hasOwnProperty.call(userData, section)) selectedData[section] = userData[section];
         }
-        await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
+        if (session) {
+          await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
+        }
         return reply({
           ok: true,
           readOnly: true,
           schemaVersion: 1,
-          updatedAt: session.updated_at,
+          updatedAt: access.updated_at,
           sections: selectedData
         }, 200, headers);
       }
+      if (!session) return accountError("Session invalide ou expirée.", 401, headers);
       if (method === "GET") {
         await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
         let userData;
