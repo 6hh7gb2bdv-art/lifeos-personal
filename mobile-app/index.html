@@ -1518,10 +1518,11 @@ function accountRender(){
  }
 }
 async function accountRequest(path,options={}){
- const headers={...(options.headers||{})};
- if(options.body&&!headers["content-type"])headers["content-type"]="application/json";
- if(options.auth!==false&&accountToken())headers.authorization="Bearer "+accountToken();
- const response=await fetch(ACCOUNT_API_BASE+path,{...options,headers});
+ const {auth,...requestOptions}=options;
+ const headers={...(requestOptions.headers||{})};
+ if(requestOptions.body&&!headers["content-type"])headers["content-type"]="application/json";
+ if(auth!==false&&accountToken())headers.authorization="Bearer "+accountToken();
+ const response=await fetch(ACCOUNT_API_BASE+path,{...requestOptions,headers});
  let result={};
  try{result=await response.json()}catch(_){}
  return {response,result};
