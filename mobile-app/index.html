@@ -1150,8 +1150,8 @@ let telegramSyncTimer=null,telegramSyncBusy=false,telegramApplyingRemote=false;
 const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 function telegramItems(){
  const today=localDay();
- const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.done?"DONE":((data.telegramItemStatuses||{})[String(t.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[String(t.id)]||t.deadline||null),payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
- const habits=data.habits.map(h=>({id:"habit-"+String(h.id),type:"habit",status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})["habit-"+String(h.id)]||(h.time?today+"T"+h.time+":00":today+"T23:59:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}));
+ const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",revision:Number((data.telegramSyncRevisions||{})[String(t.id)])||0,status:t.done?"DONE":((data.telegramItemStatuses||{})[String(t.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})[String(t.id)]||t.deadline||null),payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
+ const habits=data.habits.map(h=>({id:"habit-"+String(h.id),type:"habit",revision:Number((data.telegramSyncRevisions||{})["habit-"+String(h.id)])||0,status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":((data.telegramItemStatuses||{})["habit-"+String(h.id)]||"PENDING"),scheduledAt:((data.telegramItemSchedules||{})["habit-"+String(h.id)]||(h.time?today+"T"+h.time+":00":today+"T23:59:00")),payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}));
  return tasks.concat(habits);
 }
 function applyTelegramStatus(item){
@@ -1204,7 +1204,13 @@ async function telegramSync(){
   if(!post.ok)throw new Error("Écriture de synchronisation impossible");
   const saved=await post.json();
   if(!saved.ok)throw new Error(saved.error||"Erreur d’écriture");
-  for(const item of saved.items||[])data.telegramSyncRevisions[item.id]=Number(item.revision)||1;
+  for(const item of saved.items||[]){
+   const sent=outgoing.find(x=>x.id===item.id);
+   const sentRevision=Number(sent&&sent.revision)||0;
+   const serverRevision=Number(item.revision)||1;
+   if(serverRevision>sentRevision){applyTelegramStatus(item);changed=true}
+   data.telegramSyncRevisions[item.id]=serverRevision;
+  }
   localStorage.setItem(KEY,JSON.stringify(data));
   if(changed)render();
  }catch(error){console.warn("INES-OS Telegram sync:",error.message)}
