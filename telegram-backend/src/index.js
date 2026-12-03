@@ -65,7 +65,7 @@ function keyboard() {
     { text: "Aujourd’hui", callback_data: "menu:today" },
     { text: "Mes habitudes", callback_data: "menu:habits" }
   ], [
-    { text: "Progression", callback_data: "menu:progress" },
+    { text: "Vue d’ensemble", callback_data: "menu:overview" },
     { text: "Aide", callback_data: "menu:help" }
   ]] };
 }
@@ -100,6 +100,10 @@ async function handleStart(message, env) {
 function helpText() {
   return [
     "GUIDE DES EMOJIS — INES-OS",
+    "",
+    "/today : actions, un message par action",
+    "/habits : habitudes, un message par habitude",
+    "/overview : synthèse groupée des actions",
     "",
     "REPÈRES DANS UNE ACTION",
     "⬜ Action à faire",
@@ -141,30 +145,31 @@ function taskGroupLabel(item, today) {
   const next = tomorrow.getFullYear() + "-" + String(tomorrow.getMonth()+1).padStart(2,"0") + "-" + String(tomorrow.getDate()).padStart(2,"0");
   return deadline === next ? "DEMAIN" : "PLUS TARD";
 }
-async function showItems(env, chatId, accountId, type) {
-  const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
+
+async function loadItems(env, accountId, type, today) {
   const query = type === "habit"
     ? "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'habit' AND json_extract(payload_json, '$.day') = ? AND status != 'CANCELLED' ORDER BY scheduled_at ASC"
     : "SELECT id, item_type, payload_json, status, scheduled_at FROM sync_items WHERE account_id = ? AND item_type = 'task' AND status != 'CANCELLED' ORDER BY scheduled_at ASC";
   const result = type === "habit" ? await env.DB.prepare(query).bind(accountId, today).all() : await env.DB.prepare(query).bind(accountId).all();
-  const items = (result.results || []).map(row => ({ ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") }));
+  return (result.results || []).map(row => ({ ...row, item_type: row.item_type, payload: JSON.parse(row.payload_json || "{}") }));
+}
+async function showItems(env, chatId, accountId, type) {
+  const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
+  const items = await loadItems(env, accountId, type, today);
   if (!items.length) {
-    await send(env, chatId, type === "habit" ? "HABITUDES — AUJOURD’HUI\n\nAucune habitude synchronisée pour aujourd’hui." : "ACTIONS\n\nAucune action synchronisée.", keyboard());
+    await send(env, chatId, type === "habit" ? "Aucune habitude prévue aujourd’hui." : "Aucune action synchronisée.", keyboard());
     return;
   }
-  if (type === "habit") {
-    const lines = ["HABITUDES — AUJOURD’HUI", "", ...items.slice(0, 35).map(item => {
-      const status = item.status === "DONE" ? "✓ Réalisée" : item.status === "MISSED" ? "— Non réalisée" : "○ À faire";
-      const time = item.schedule || scheduledLocalParts(item.scheduled_at);
-      const at = time ? " · " + String(time.hour).padStart(2,"0") + ":" + String(time.minute).padStart(2,"0") : "";
-      return "🔁 " + String(item.payload.name || item.payload.text || "Habitude").slice(0, 90) + at + "\n   " + status;
-    })];
-    if (items.length > 35) lines.push("", "… " + (items.length - 35) + " autre(s) habitude(s) dans INES-OS.");
-    const buttons = items.slice(0, 30).map(item => [itemOpenButton(item)]);
-    buttons.push([{ text: "Voir mes habitudes", callback_data: "menu:habits" }, { text: "Aide", callback_data: "menu:help" }]);
-    await send(env, chatId, lines.join("\n"), { inline_keyboard: buttons });
-    return;
+  for (const item of items.slice(0, 40)) {
+    const status = item.status === "DONE" ? "Réalisé" : item.status === "MISSED" ? "Non réalisé" : item.status === "POSTPONED" ? "Reporté" : "À faire";
+    const scheduled = scheduledLocalParts(item.scheduled_at);
+    const time = scheduled ? "\nHeure : " + String(scheduled.hour).padStart(2,"0") + ":" + String(scheduled.minute).padStart(2,"0") : "";
+    await send(env, chatId, itemLabel(item, today) + "\nStatut : " + status + time, { inline_keyboard: [[itemOpenButton(item)]] });
   }
+}
+async function showOverview(env, chatId, accountId) {
+  const p = parisParts(new Date()), today = p.year + "-" + p.month + "-" + p.day;
+  const items = await loadItems(env, accountId, "task", today);
   const groups = ["RÉALISÉES","NON RÉALISÉES","REPORTÉES","EN RETARD","À FAIRE AUJOURD’HUI","DEMAIN","PLUS TARD","SANS ÉCHÉANCE"];
   const buckets = Object.fromEntries(groups.map(name => [name, []]));
   for (const item of items) buckets[taskGroupLabel(item, today)].push(item);
@@ -177,10 +182,8 @@ async function showItems(env, chatId, accountId, type) {
     if (entries.length > 12) lines.push("… +" + (entries.length - 12) + " autres");
     lines.push("");
   }
-  const shown = items.slice(0, 30);
-  const buttons = shown.map(item => [itemOpenButton(item)]);
-  buttons.push([{ text: "Aide — comprendre les emojis", callback_data: "menu:help" }]);
-  await send(env, chatId, lines.join("\n").trim().slice(0, 3900), { inline_keyboard: buttons });
+  if (!items.length) lines.push("Aucune action synchronisée.");
+  await send(env, chatId, lines.join("\n").trim().slice(0, 3900), keyboard());
 }
 
 async function handleUpdate(update, env) {
@@ -193,6 +196,7 @@ async function handleUpdate(update, env) {
     if (command === "/help") await send(env, chatId, helpText(), keyboard());
     else if (command === "/today") await showItems(env, chatId, linked.account_id, "task");
     else if (command === "/habits") await showItems(env, chatId, linked.account_id, "habit");
+    else if (command === "/overview") await showOverview(env, chatId, linked.account_id);
     else if (command === "/progress") {
       const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
       await send(env, chatId, "Progression synchronisée\nActions : " + (row?.done || 0) + " réalisées sur " + (row?.total || 0) + ".", keyboard());
@@ -208,6 +212,7 @@ async function handleUpdate(update, env) {
       await telegram(env, "answerCallbackQuery", { callback_query_id: q.id });
       if (parts[1] === "today") return showItems(env, chatId, linked.account_id, "task");
       if (parts[1] === "habits") return showItems(env, chatId, linked.account_id, "habit");
+      if (parts[1] === "overview") return showOverview(env, chatId, linked.account_id);
       if (parts[1] === "progress") {
         const row = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS done FROM sync_items WHERE account_id = ? AND item_type = 'task'").bind(linked.account_id).first();
         return send(env, chatId, "Progression : " + (row?.done || 0) + " réalisés sur " + (row?.total || 0) + " actions synchronisées.", keyboard());
