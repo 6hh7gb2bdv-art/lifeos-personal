@@ -680,6 +680,40 @@ button.delete[data-step-edit],button.delete[data-step-del]{
 }
 
 
+
+/* Goal milestones: completion control left, action icons grouped on the right */
+.goal-steps .milestone{
+ display:flex!important;align-items:center!important;gap:10px!important;
+}
+.goal-steps .milestone-main{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ flex:1 1 auto!important;min-width:0!important;
+}
+.goal-steps .milestone-main>input[type="checkbox"]{
+ flex:0 0 22px!important;width:22px!important;min-width:22px!important;
+ height:22px!important;min-height:22px!important;padding:0!important;
+ border:1px solid rgba(56,189,248,.58)!important;border-radius:6px!important;
+ background:rgba(13,35,59,.95)!important;accent-color:#38bdf8!important;
+}
+.goal-steps .milestone-main>input[type="checkbox"]:checked{
+ background:#38bdf8!important;border-color:#38bdf8!important;
+ box-shadow:0 0 0 2px rgba(56,189,248,.12)!important;
+}
+.goal-steps .milestone-actions{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;gap:8px!important;margin-left:auto!important;
+}
+.goal-steps .milestone-actions button.delete{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+ height:32px!important;min-height:32px!important;padding:0!important;
+ border:1px solid rgba(56,189,248,.42)!important;border-radius:50%!important;
+ background:rgba(8,24,44,.9)!important;color:#a8bad0!important;
+ box-shadow:0 2px 0 rgba(0,0,0,.35)!important;font-size:16px!important;line-height:1!important;
+}
+.goal-steps .milestone-actions button.delete span{display:block!important;line-height:1!important}
+.goal-steps .milestone-actions button.delete:active{transform:scale(.94)!important}
+
 /* Refined primary actions — compact, restrained, consistent */
 button.primary,.form>button.primary,form>button.primary{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
@@ -1637,7 +1671,7 @@ const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString()
 
 }
 if(currentPage==="work"){
- const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'" style="display:flex;align-items:center;gap:8px"><label style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><button class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape">✎</button><button class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape">×</button></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
+ const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
 document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId);const target=Number(prompt("Budget total nécessaire (€) :",current?current.target:""));if(!Number.isFinite(target)||target<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,target,current:0,deadline:g.deadline,goalId:g.id};data.finance.savings.unshift(s);g.savingId=s.id}else{s.target=target;s.name="Budget — "+g.name;s.deadline=g.deadline}save();render()});
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
