@@ -1,4 +1,4 @@
-const CACHE = "ines-os-health-action-icons-v1";
+const CACHE = "ines-os-health-target-ratio-v1";
 
 const FILES = [
   "./",
