@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090e17">
+<meta name="theme-color" content="#08090D">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>INES-OS — Personal System</title>
@@ -105,6 +105,141 @@ button,input,textarea,select{touch-action:manipulation}
 .hero-ring-wrap.level-up .hero-ring-progress{stroke:#f2c47d!important;filter:drop-shadow(0 0 11px #f2c47d);animation:levelFlash .95s ease-out}
 @keyframes ringPulse{0%{stroke-width:7}45%{stroke-width:11}100%{stroke-width:7}}
 @keyframes levelFlash{0%{stroke-width:7;opacity:1}35%{stroke-width:14;opacity:1}100%{stroke-width:7;opacity:.9}}
+
+/* INES-OS — Obsidian tactile visual system */
+:root{
+ color-scheme:dark;
+ --bg:#08090D;--panel:#10131A;--panel-raised:#141923;--panel-inset:#0B0D12;
+ --line:rgba(255,255,255,.075);--line-soft:rgba(255,255,255,.04);
+ --text:#F5F7FA;--muted:#7C8594;--blue:#F07868;--amber:#F0B77C;
+ --accent:#F07868;--accent-soft:rgba(240,120,104,.14);
+ --shadow-card:0 12px 32px rgba(0,0,0,.45);
+ --ease-tactile:cubic-bezier(.2,.8,.2,1);
+}
+html{background:var(--bg);scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+body{
+ background:
+  radial-gradient(ellipse 90% 36% at 50% -8%,rgba(180,92,79,.105),transparent 72%),
+  radial-gradient(ellipse 70% 45% at 50% 0%,rgba(92,105,135,.075),transparent 80%),
+  var(--bg);
+ color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+ font-feature-settings:"ss01" on;
+}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+header{border-bottom-color:var(--line-soft);margin-bottom:26px}
+.logo span,h1 em,.page-title em{color:var(--accent)}
+.tagline{color:#858d9a}
+.status{color:#a6c5b0}
+.eyebrow,.stat,.hero-xp-label,.hero-streak,.radar-footnote{
+ color:var(--muted);letter-spacing:.08em;text-transform:uppercase;
+}
+h1,.page-title{color:#F5F7FA}
+.section h2{letter-spacing:-.035em;font-weight:650}
+.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.task-card,.note-card{
+ background:linear-gradient(155deg,rgba(20,24,33,.97),rgba(14,17,24,.98));
+ border:1px solid var(--line-soft);border-top:1px solid rgba(255,255,255,.085);
+ border-radius:19px;box-shadow:var(--shadow-card);
+}
+.card{background-color:var(--panel)}
+.number,.number strong,.hero-xp-label strong,.hero-ring-center strong,
+#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.chart-head strong{
+ color:#F5F7FA;font-variant-numeric:tabular-nums;
+}
+.muted,.stat{color:var(--muted)}
+.bar,.hero-xp-track{background:rgba(255,255,255,.09)}
+.bar span,.hero-xp-track span{
+ background:linear-gradient(90deg,#d86d62,#ff9a79);
+ filter:drop-shadow(0 0 5px rgba(240,120,104,.35));
+}
+.hero-ring-progress{filter:drop-shadow(0 0 5px rgba(240,120,104,.32))}
+.hero-ring-center strong{color:#fff;text-shadow:0 2px 22px rgba(240,120,104,.13)}
+.hero-combo{color:#f2b77f;border-color:rgba(242,183,127,.35);background:rgba(242,183,127,.09)}
+.progress-hero{
+ background:
+  radial-gradient(ellipse at 50% 48%,rgba(190,85,73,.105),transparent 58%),
+  linear-gradient(150deg,rgba(19,23,31,.98),rgba(11,13,19,.98));
+ border:1px solid rgba(255,255,255,.065);border-top-color:rgba(255,255,255,.11);
+ box-shadow:0 18px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.hero-ring-progress{stroke:#F07868}
+.hero-xp-track span{background:linear-gradient(90deg,#d96960,#f48a70)}
+.task,.milestone{border-bottom-color:var(--line-soft)}
+.task.done{background:linear-gradient(90deg,rgba(240,120,104,.055),transparent);border-radius:9px;padding-left:8px;padding-right:8px}
+.task.done span,.milestone.done span{color:#737d8c}
+input[type="checkbox"]{
+ background:#0b0d12;border:1px solid rgba(255,255,255,.19);border-radius:7px;
+ transition:background .2s,border-color .2s,transform .15s var(--ease-tactile),box-shadow .2s;
+}
+input[type="checkbox"]:checked{
+ background:var(--accent);border-color:var(--accent);
+ box-shadow:0 0 12px rgba(240,120,104,.24);
+}
+input[type="checkbox"]:active{transform:scale(.91)}
+input,textarea,select{
+ background:#0B0D12;border:1px solid rgba(255,255,255,.09);
+ color:#F5F7FA;border-radius:12px;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+input:focus,textarea:focus,select:focus{
+ border-color:rgba(240,120,104,.65);background:#0d1016;
+ box-shadow:0 0 0 3px rgba(240,120,104,.11),0 0 18px rgba(240,120,104,.07);
+}
+input::placeholder,textarea::placeholder{color:#626c7a}
+button,.goal-tabs button,.milestone-pill,.goal-actions button,nav button,.health-help-toggle{
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+ transition:transform .15s var(--ease-tactile),background .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s;
+}
+button:active,.goal-tabs button:active,.milestone-pill:active,.goal-actions button:active,nav button:active,.health-help-toggle:active{
+ transform:scale(.97);
+}
+button:focus-visible,nav button:focus-visible{
+ outline:2px solid rgba(240,120,104,.8);outline-offset:3px;
+}
+.add button,.primary{
+ background:linear-gradient(145deg,#f38b78,#dc6b60);color:#160e0e;
+ border:1px solid rgba(255,255,255,.12);box-shadow:0 5px 16px rgba(205,83,74,.2);
+}
+.add button:active,.primary:active{box-shadow:0 2px 8px rgba(205,83,74,.14)}
+.goal-actions button,.goal-tabs button,.milestone-pill{
+ background:rgba(255,255,255,.035);border:1px solid var(--line);
+ color:var(--muted);border-radius:999px;
+}
+.goal-tabs button.active,.milestone-pill.done{
+ background:var(--accent-soft);border-color:rgba(240,120,104,.35);color:#ff9b89;
+}
+nav{
+ position:fixed;z-index:1000;isolation:isolate;pointer-events:auto;
+ bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ width:calc(100% - 24px);max-width:650px;
+ padding:10px 5px calc(9px + env(safe-area-inset-bottom));
+ background:rgba(14,17,24,.82);backdrop-filter:blur(16px) saturate(145%);
+ -webkit-backdrop-filter:blur(16px) saturate(145%);
+ border:1px solid rgba(255,255,255,.08);border-top-color:rgba(255,255,255,.12);
+ border-radius:20px;box-shadow:0 12px 38px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.035);
+}
+nav button{color:#7C8594;border-radius:13px;padding:5px 0}
+nav button b{color:inherit;transition:transform .15s var(--ease-tactile),color .2s}
+nav button.active{color:#ff9382;background:rgba(240,120,104,.09);text-shadow:0 0 14px rgba(240,120,104,.22)}
+nav button.active b{filter:drop-shadow(0 0 5px rgba(240,120,104,.35))}
+.view{scroll-margin-top:16px}
+.chart{border-bottom-color:var(--line-soft)}
+.chart-col span{background:linear-gradient(180deg,#f08b77,#b95455);box-shadow:0 0 12px rgba(240,120,104,.12)}
+.radar-grid{stroke:rgba(255,255,255,.14)}
+.radar-axes{stroke:rgba(255,255,255,.1)}
+.radar-shape{fill:rgba(240,120,104,.18);stroke:#f08b77}
+.radar-labels{fill:#9ca6b5}
+.hero-ring-wrap.xp-pulse .hero-ring-progress{filter:drop-shadow(0 0 9px rgba(240,120,104,.75))}
+@media(hover:hover){
+ button:hover,.goal-tabs button:hover,.goal-actions button:hover{border-color:rgba(240,120,104,.35)}
+ .card:hover{border-top-color:rgba(255,255,255,.12)}
+}
+@media(max-width:380px){
+ main{padding-left:15px;padding-right:15px}
+ nav{width:calc(100% - 16px)}
+ nav button{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
