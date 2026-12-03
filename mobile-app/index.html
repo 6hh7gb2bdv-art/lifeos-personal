@@ -1337,6 +1337,8 @@ $("telegramGenerateCode").onclick=async()=>{
   const response=await fetch("https://ines-os-api.6hh7gb2bdv.workers.dev/api/telegram/pairing",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   const result=await response.json();
   if(!response.ok||!result.ok)throw new Error(result.error||"Impossible de générer le code.");
+  if(!/^[a-f0-9]{32}$/.test(result.accountId||""))throw new Error("Identifiant de synchronisation manquant. Réessaie dans quelques instants.");
+  localStorage.setItem("ines-os-telegram-account-v1",result.accountId);
   status.innerHTML="";
   const code=document.createElement("strong");code.textContent=result.code;code.style.cssText="display:block;font-size:25px;letter-spacing:.16em;margin:12px 0";
   const instruction=document.createElement("div");instruction.textContent="Dans Telegram, ouvre ton bot et envoie : /start "+result.code;
