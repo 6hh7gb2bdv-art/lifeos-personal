@@ -8,6 +8,9 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon.svg">
 <title>INES-OS — Personal System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#090e17;--panel:#172234;--line:#ffffff17;--text:#edf3fc;--muted:#8998ad;--blue:#82adf5;--amber:#e5b77f}
 *{box-sizing:border-box}
@@ -240,6 +243,42 @@ nav button.active b{filter:drop-shadow(0 0 5px rgba(240,120,104,.35))}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* INES-OS — futuristic HUD typography */
+:root{--font-display:"Orbitron",sans-serif;--font-interface:"Rajdhani",sans-serif;--font-system:"Share Tech Mono",monospace}
+body{font-family:var(--font-interface);font-size:17px;font-weight:500}
+button,input,textarea,select{font-family:var(--font-interface);font-size:16px;font-weight:600}
+.logo,.hero-ring-center strong,h1,.page-title{font-family:var(--font-display);letter-spacing:.05em}
+.logo{font-size:clamp(15px,4.2vw,19px);font-weight:800;max-width:100%;overflow-wrap:anywhere}
+h1,.page-title{font-size:clamp(27px,8vw,42px);line-height:1.12;letter-spacing:.05em;overflow-wrap:anywhere;max-width:100%}
+.section h2{font-family:var(--font-display);font-size:clamp(15px,4.4vw,20px);letter-spacing:.05em;line-height:1.25;overflow-wrap:anywhere}
+.hero-ring-center strong{font-size:clamp(30px,8.5vw,43px);letter-spacing:.05em;max-width:100%}
+.status,.eyebrow,.stat,.hero-xp-label,.hero-streak,.hero-state,.hero-rank strong,
+.hero-ring-center span,.hero-ring-center small,.milestone-pill,.radar-footnote,
+#xpTotal,#heroLevelXP,#heroNextLevel,#percent,#financeSaved,#financeTarget,
+#financeRemaining,#financeProgress,.xp-value,.number,.health-value,
+.chart-col span i,.goal-meta b,.goal-meter,.deadline-time,.deadline-meta,
+.deadline-status,.habit-row small,.health-unit,.health-date{
+ font-family:var(--font-system);font-variant-numeric:tabular-nums
+}
+.status,.eyebrow,.stat,.hero-xp-label,.hero-streak,.hero-state,.hero-rank strong,
+.hero-ring-center span,.hero-ring-center small,.milestone-pill,.radar-footnote{
+ letter-spacing:.06em
+}
+.task,.habit-row label,.entry,.goal strong,.goal small,.milestone,.deadline-head strong,
+p,.muted,.work-accordion summary,.accordion-body{font-family:var(--font-interface);font-size:16px}
+nav button{font-family:var(--font-interface);font-size:12px;font-weight:600}
+input,textarea,select{min-width:0;max-width:100%}
+button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+main,.view,.card,.progress-hero,.section,.goal,.task,.habit-row{min-width:0;max-width:100%}
+@media(max-width:390px){
+ .logo{font-size:15px}
+ h1,.page-title{font-size:clamp(25px,7.2vw,31px);letter-spacing:.035em}
+ .section h2{font-size:15px}
+ .hero-ring-center strong{font-size:clamp(27px,8vw,34px)}
+ nav button{font-size:10px}
+}
+
 </style>
 </head>
 <body>
