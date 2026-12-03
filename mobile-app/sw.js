@@ -1,4 +1,4 @@
-const CACHE = "ines-os-milestone-calendar-icon-v1";
+const CACHE = "ines-os-cloud-account-v1";
 
 const FILES = [
   "./",
