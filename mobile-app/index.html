@@ -701,6 +701,54 @@ button.primary:active,form>button.primary:active{
  border-radius:13px!important;
 }
 
+
+/* Borderless surface system — CSS only */
+:root{--surface-flat:#0B1326}
+.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,
+.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,
+.health-empty,.health-metric,.finance-card,.stat-card,.form,.goal-list,
+#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,
+#healthMetrics,#savingList{
+ background:#0B1326!important;
+ border:0!important;
+ outline:0!important;
+ box-shadow:none!important;
+ border-radius:20px!important;
+ margin-bottom:20px!important;
+}
+.card,.progress-card,.xp-card,.radar-card,.analytics,.goal,.note-card,
+.work-accordion,.progress-hero,.health-guide,.health-json,.health-grid,
+.health-empty,.health-metric,.finance-card,.stat-card,.form{
+ border-color:transparent!important;
+}
+.task,.milestone,.habit-row,.entry,.deadline-item{
+ background:transparent!important;
+ border:0!important;
+ border-bottom:1px solid rgba(255,255,255,.06)!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+}
+.task:last-child,.milestone:last-child,.habit-row:last-child,
+.entry:last-child,.deadline-item:last-child{
+ border-bottom:0!important;
+}
+.goal-steps,.goal-list,.task-list,.habit-list,#tasks,#goalList,#habitList{
+ border:0!important;box-shadow:none!important;background:transparent!important;
+}
+input,textarea,select{
+ border:1px solid transparent!important;
+ box-shadow:none!important;
+}
+input:focus,textarea:focus,select:focus{
+ border:1px solid rgba(56,189,248,.4)!important;
+ box-shadow:none!important;outline:none!important;
+}
+button.primary,.form>button.primary,form>button.primary,.add button.primary{
+ border:1px solid rgba(56,189,248,.4)!important;
+ box-shadow:none!important;
+}
+.card:hover{box-shadow:none!important;transform:none!important}
+
 </style>
 </head>
 <body>
