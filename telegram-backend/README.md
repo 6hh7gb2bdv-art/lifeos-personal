@@ -14,6 +14,8 @@ existing static application and its localStorage data remain intact.
 - Telegram actions: done, not done, postpone to a chosen Paris date/time,
   and cancel.
 - Revision checks and event history for Telegram status changes.
+- Revision-checked PWA writes reject stale local snapshots, preventing them from overwriting newer Telegram changes.
+- ISO timestamps with UTC offsets are converted to `Europe/Paris` before scheduler matching; offset-free app timestamps remain Paris wall-clock values.
 - PWA pushes local task/habit changes and polls remote changes every 30 seconds.
 - Five-minute Cron scheduler using the `Europe/Paris` timezone:
   - 08:00: morning summary of today's actions and habits.
