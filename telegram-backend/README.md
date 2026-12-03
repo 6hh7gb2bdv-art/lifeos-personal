@@ -26,9 +26,10 @@ existing static application and its localStorage data remain intact.
   - 14:00 and 18:00: global reminders of remaining pending items.
   - 23:55: pending items for the day become `MISSED`, with system event history.
 - Delivery keys in D1 prevent the same scheduled notification from being sent
-  twice by repeated Cron invocations.
+  twice by repeated Cron invocations; stale unsent reservations can be reclaimed
+  after two minutes if a Worker execution is interrupted.
 - Additive D1 migrations; the original localStorage key and JSON backup format
-  are preserved.
+  are preserved. Apply migrations `0001` through `0004` in order.
 
 ## Cloudflare configuration
 
@@ -62,7 +63,9 @@ The PWA is deployed separately through its existing Pages deployment.
   synchronization layer for the linked account.
 - Task entries currently have a date deadline rather than a dedicated time.
   Date-only task deadlines are scheduled at 09:00 Paris time by the Worker.
-- Habit reminders use the habit's configured HH:mm time.
+- Habit reminders use the habit's configured HH:mm time; habits without a
+  configured time default to 09:00 Paris so daily closure does not mark them
+  missed before their reminder.
 - The scheduler processes each five-minute slot. Notification delivery can
   therefore occur within the Cron interval, not necessarily at the exact second.
 - Habit synchronization now creates a separate record for each habit and
