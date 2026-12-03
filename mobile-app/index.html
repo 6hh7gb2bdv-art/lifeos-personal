@@ -568,6 +568,46 @@ nav button b{font-size:19px!important}
  nav button.active{border-radius:18px!important}
 }
 
+
+/* Header hierarchy: keep the Rembrandt line fully visible */
+header{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) auto!important;
+ grid-template-rows:auto auto!important;
+ align-items:center!important;
+ column-gap:10px!important;
+ row-gap:3px!important;
+ height:auto!important;
+ min-height:0!important;
+ padding:10px 0 12px!important;
+}
+.brand{
+ grid-column:1!important;grid-row:1!important;
+ min-width:0!important;display:flex!important;
+ flex-direction:column!important;align-items:flex-start!important;gap:3px!important;
+}
+.logo{white-space:nowrap!important}
+.tagline{
+ grid-column:1 / -1!important;grid-row:2!important;
+ display:block!important;width:100%!important;max-width:none!important;
+ overflow:visible!important;text-overflow:clip!important;white-space:normal!important;
+ font-size:14px!important;line-height:1.35!important;
+}
+.header-controls{
+ grid-column:2!important;grid-row:1!important;
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ gap:5px!important;min-width:0!important;
+}
+.status{font-size:10px!important;line-height:1.15!important;letter-spacing:.025em!important;white-space:nowrap!important}
+.sfx-toggle{font-size:9px!important;line-height:1.15!important;letter-spacing:.045em!important;padding:5px 6px!important;white-space:nowrap!important}
+@media(max-width:390px){
+ header{column-gap:6px!important;padding-top:8px!important;padding-bottom:10px!important}
+ .logo{font-size:23px!important}
+ .tagline{font-size:13px!important}
+ .status{font-size:9px!important}
+ .sfx-toggle{font-size:8px!important;padding:4px 5px!important}
+}
+
 </style>
 </head>
 <body>
