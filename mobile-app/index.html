@@ -1695,5 +1695,335 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<script id="ines-os-effects-runtime">
+(() => {
+  "use strict";
+
+  const XP_SELECTOR = "#xpTotal";
+  const LEVEL_SELECTOR = "#heroPercent";
+  const RING_SELECTOR = "#heroRingWrap";
+  const MAIN_SELECTOR = "main";
+  const SFX_KEY = "ines-os-sfx-v1";
+  const DEBOUNCE_MS = 150;
+  const INTERACTION_WINDOW_MS = 1000;
+
+  let lastInteractionAt = 0;
+  let lastLevel = readLevel();
+  let lastEffectAt = new WeakMap();
+  let audioContext = null;
+  let audioUnlocked = false;
+  let canvas, ctx, particles = [], rafId = 0, dpr = 1;
+
+  function readNumber(text) {
+    const n = Number(String(text || "").replace(/[^0-9-]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function readXP() {
+    return readNumber(document.querySelector(XP_SELECTOR)?.textContent);
+  }
+
+  function readLevel() {
+    const text = document.querySelector(LEVEL_SELECTOR)?.textContent || "";
+    const match = text.match(/\d+/);
+    return match ? Number(match[0]) : 1;
+  }
+
+  function sfxIsOn() {
+    try {
+      const button = document.querySelector("#sfxToggle,.sfx-toggle");
+      if (button && button.hasAttribute("aria-pressed")) {
+        return button.getAttribute("aria-pressed") === "true";
+      }
+      return localStorage.getItem(SFX_KEY) !== "off";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function pointFor(element, event) {
+    let x = Number(event?.clientX) || 0;
+    let y = Number(event?.clientY) || 0;
+    if (x === 0 && y === 0) {
+      const rect = element.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    return { x, y };
+  }
+
+  function setupCanvas() {
+    canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    Object.assign(canvas.style, {
+      position: "fixed",
+      inset: "0",
+      width: "100vw",
+      height: "100vh",
+      pointerEvents: "none",
+      zIndex: "9999"
+    });
+    document.body.appendChild(canvas);
+    ctx = canvas.getContext("2d", { alpha: true });
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+  }
+
+  function resizeCanvas() {
+    if (!canvas || !ctx) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function addParticles(x, y, count = 14, confetti = false) {
+    const palette = confetti
+      ? ["#00D2FF", "#F59E0B", "#FFFFFF", "#FFD23F"]
+      : ["#00D2FF", "#F59E0B", "#FFFFFF"];
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i / count) + (Math.random() - .5) * .45;
+      const speed = confetti ? 2.8 + Math.random() * 4.5 : 1.5 + Math.random() * 3.2;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (confetti ? 2 : 1.2),
+        gravity: confetti ? .105 : .13,
+        friction: .985,
+        size: confetti ? 3 + Math.random() * 4 : 2 + Math.random() * 2.2,
+        life: confetti ? 75 + Math.random() * 30 : 38 + Math.random() * 20,
+        maxLife: confetti ? 105 : 58,
+        color: palette[(Math.random() * palette.length) | 0],
+        rotation: Math.random() * Math.PI,
+        spin: (Math.random() - .5) * .18,
+        confetti
+      });
+    }
+    if (!rafId) rafId = requestAnimationFrame(drawParticles);
+  }
+
+  function drawParticles() {
+    rafId = 0;
+    if (!ctx || !canvas) return;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const alive = [];
+    for (const p of particles) {
+      p.vx *= p.friction;
+      p.vy = p.vy * p.friction + p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.spin;
+      p.life -= 1;
+      if (p.life <= 0) continue;
+      const alpha = Math.min(1, p.life / Math.min(18, p.maxLife));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      if (p.confetti) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.7);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      alive.push(p);
+    }
+    particles = alive;
+    if (particles.length) rafId = requestAnimationFrame(drawParticles);
+    else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  function showFloatingXP(x, y, delta) {
+    const comboText = document.querySelector("#comboBadge,.hero-combo")?.textContent || "";
+    const combo = Number((comboText.match(/[×x]\s*([0-9]+(?:[.,][0-9]+)?)/i) || [])[1]?.replace(",", ".")) || 1;
+    const node = document.createElement("div");
+    node.textContent = "+" + delta.toLocaleString("fr-FR") + " XP";
+    Object.assign(node.style, {
+      position: "fixed",
+      left: x + "px",
+      top: y + "px",
+      zIndex: "10000",
+      pointerEvents: "none",
+      color: combo > 1 ? "#F59E0B" : "#00D2FF",
+      font: "800 16px -apple-system, BlinkMacSystemFont, sans-serif",
+      whiteSpace: "nowrap",
+      textShadow: "0 1px 8px rgba(0,0,0,.7)"
+    });
+    document.body.appendChild(node);
+    if (typeof node.animate === "function") {
+      const animation = node.animate(
+        [{ transform: "translate(-50%,0)", opacity: 1 },
+         { transform: "translate(-50%,-45px)", opacity: 0 }],
+        { duration: 750, easing: "cubic-bezier(.2,.7,.25,1)", fill: "forwards" }
+      );
+      animation.onfinish = () => node.remove();
+    } else {
+      node.remove();
+    }
+  }
+
+  function pulseRing() {
+    const ring = document.querySelector(RING_SELECTOR);
+    if (ring && typeof ring.animate === "function") {
+      ring.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }],
+        { duration: 180, easing: "ease-out" }
+      );
+    }
+  }
+
+  function shakeMain() {
+    const main = document.querySelector(MAIN_SELECTOR);
+    if (main && typeof main.animate === "function") {
+      main.animate(
+        [
+          { transform: "translateX(0)" },
+          { transform: "translateX(-5px)" },
+          { transform: "translateX(5px)" },
+          { transform: "translateX(-3px)" },
+          { transform: "translateX(3px)" },
+          { transform: "translateX(0)" }
+        ],
+        { duration: 300, easing: "ease-out" }
+      );
+    }
+  }
+
+  function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    if (!sfxIsOn()) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (typeof audioContext !== "undefined" && audioContext) {
+        // Reuse the application's existing context and its existing SFX state.
+        audioContext.resume?.().catch?.(() => {});
+      } else {
+        audioContext = new AudioCtor();
+        audioContext.resume?.().catch?.(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function playSavingChime() {
+    if (!sfxIsOn()) return;
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      let ac = null;
+      if (typeof audioContext !== "undefined" && audioContext) ac = audioContext;
+      if (!ac) {
+        if (!audioContext) audioContext = new AudioCtor();
+        ac = audioContext;
+      }
+      if (ac.state !== "running") return;
+      const now = ac.currentTime;
+      [1046.5, 1568].forEach((frequency, index) => {
+        const start = now + index * .13;
+        const oscillator = ac.createOscillator();
+        const gain = ac.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(.0001, start);
+        gain.gain.exponentialRampToValueAtTime(.035, start + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + .22);
+        oscillator.connect(gain);
+        gain.connect(ac.destination);
+        oscillator.start(start);
+        oscillator.stop(start + .24);
+      });
+    } catch (_) {}
+  }
+
+  function validForm(form) {
+    if (!form || !form.checkValidity()) return false;
+    const required = Array.from(form.querySelectorAll("[required]"));
+    return required.every(field => String(field.value || "").trim().length > 0);
+  }
+
+  function eligibleCheckbox(target) {
+    if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return false;
+    if (target.closest("nav") || target.closest(".habit-days")) return false;
+    return target.matches("[data-habit-check],[data-check],[data-step],[data-home-step]");
+  }
+
+  function isSubmitButton(target) {
+    return target instanceof HTMLButtonElement &&
+      (target.type === "submit" || target.matches("button:not([type])")) &&
+      !!target.form;
+  }
+
+  function markInteraction(element) {
+    const now = Date.now();
+    const previous = lastEffectAt.get(element) || 0;
+    if (now - previous < DEBOUNCE_MS) return false;
+    lastEffectAt.set(element, now);
+    lastInteractionAt = now;
+    return true;
+  }
+
+  function measureXP(element, event, before, form) {
+    const point = pointFor(element, event);
+    window.setTimeout(() => {
+      const delta = readXP() - before;
+      if (delta <= 0) return;
+      addParticles(point.x, point.y, 14, false);
+      showFloatingXP(point.x, point.y, delta);
+      pulseRing();
+    }, 50);
+  }
+
+  document.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true, once: true });
+  document.addEventListener("touchstart", unlockAudio, { capture: true, passive: true, once: true });
+
+  document.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target.closest("#quickExpand,[data-add],.add button:not(.primary)") : null;
+    if (!target || target.closest("nav") || target.closest("#sfxToggle,.sfx-toggle")) return;
+    if (!markInteraction(target)) return;
+    const before = readXP();
+    measureXP(target, event, before, null);
+  }, true);
+
+  document.addEventListener("change", event => {
+    const target = event.target;
+    if (!eligibleCheckbox(target) || !target.checked) return;
+    if (!markInteraction(target)) return;
+    const before = readXP();
+    measureXP(target, event, before, null);
+  }, true);
+
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !validForm(form)) return;
+    if (form.closest("nav") || form.querySelector("#sfxToggle,.sfx-toggle")) return;
+    if (!markInteraction(form)) return;
+    const before = readXP();
+    const submitter = event.submitter || form.querySelector('button[type="submit"],button:not([type])') || form;
+    if (form.id === "savingForm") {
+      window.setTimeout(playSavingChime, 60);
+    }
+    measureXP(submitter, event, before, form);
+  }, true);
+
+  const levelNode = document.querySelector(LEVEL_SELECTOR);
+  if (levelNode && typeof MutationObserver !== "undefined") {
+    const observer = new MutationObserver(() => {
+      const current = readLevel();
+      if (current > lastLevel && Date.now() - lastInteractionAt <= INTERACTION_WINDOW_MS) {
+        addParticles(window.innerWidth / 2, Math.max(70, window.innerHeight * .22), 50, true);
+        shakeMain();
+      }
+      lastLevel = current;
+    });
+    observer.observe(levelNode, { childList: true, characterData: true, subtree: true });
+  }
+
+  setupCanvas();
+})();
+</script>
 </body>
 </html>
