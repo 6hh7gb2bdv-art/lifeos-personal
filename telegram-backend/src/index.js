@@ -351,12 +351,12 @@ async function runNotifications(env, now) {
       ]] });
     }
     if (hh === 23 && slot === 55) {
-      for (const item of todays.filter(x => x.status === "PENDING")) {
+      for (const item of todays.filter(x => x.status === "PENDING" || x.status === "POSTPONED")) {
         const nextRevision = Number(item.revision) + 1;
         const nowISO = now.toISOString();
         await env.DB.batch([
-          env.DB.prepare("UPDATE sync_items SET status = 'MISSED', revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ? AND status = 'PENDING'").bind(nextRevision, nowISO, link.account_id, item.id, item.revision),
-          env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) SELECT ?, ?, ?, 'daily_closure', 'PENDING', 'MISSED', ?, 'system', ? WHERE EXISTS (SELECT 1 FROM sync_items WHERE account_id = ? AND id = ? AND revision = ? AND status = 'MISSED' AND updated_at = ?)").bind(randomToken(16), link.account_id, item.id, nextRevision, nowISO, link.account_id, item.id, nextRevision, nowISO)
+          env.DB.prepare("UPDATE sync_items SET status = 'MISSED', revision = ?, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ? AND status = ?").bind(nextRevision, nowISO, link.account_id, item.id, item.revision, item.status),
+          env.DB.prepare("INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source, created_at) SELECT ?, ?, ?, 'daily_closure', ?, 'MISSED', ?, 'system', ? WHERE EXISTS (SELECT 1 FROM sync_items WHERE account_id = ? AND id = ? AND revision = ? AND status = 'MISSED' AND updated_at = ?)").bind(randomToken(16), link.account_id, item.id, item.status, nextRevision, nowISO, link.account_id, item.id, nextRevision, nowISO)
         ]);
       }
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "closure:" + link.account_id + ":" + day, "daily_closure", day + "T23:55", "Clôture de la journée effectuée. Les éléments restés sans réponse sont classés « non réalisés ».", keyboard());
