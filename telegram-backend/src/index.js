@@ -435,6 +435,22 @@ function serializeAccountData(value, username = "") {
   return json;
 }
 
+function stableAccountJSON(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableAccountJSON).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stableAccountJSON(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+function accountJSONEqual(left, right) {
+  try {
+    return stableAccountJSON(JSON.parse(left || "{}")) === stableAccountJSON(JSON.parse(right || "{}"));
+  } catch {
+    return false;
+  }
+}
+
 function accountBearerToken(request) {
   const header = request.headers.get("authorization") || "";
   const match = /^Bearer\s+([a-f0-9]{64})$/i.exec(header);
@@ -559,7 +575,7 @@ async function handleAccountAPI(request, env, headers, url) {
 
       if (updatedAt <= session.updated_at) {
         await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
-        if (updatedAt === session.updated_at && dataJSON === session.data_json) {
+        if (updatedAt === session.updated_at && accountJSONEqual(dataJSON, session.data_json)) {
           return reply({ ok: true, username: session.username, updatedAt, expiresAt }, 200, headers);
         }
         let cloudData;
