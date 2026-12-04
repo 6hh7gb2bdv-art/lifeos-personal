@@ -2440,7 +2440,17 @@ if(currentPage==="work"){
 document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId);const target=Number(prompt("Budget total nécessaire (€) :",current?current.target:""));if(!Number.isFinite(target)||target<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,target,current:0,deadline:g.deadline,goalId:g.id};data.finance.savings.unshift(s);g.savingId=s.id}else{s.target=target;s.name="Budget — "+g.name;s.deadline=g.deadline}save();render()});
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
- document.querySelectorAll("[data-goal-edit]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalEdit)];if(!g)return;const name=prompt("Nom de l’objectif :",g.name);if(name===null)return;if(!name.trim()){alert("Le nom ne peut pas être vide.");return}const area=prompt("Domaine :",g.area||"Personnel");if(area===null)return;const deadline=prompt("Échéance au format AAAA-MM-JJ (laisser vide pour aucune) :",g.deadline||"");if(deadline===null)return;if(deadline&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline)){alert("Format de date invalide. Utilise AAAA-MM-JJ.");return}g.name=name.trim();g.area=area.trim()||"Personnel";g.deadline=deadline||null;save();render()});
+ document.querySelectorAll("[data-goal-edit]").forEach(b=>b.onclick=async()=>{
+  const g=data.goals[Number(b.dataset.goalEdit)];if(!g)return;
+  const v=await inesEditRecord("Modifier l’objectif",[
+   {name:"name",label:"Nom de l’objectif",type:"text",value:g.name,required:true,full:true},
+   {name:"area",label:"Domaine",type:"select",value:g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x})),full:true},
+   {name:"deadline",label:"Échéance",type:"date",value:g.deadline||"",full:true}
+  ]);
+  if(!v)return;
+  g.name=v.name.trim();g.area=v.area||"Personnel";g.deadline=v.deadline||null;
+  save();render();
+ });
  document.querySelectorAll("[data-step-add]").forEach(b=>b.onclick=async()=>{
  const g=data.goals[Number(b.dataset.stepAdd)];if(!g)return;
  const v=await inesEditRecord("Ajouter une étape",[
