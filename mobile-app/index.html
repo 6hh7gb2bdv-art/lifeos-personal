@@ -890,6 +890,22 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
   transform:scale(.94)!important;
   box-shadow:none!important;
 }
+
+/* Ma santé — présentation légère, sans modifier les données ni les traitements */
+#health .health-accordion{overflow:hidden}
+#health .health-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#health .health-accordion>summary>span{font-weight:700}
+#health .health-accordion>summary>small{color:var(--text-secondary);font-size:12px;font-weight:500;text-align:right}
+#health .health-create{margin:8px 0 16px;border:1px solid var(--tab-border);border-radius:16px;background:var(--tab-soft);overflow:hidden}
+#health .health-create>summary{min-height:48px;padding:13px 15px;color:var(--tab-accent);font-size:14px;font-weight:700;list-style:none}
+#health .health-create>summary::-webkit-details-marker{display:none}
+#health .health-create>summary::after{content:"＋";float:right;font-size:18px;line-height:1}
+#health .health-create[open]>summary::after{content:"−"}
+#health .health-create>.form{margin:0!important;padding:14px!important;border:0!important;border-top:1px solid var(--tab-border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#health #healthGoalList,#health #healthTrackerList{display:grid;gap:12px}
+#health #healthGoalList>.goal,#health #healthTrackerList>.goal{margin:0!important;padding:16px!important}
+#health .health-goal-values{gap:7px 12px}
+#health .health-log-form{align-items:center}
 </style>
 
 <style id="ines-arcade-tactile">
@@ -1699,21 +1715,21 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <section class="view" id="health">
 <div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ma <em>santé.</em></h1>
 <p class="muted">Activité, sommeil et récupération.</p>
-<details class="work-accordion health-accordion"><summary>Mes objectifs </summary><div class="accordion-body">
+<details class="work-accordion health-accordion"><summary><span>Objectifs de santé</span><small>Résultats à atteindre</small></summary><div class="accordion-body">
 <p class="muted">Définis une capacité à développer, avec une mesure de départ et une cible facultatives. Tu peux aussi créer un objectif entièrement personnalisé.</p>
-<form class="card form" id="healthGoalForm">
+<details class="health-create"><summary><span>＋ Ajouter un objectif</span></summary><form class="card form" id="healthGoalForm">
 <input id="healthGoalName" maxlength="100" placeholder="Nom de l’objectif — ex. : mobilité des hanches" required>
 <select id="healthGoalCategory"><option>Force</option><option>Explosivité</option><option>Endurance</option><option>Mobilité</option><option>Souplesse</option><option>Équilibre</option><option>Coordination</option><option>Réflexes</option><option>Agilité</option><option>Récupération</option><option>Sommeil</option><option>Respiration</option><option>Mémoire</option><option>Concentration</option><option>Raisonnement</option><option>Apprentissage</option><option>Créativité</option><option>Posture</option><option>Conscience corporelle</option><option>Contrôle moteur</option><option>Personnalisé</option></select>
 <input id="healthGoalUnit" maxlength="24" placeholder="Unité (facultative) — ex. : degrés, secondes, score">
 <div class="grid"><div><label class="stat" for="healthGoalStart">Valeur initiale</label><input id="healthGoalStart" type="number" step="any" placeholder="Facultative"></div><div><label class="stat" for="healthGoalTarget">Valeur cible</label><input id="healthGoalTarget" type="number" step="any" placeholder="Facultative"></div></div>
 <label class="stat" for="healthGoalDeadline">Échéance (facultative)</label><input id="healthGoalDeadline" type="date">
 <textarea id="healthGoalDescription" rows="2" maxlength="500" placeholder="Description ou méthode de mesure (facultatif)"></textarea>
-<button class="primary" type="submit">Créer mon objectif</button></form><div id="healthGoalList"></div>
-</div></details><details class="work-accordion health-accordion"><summary>Mon suivi physique </summary><div class="accordion-body">
-<p class="muted">Crée des indicateurs libres, indépendants d’un objectif. Chaque saisie est conservée dans un historique.</p>
-<form class="card form" id="healthTrackerForm"><input id="healthTrackerName" maxlength="100" placeholder="Indicateur — ex. : niveau de fatigue" required>
+<button class="primary" type="submit">Créer mon objectif</button></form></details><div id="healthGoalList"></div>
+</div></details><details class="work-accordion health-accordion"><summary><span>Mes mesures</span><small>Données et évolution</small></summary><div class="accordion-body">
+<p class="muted">Suis des données indépendantes de tes objectifs : poids, sommeil, fatigue, durée ou observations. Chaque saisie conserve son historique.</p>
+<details class="health-create"><summary><span>＋ Ajouter une mesure</span></summary><form class="card form" id="healthTrackerForm"><input id="healthTrackerName" maxlength="100" placeholder="Indicateur — ex. : niveau de fatigue" required>
 <select id="healthTrackerType"><option value="number">Nombre</option><option value="duration">Durée (minutes)</option><option value="scale">Échelle de 1 à 10</option><option value="text">Observation libre</option></select>
-<input id="healthTrackerUnit" maxlength="24" placeholder="Unité (facultative) — ex. : cm, kg, ms"><button class="primary" type="submit">Créer mon indicateur</button></form><div id="healthTrackerList"></div>
+<input id="healthTrackerUnit" maxlength="24" placeholder="Unité (facultative) — ex. : cm, kg, ms"><button class="primary" type="submit">Créer mon indicateur</button></form></details><div id="healthTrackerList"></div>
 <div class="section"><div class="eyebrow">DONNÉES AUTOMATIQUES</div><h2>Suivi Apple Santé</h2></div>
 <div class="card" style="margin-top:18px">
 <div class="chart-head"><strong>Synchronisation Apple Santé</strong><span class="status" id="healthStatus">● EN ATTENTE</span></div>
