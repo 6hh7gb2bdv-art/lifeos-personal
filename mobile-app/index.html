@@ -926,7 +926,7 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 .routine-ring-center small{font-size:10px;color:#96a8c4;text-align:center}
 .routine-target{font-size:13px;color:#9aaac3;text-align:center;min-height:19px}
 .routine-ring-pending{stroke-dasharray:5 7!important;stroke:rgba(148,163,184,.38)!important;filter:none!important}
-.routine-validate{width:100%;border:1px solid rgba(54,201,164,.48);border-radius:999px;padding:12px 9px;background:rgba(22,112,96,.25);color:#45d5ad;font-size:13px;font-weight:700;cursor:pointer}
+.routine-validate{width:100%;border:1px solid rgba(54,201,164,.48);border-radius:999px;padding:8px 9px;background:rgba(22,112,96,.25);color:#45d5ad;font-size:12px;font-weight:700;cursor:pointer}
 .routine-validate.is-validated{background:rgba(22,112,96,.42);color:#75e2c4}
 .food-action-list{display:grid;gap:8px;width:100%}
 .food-action{display:grid;grid-template-columns:minmax(0,1fr) auto 28px;align-items:center;gap:7px;width:100%;min-height:42px;padding:7px 8px 7px 11px;border:1px solid rgba(151,192,104,.2);border-radius:13px;background:rgba(15,29,39,.62);color:#dce8d6;text-align:left;cursor:pointer;touch-action:manipulation}
@@ -1791,7 +1791,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
  <article class="health-routine-card sleep-routine" aria-labelledby="sleepRoutineTitle">
   <div class="health-routine-heading"><span class="routine-icon" aria-hidden="true">☾</span><h2 id="sleepRoutineTitle">Sommeil</h2></div>
   <div class="routine-ring-wrap"><svg class="routine-ring" viewBox="0 0 120 120" role="img" aria-label="Durée de sommeil par rapport à l’objectif"><circle class="routine-ring-track" cx="60" cy="60" r="49"></circle><circle class="routine-ring-value" id="sleepRoutineRing" cx="60" cy="60" r="49"></circle></svg><div class="routine-ring-center"><strong id="sleepRoutineValue">8h</strong><small id="sleepRoutinePercent">À enregistrer</small></div></div>
-  <div class="sleep-goal-row"><span id="sleepRoutineTarget">Objectif : 8 h</span><button type="button" id="sleepGoalEdit" class="sleep-goal-edit">Modifier</button></div>
+  <div class="sleep-goal-row"><span id="sleepRoutineTarget">Objectif : 8 h</span><button type="button" id="sleepGoalEdit" class="sleep-goal-edit" aria-label="Modifier l’objectif de sommeil" title="Modifier l’objectif de sommeil">⚙️</button></div>
   <div class="routine-stepper"><button type="button" data-routine-step="sleep" data-delta="-0.5" aria-label="Retirer 30 minutes de sommeil">−</button><button type="button" data-routine-step="sleep" data-delta="0.5" aria-label="Ajouter 30 minutes de sommeil">+</button></div>
   <button type="button" class="routine-validate sleep-validate" id="sleepRoutineValidate">Enregistrer</button>
   <p class="sleep-entry-status" id="sleepEntryStatus" aria-live="polite"></p>
