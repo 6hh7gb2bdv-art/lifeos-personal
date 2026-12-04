@@ -1,0 +1,26 @@
+name: Application checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: application-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check application inline scripts
+        run: node scripts/check-inline-scripts.mjs
+      - name: Check Cloudflare Worker syntax
+        run: node --check telegram-backend/src/index.js
