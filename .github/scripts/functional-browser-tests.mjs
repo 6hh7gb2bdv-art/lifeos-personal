@@ -20,10 +20,13 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 
 try {
   await page.addInitScript(() => {
-    localStorage.setItem(
-      "lifeos-mobile-v1",
-      JSON.stringify({ tasks: [], customRoot: { preserved: true } }),
-    );
+    if (!sessionStorage.getItem("ines-os-browser-test-seeded")) {
+      localStorage.setItem(
+        "lifeos-mobile-v1",
+        JSON.stringify({ tasks: [], customRoot: { preserved: true } }),
+      );
+      sessionStorage.setItem("ines-os-browser-test-seeded", "1");
+    }
     localStorage.setItem("ines-os-sfx-v1", "off");
   });
 
