@@ -1557,6 +1557,32 @@ input[type="checkbox"]:checked::after{
 #notes>.card.goal>.entry{margin:0;line-height:1.6;overflow-wrap:anywhere}
 #notes>.card.goal>.goal-actions{margin-top:var(--sp-3)}
 
+/* Journal: compact icon-only actions and centered timeline markers */
+#notes>.card.goal>.goal-actions{
+ display:flex!important;
+ justify-content:flex-end!important;
+ align-items:center!important;
+ gap:8px!important;
+}
+#notes>.card.goal>.goal-actions>button{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ flex:0 0 42px!important;
+ width:42px!important;
+ min-width:42px!important;
+ height:42px!important;
+ min-height:42px!important;
+ padding:0!important;
+ border-radius:50%!important;
+ font-size:19px!important;
+ line-height:1!important;
+}
+#notes>.card.goal::before{
+ left:-18px!important;
+ width:12px!important;
+ height:12px!important;
+}
 /* Phase 6 — forms and interaction states */
 .view :is(input:not([type=checkbox]),textarea,select){min-width:0;max-width:100%;border-radius:var(--radius-inner)}
 .view :is(input:not([type=checkbox]),textarea,select):focus-visible{
@@ -2475,7 +2501,7 @@ document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const 
 if(currentPage==="health")renderHealth();
 if(currentPage==="finance")renderFinance();
 if(currentPage==="journal"){
-$("notes").innerHTML=data.notes.map((n,i)=>({n,i})).sort((a,b)=>(Number(b.n.createdAt)||0)-(Number(a.n.createdAt)||0)).map(({n,i})=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body)+'</p><div class="goal-actions"><button data-note-edit="'+i+'">Modifier</button><button data-note-delete="'+i+'">Supprimer</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{const n=data.notes[Number(b.dataset.noteEdit)];if(!n)return;const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;if(!body.trim()){alert("Une entrée ne peut pas être vide.");return}n.body=body.trim();save();render()});document.querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.noteDelete);if(!data.notes[i])return;if(confirm("Supprimer définitivement cette entrée du journal ?")){data.notes.splice(i,1);save();render()}});
+$("notes").innerHTML=data.notes.map((n,i)=>({n,i})).sort((a,b)=>(Number(b.n.createdAt)||0)-(Number(a.n.createdAt)||0)).map(({n,i})=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body)+'</p><div class="goal-actions"><button type="button" data-note-edit="'+i+'" aria-label="Modifier cette entrée" title="Modifier">✎</button><button type="button" data-note-delete="'+i+'" aria-label="Supprimer cette entrée" title="Supprimer">×</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{const n=data.notes[Number(b.dataset.noteEdit)];if(!n)return;const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;if(!body.trim()){alert("Une entrée ne peut pas être vide.");return}n.body=body.trim();save();render()});document.querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.noteDelete);if(!data.notes[i])return;if(confirm("Supprimer définitivement cette entrée du journal ?")){data.notes.splice(i,1);save();render()}});
 }
 }
 
