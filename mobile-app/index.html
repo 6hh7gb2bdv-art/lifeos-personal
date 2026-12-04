@@ -2387,19 +2387,34 @@ async function inesEditRecord(title,fields,options={}){
   const overlay=document.createElement("div");overlay.setAttribute("role","presentation");
   Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"10060",display:"grid",placeItems:"center",padding:"18px",background:"rgba(2,6,18,.76)",backdropFilter:"blur(9px)",WebkitBackdropFilter:"blur(9px)",boxSizing:"border-box"});
   const panel=document.createElement("section");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",title);
-  Object.assign(panel.style,{width:"100%",maxWidth:"430px",maxHeight:"min(86dvh,760px)",overflowY:"auto",boxSizing:"border-box",padding:"20px",borderRadius:"22px",background:"linear-gradient(180deg,#14213a 0%,#0d1629 100%)",border:"1px solid rgba(255,255,255,.12)",boxShadow:"0 22px 65px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08)",color:"#f8fafc",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif"});
+  Object.assign(panel.style,{width:"100%",minWidth:"0",maxWidth:"430px",maxHeight:"min(86dvh,760px)",overflowY:"auto",overflowX:"hidden",boxSizing:"border-box",padding:"20px",borderRadius:"22px",background:"linear-gradient(180deg,#14213a 0%,#0d1629 100%)",border:"1px solid rgba(255,255,255,.12)",boxShadow:"0 22px 65px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08)",color:"#f8fafc",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif"});
   const heading=document.createElement("h2");heading.textContent=title;Object.assign(heading.style,{fontSize:"20px",lineHeight:"1.25",fontWeight:"750",margin:"0 0 16px",color:"#f8fafc"});
-  const form=document.createElement("form");Object.assign(form.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"12px",minWidth:"0"});
+  const form=document.createElement("form");Object.assign(form.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"12px",minWidth:"0",width:"100%"});
   const controls={};
   fields.forEach(field=>{
-   const wrap=document.createElement("label");Object.assign(wrap.style,{display:"grid",gap:"6px",minWidth:"0",gridColumn:field.full?"1 / -1":"auto",color:"#9eacc2",fontSize:"11px",fontWeight:"700",letterSpacing:".11em",textTransform:"uppercase"});
+   const wrap=document.createElement(field.type==="days"?"div":"label");Object.assign(wrap.style,{display:"grid",gap:"6px",minWidth:"0",gridColumn:field.full?"1 / -1":"auto",color:"#9eacc2",fontSize:"11px",fontWeight:"700",letterSpacing:".11em",textTransform:"uppercase"});
    const caption=document.createElement("span");caption.textContent=field.label;let control;
-   if(field.type==="select"){control=document.createElement("select");field.options.forEach(option=>{const o=document.createElement("option");o.value=String(option.value);o.textContent=option.label;control.append(o)})}
+   if(field.type==="days"){
+    control=document.createElement("div");
+    Object.assign(control.style,{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:"8px",width:"100%",minWidth:"0"});
+    const selected=new Set((field.value||[]).map(String));
+    field.options.forEach(option=>{
+     const dayLabel=document.createElement("label");
+     Object.assign(dayLabel.style,{display:"flex",alignItems:"center",justifyContent:"center",gap:"5px",minWidth:"0",padding:"9px 4px",borderRadius:"10px",background:"#1b2945",color:"#f8fafc",fontSize:"12px",fontWeight:"650",letterSpacing:"0",textTransform:"none"});
+     const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=String(option.value);checkbox.checked=selected.has(checkbox.value);checkbox.setAttribute("aria-label",option.label);
+     Object.assign(checkbox.style,{width:"16px",height:"16px",minWidth:"16px",margin:"0",accentColor:"#55d5f5"});
+     const textNode=document.createElement("span");textNode.textContent=option.label;
+     dayLabel.append(checkbox,textNode);control.append(dayLabel);
+    });
+   }else if(field.type==="select"){control=document.createElement("select");field.options.forEach(option=>{const o=document.createElement("option");o.value=String(option.value);o.textContent=option.label;control.append(o)})}
    else{control=document.createElement("input");control.type=field.type||"text"}
-   control.value=field.value==null?"":String(field.value);control.setAttribute("aria-label",field.label);
-   Object.assign(control.style,{display:"block",width:"100%",minWidth:"0",maxWidth:"100%",height:"48px",boxSizing:"border-box",padding:"0 8px",borderRadius:"12px",border:"1px solid rgba(255,255,255,.09)",outline:"none",background:"#1b2945",color:"#f8fafc",fontSize:"16px",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",colorScheme:"dark"});
-   if(field.type==="date"||field.type==="time"){control.style.textAlign="center";control.style.webkitAppearance="none";control.style.appearance="none"}
-   if(field.required)control.required=true;controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
+   if(field.type!=="days"){
+    control.value=field.value==null?"":String(field.value);control.setAttribute("aria-label",field.label);
+    Object.assign(control.style,{display:"block",width:"100%",minWidth:"0",maxWidth:"100%",height:"48px",boxSizing:"border-box",padding:"0 8px",borderRadius:"12px",border:"1px solid rgba(255,255,255,.09)",outline:"none",background:"#1b2945",color:"#f8fafc",fontSize:"16px",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",colorScheme:"dark"});
+    if(field.type==="date"||field.type==="time"){control.style.textAlign="center";control.style.webkitAppearance="none";control.style.appearance="none"}
+    if(field.required)control.required=true;
+   }
+   controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
   });
   const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"nowrap",gap:"10px"});}
   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
@@ -2409,7 +2424,7 @@ async function inesEditRecord(title,fields,options={}){
   actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
   cancel.onclick=()=>finish(null);overlay.addEventListener("click",e=>{if(e.target===overlay)finish(null)});
-  form.onsubmit=e=>{e.preventDefault();const result={};for(const field of fields){const value=controls[field.name].value;if(field.required&&!String(value).trim()){controls[field.name].focus();return}result[field.name]=value}finish(result)};
+  form.onsubmit=e=>{e.preventDefault();const result={};for(const field of fields){const control=controls[field.name];const value=field.type==="days"?Array.from(control.querySelectorAll('input[type="checkbox"]:checked')).map(input=>input.value):control.value;if(field.required&&(!value||Array.isArray(value)&&!value.length||!Array.isArray(value)&&!String(value).trim())){(Array.isArray(value)?control.querySelector('input[type="checkbox"]'):control).focus();return}result[field.name]=value}finish(result)};
   form.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();finish(null)}});
   requestAnimationFrame(()=>{const first=fields.find(f=>f.type!=="date"&&f.type!=="time")||fields[0];controls[first.name]?.focus({preventScroll:true})});
  });
@@ -2929,7 +2944,19 @@ function renderHabits(){
  $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+days.reduce((sum,day)=>sum+data.habits.filter(h=>habitScheduledOn(h,day)).length,0);
  $("habitList").innerHTML=data.habits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+i+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
  document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);renderProgression();renderHabits();renderHomeHabits()});
- document.querySelectorAll("[data-habit-edit]").forEach(btn=>btn.onclick=async()=>{const habit=data.habits[Number(btn.dataset.habitEdit)];if(!habit)return;const name=prompt("Nom de l’habitude :",habit.name);if(name===null||!name.trim())return;const domains=["Santé","Travail","Création","Finances","Apprentissage","Relations"];const area=prompt("Attribut associé (Santé, Travail, Création, Finances, Apprentissage, Relations) :",habit.area||"Santé");if(area===null)return;if(!domains.includes(area.trim())){alert("Attribut invalide.");return}const time=await inesNativePicker("time",habit.time||"","Heure prévue de l’habitude");if(time===null)return;const dayText=prompt("Jours (lun,mar,mer,jeu,ven,sam,dim) :",(["lun","mar","mer","jeu","ven","sam","dim"].filter((d,i)=>(habit.days||[0,1,2,3,4,5,6]).includes((i+1)%7)).join(",")));if(dayText===null)return;const dayMap={lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6,dim:0},days=dayText.split(",").map(x=>dayMap[x.trim().toLowerCase()]).filter(x=>x!==undefined);if(!days.length){alert("Sélection de jours invalide.");return}habit.name=name.trim();habit.area=area.trim();habit.time=time||null;habit.days=[...new Set(days)];save();renderHabits();renderHomeHabits();renderAnnualHabitStats();if(currentPage==="space")renderAttributeRadar()});
+ document.querySelectorAll("[data-habit-edit]").forEach(btn=>btn.onclick=async()=>{
+   const habit=data.habits[Number(btn.dataset.habitEdit)];if(!habit)return;
+   const dayOptions=[{value:"1",label:"Lun"},{value:"2",label:"Mar"},{value:"3",label:"Mer"},{value:"4",label:"Jeu"},{value:"5",label:"Ven"},{value:"6",label:"Sam"},{value:"0",label:"Dim"}];
+   const values=await inesEditRecord("Modifier l’habitude",[
+    {name:"name",label:"Nom de l’habitude",type:"text",value:habit.name,required:true,full:true},
+    {name:"area",label:"Attribut associé",type:"select",value:habit.area||"Santé",options:INES_DOMAINS.filter(x=>x!=="Personnel").map(x=>({value:x,label:x}))},
+    {name:"time",label:"Heure prévue",type:"time",value:habit.time||""},
+    {name:"days",label:"Jours de répétition",type:"days",value:(habit.days||[0,1,2,3,4,5,6]).map(String),options:dayOptions,required:true,full:true}
+   ]);
+   if(!values)return;
+   habit.name=values.name.trim();habit.area=values.area;habit.time=values.time||null;habit.days=[...new Set(values.days.map(Number))];
+   save();renderHabits();renderHomeHabits();renderAnnualHabitStats();if(currentPage==="space")renderAttributeRadar()
+  });
  document.querySelectorAll("[data-habit-delete]").forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.habitDelete);if(confirm("Supprimer cette habitude et son historique ?")){data.habits.splice(i,1);save();renderHabits()}});
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;const selectedDays=[...document.querySelectorAll('input[name="habitDay"]:checked')].map(x=>Number(x.value));if(!selectedDays.length){alert("Sélectionne au moins un jour.");return}data.habits.unshift({id:Date.now()+Math.random(),name,area:$("habitArea").value,time:$("habitTime").value||null,days:selectedDays,createdAt:Date.now(),logs:[],xpAwardedDays:[]});$("habitName").value="";$("habitTime").value="";save();renderHabits();renderHomeHabits();renderAnnualHabitStats()};
