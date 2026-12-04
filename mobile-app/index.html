@@ -2366,7 +2366,7 @@ function inesNativePicker(type,value,title){
 
 
 /* Éditeur unifié INES-OS — actions et étapes d’objectifs */
-async function inesEditRecord(title,fields){
+async function inesEditRecord(title,fields,options={}){
  return new Promise(resolve=>{
   const overlay=document.createElement("div");overlay.setAttribute("role","presentation");
   Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"10060",display:"grid",placeItems:"center",padding:"18px",background:"rgba(2,6,18,.76)",backdropFilter:"blur(9px)",WebkitBackdropFilter:"blur(9px)",boxSizing:"border-box"});
@@ -2385,10 +2385,10 @@ async function inesEditRecord(title,fields){
    if(field.type==="date"||field.type==="time"){control.style.textAlign="center";control.style.webkitAppearance="none";control.style.appearance="none"}
    if(field.required)control.required=true;controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
   });
-  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px"});
+  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"nowrap",gap:"10px"});}
   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
-  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));
+  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","0 0 auto","important");b.style.setProperty("width","auto","important");b.style.setProperty("min-width","104px","important");b.style.setProperty("max-width","none","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
   Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
   actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
@@ -2472,7 +2472,7 @@ document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=
    {name:"name",label:"Nom de l’objectif",type:"text",value:g.name,required:true,full:true},
    {name:"area",label:"Domaine",type:"select",value:g.area||"Personnel",options:INES_DOMAINS.map(x=>({value:x,label:x})),full:true},
    {name:"deadline",label:"Échéance",type:"date",value:g.deadline||"",full:true}
-  ]);
+  ],{compactActions:true});
   if(!v)return;
   g.name=v.name.trim();g.area=v.area||"Personnel";g.deadline=v.deadline||null;
   save();render();
