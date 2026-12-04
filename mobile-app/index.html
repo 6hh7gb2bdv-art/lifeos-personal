@@ -2392,7 +2392,7 @@ async function inesEditRecord(title,fields,options={}){
   const form=document.createElement("form");Object.assign(form.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"12px",minWidth:"0",width:"100%"});
   const controls={};
   fields.forEach(field=>{
-   const wrap=document.createElement("label");Object.assign(wrap.style,{display:"grid",gap:"6px",minWidth:"0",gridColumn:field.full?"1 / -1":"auto",color:"#9eacc2",fontSize:"11px",fontWeight:"700",letterSpacing:".11em",textTransform:"uppercase"});
+   const wrap=document.createElement(field.type==="days"?"div":"label");Object.assign(wrap.style,{display:"grid",gap:"6px",minWidth:"0",gridColumn:field.full?"1 / -1":"auto",color:"#9eacc2",fontSize:"11px",fontWeight:"700",letterSpacing:".11em",textTransform:"uppercase"});
    const caption=document.createElement("span");caption.textContent=field.label;let control;
    if(field.type==="days"){
     control=document.createElement("div");
@@ -2401,7 +2401,7 @@ async function inesEditRecord(title,fields,options={}){
     field.options.forEach(option=>{
      const dayLabel=document.createElement("label");
      Object.assign(dayLabel.style,{display:"flex",alignItems:"center",justifyContent:"center",gap:"5px",minWidth:"0",padding:"9px 4px",borderRadius:"10px",background:"#1b2945",color:"#f8fafc",fontSize:"12px",fontWeight:"650",letterSpacing:"0",textTransform:"none"});
-     const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=String(option.value);checkbox.checked=selected.has(checkbox.value);
+     const checkbox=document.createElement("input");checkbox.type="checkbox";checkbox.value=String(option.value);checkbox.checked=selected.has(checkbox.value);checkbox.setAttribute("aria-label",option.label);
      Object.assign(checkbox.style,{width:"16px",height:"16px",minWidth:"16px",margin:"0",accentColor:"#55d5f5"});
      const textNode=document.createElement("span");textNode.textContent=option.label;
      dayLabel.append(checkbox,textNode);control.append(dayLabel);
