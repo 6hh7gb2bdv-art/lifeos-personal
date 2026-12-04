@@ -79,6 +79,7 @@ try {
     () => document.getElementById("backupStatus").textContent.includes("Restauration réussie"),
   );
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem("lifeos-mobile-v1")));
+  console.log("Restored snapshot:", JSON.stringify(stored.tasks), "Export snapshot:", JSON.stringify(backup.data.tasks));
   assert.equal(stored.tasks.length, 1);
   assert.equal(stored.tasks[0].text, "INES-OS browser persistence test");
   console.log("PASS: backup import replaces the current snapshot with the validated backup");
