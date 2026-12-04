@@ -94,3 +94,5 @@ line:github.com/danielmiessler/dictation-pedal.git
 line:github.com/danielmiessler/fabric.git
 re:export const DEFAULT_REPO = "[A-Za-z0-9-]+/LifeOS";
 line:extwis-logo-miessler.png
+# LocalStorage namespace identifier, not an authentication token or secret value.
+line:const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
