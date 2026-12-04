@@ -14,7 +14,7 @@ for (let index = 0; index < scripts.length; index += 1) {
     new Function(source);
     checked += 1;
   } catch (error) {
-    console.error(\`Inline script \${index + 1} failed to compile: \${error.message}\`);
+    console.error("Inline script " + (index + 1) + " failed to compile: " + error.message);
     process.exitCode = 1;
   }
 }
@@ -24,4 +24,4 @@ if (checked === 0) {
   console.error("No inline JavaScript scripts were checked.");
   process.exit(1);
 }
-console.log(\`Validated \${checked} inline JavaScript scripts in mobile-app/index.html.\`);
+console.log("Validated " + checked + " inline JavaScript scripts in mobile-app/index.html.");
