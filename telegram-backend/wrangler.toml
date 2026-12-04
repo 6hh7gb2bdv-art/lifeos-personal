@@ -13,3 +13,11 @@ crons = ["*/5 * * * *"]
 
 [vars]
 APP_TIMEZONE = "Europe/Paris"
+
+# Isolated resources used by Wrangler Worker Previews.
+[previews.vars]
+APP_TIMEZONE = "Europe/Paris"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_id = "62aa54d4-543c-4aff-ae04-dd9f163cd6e2"
