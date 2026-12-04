@@ -1488,7 +1488,7 @@ async function telegramSync(){
 
 /* Compte utilisateur et synchronisation cloud local-first */
 const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
-const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
+const ACCOUNT_SESSION_STORAGE_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const hasLocalSnapshot=localStorage.getItem(KEY)!==null;
@@ -1499,7 +1499,7 @@ localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
 let cloudStatusLabel="Hors ligne";
 
-function accountToken(){return localStorage.getItem(ACCOUNT_TOKEN_KEY)||""}
+function accountToken(){return localStorage.getItem(ACCOUNT_SESSION_STORAGE_KEY)||""}
 function accountUsername(){return localStorage.getItem(ACCOUNT_USERNAME_KEY)||""}
 function accountSetStatus(value){
  cloudStatusLabel=value;
@@ -1638,7 +1638,7 @@ async function reconcileCloudSession(){
  try{
   const {response,result}=await accountRequest("/api/account/sync",{method:"GET"});
   if(response.status===401){
-   localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+   localStorage.removeItem(ACCOUNT_SESSION_STORAGE_KEY);
    localStorage.removeItem(ACCOUNT_USERNAME_KEY);
    cloudStatusLabel="Session expirée. Reconnecte-toi.";
    accountRender();
@@ -1702,7 +1702,7 @@ function initAccountUI(){
    const payload=accountMode==="register"?{username,password,data,updatedAt:localUpdatedAt}:{username,password};
    const {response,result}=await accountRequest(path,{method:"POST",auth:false,body:JSON.stringify(payload)});
    if(!response.ok||!result.ok)throw new Error(result.error||"Connexion impossible");
-   localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
+   localStorage.setItem(ACCOUNT_SESSION_STORAGE_KEY,result.token);
    localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
    if(accountMode==="login"){
     const remoteHasData=cloudStateHasData(result.data);
@@ -1741,7 +1741,7 @@ function initAccountUI(){
    const {response,result}=await accountRequest("/api/account/logout",{method:"POST"});
    if(!response.ok||!result.ok)throw new Error(result.error||"Déconnexion impossible");
    clearTimeout(cloudSyncTimer);
-   localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+   localStorage.removeItem(ACCOUNT_SESSION_STORAGE_KEY);
    localStorage.removeItem(ACCOUNT_USERNAME_KEY);
    cloudStatusLabel="Hors ligne";
    accountMode="login";accountRender();accountSetMessage("Déconnecté. Les données locales ont été conservées.");
