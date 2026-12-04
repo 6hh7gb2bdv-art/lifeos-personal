@@ -55,3 +55,18 @@ jobs:
           # public workflow never carries the strings it protects.
           # Set with: gh secret set SENSITIVE_TERMS (run inside a checkout of this repo)
           SENSITIVE_TERMS: ${{ secrets.SENSITIVE_TERMS }}
+
+  functional-browser:
+    name: Browser functional tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run browser functional tests
+        run: node .github/scripts/functional-browser-tests.mjs
