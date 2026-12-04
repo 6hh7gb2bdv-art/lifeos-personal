@@ -43,11 +43,13 @@ try {
 
   await createTask("INES-OS browser persistence test");
   let stored = await page.evaluate(() => JSON.parse(localStorage.getItem("lifeos-mobile-v1")));
+  console.log("Before reload:", JSON.stringify(stored));
   assert.equal(stored.tasks.length, 1);
   assert.equal(stored.customRoot.preserved, true);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   stored = await page.evaluate(() => JSON.parse(localStorage.getItem("lifeos-mobile-v1")));
+  console.log("After reload:", JSON.stringify(stored));
   assert.equal(stored.tasks[0].text, "INES-OS browser persistence test");
   assert.equal(stored.customRoot.preserved, true);
   console.log("PASS: task persistence and unknown-field preservation after reload");
