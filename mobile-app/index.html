@@ -2921,7 +2921,7 @@ function renderCalendarGrid(){
 function renderCalendarOrganization(){
  const core=calendarCore();if(!core)return;
  const groups=core.organization(data,localDay()),labels={today:"Aujourd’hui",thisWeek:"Cette semaine",overdue:"En retard",upcoming:"À venir",noDate:"Sans date"};
- const items=(groups[calendarScope]||[]).map(x=>({...x,startDate:x.date||"",endDate:x.date||"",time:x.time||null,done:false}));
+ const items=(groups[calendarScope]||[]).map(x=>({...x,startDate:x.date||"",endDate:x.date||"",time:x.time||null,done:!!x.done}));
  $("calendarPeriodLabel").textContent=labels[calendarScope]||"Organisation";
  $("calendarGrid").innerHTML="";
  $("calendarSelected").innerHTML=renderCalendarList(items,labels[calendarScope]||"Organisation",true);
