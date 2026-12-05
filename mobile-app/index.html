@@ -2013,7 +2013,7 @@ try{
  storageRecoveryRaw=localStorage.getItem(KEY);
  data=storageRecoveryRaw===null?null:JSON.parse(storageRecoveryRaw);
  if(storageRecoveryRaw===null)data={tasks:[],goals:[],notes:[],health:[]};
- if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Structure locale invalide");
+ if(!data||typeof data!=="object"||Array.isArray(data)||!Array.isArray(data.tasks)||!Array.isArray(data.goals)||!Array.isArray(data.notes))throw new Error("Structure locale invalide");
 }catch(error){
  data={tasks:[],goals:[],notes:[],health:[]};
  if(storageRecoveryRaw!==null){
