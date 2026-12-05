@@ -3129,8 +3129,9 @@ $("backupImport").onchange=async e=>{
   const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
   createLocalRestorePoint("avant restauration JSON");
   try{
-   localStorage.setItem(KEY,JSON.stringify(restored));
-   data=restored;markLocalMutation();render();
+   data=restored;
+   if(!save())throw new Error("L’enregistrement local a échoué.");
+   render();
    status.textContent="Restauration réussie : "+summary+". Le point de restauration précédent est disponible à l’export.";
   }catch(storageError){
    data=previousData;localUpdatedAt=previousTime;
@@ -3358,12 +3359,12 @@ initAccountUI();restoreAccountSession();
 $("resetSession").onclick=()=>{
  if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
  if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
- const previousData=data;
+ const previousData=data,previousTime=localUpdatedAt;
  try{createLocalRestorePoint("avant réinitialisation")}
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
  const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
- if(!save()){data=previousData;render();$("resetStatus").textContent="Réinitialisation annulée : l’enregistrement local a échoué. Les données en mémoire ont été rétablies.";return}
+ if(!save()){data=previousData;localUpdatedAt=previousTime;try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}render();$("resetStatus").textContent="Réinitialisation annulée : l’enregistrement local a échoué. Les données en mémoire ont été rétablies.";return}
  render();$("resetStatus").textContent="INES-OS a été réinitialisé. Le point de restauration précédent peut être exporté.";
 };
 
