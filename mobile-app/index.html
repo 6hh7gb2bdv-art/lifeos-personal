@@ -2007,6 +2007,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 const KEY="lifeos-mobile-v1";
 const STORAGE_RECOVERY_KEY=KEY+"-recovery";
+function storageGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("INES-OS: lecture du stockage impossible",key,error);return null}}
 let data,storageRecoveryRaw=null,storageRecoveryNotice="",storageWriteBlocked=false;
 try{
  storageRecoveryRaw=localStorage.getItem(KEY);
@@ -2039,7 +2040,7 @@ const $=id=>document.getElementById(id);
 
 /* INES-OS procedural audio + haptics */
 const SFX_KEY="ines-os-sfx-v1";
-let sfxEnabled=localStorage.getItem(SFX_KEY)!=="off";
+let sfxEnabled=storageGet(SFX_KEY)!=="off";
 let audioContext=null;
 let audioReady=false;
 function initAudio(){
@@ -2097,7 +2098,7 @@ function syncSFXButton(){
 }
 $("sfxToggle").onclick=()=>{
  sfxEnabled=!sfxEnabled;
- localStorage.setItem(SFX_KEY,sfxEnabled?"on":"off");
+ try{localStorage.setItem(SFX_KEY,sfxEnabled?"on":"off")}catch(error){console.warn("INES-OS: préférence sonore non enregistrée",error)}
  if(sfxEnabled)unlockAudio();
  syncSFXButton();
 };
@@ -2113,7 +2114,7 @@ function telegramItems(){
  return tasks.concat(habits);
 }
 async function telegramSync(){
- const account=localStorage.getItem(TELEGRAM_ACCOUNT_KEY);
+ const account=storageGet(TELEGRAM_ACCOUNT_KEY);
  if(!account||telegramSyncBusy||!navigator.onLine)return;
  telegramSyncBusy=true;
  try{
@@ -2131,14 +2132,14 @@ const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
 const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
-let localUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
+let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
 let cloudStatusLabel="Hors ligne";
 
-function accountToken(){return localStorage.getItem(ACCOUNT_TOKEN_KEY)||""}
-function accountUsername(){return localStorage.getItem(ACCOUNT_USERNAME_KEY)||""}
+function accountToken(){return storageGet(ACCOUNT_TOKEN_KEY)||""}
+function accountUsername(){return storageGet(ACCOUNT_USERNAME_KEY)||""}
 function accountSetStatus(value){
  cloudStatusLabel=value;
  const status=$("accountCloudStatus");
@@ -2197,7 +2198,7 @@ function preserveCloudConflict(localData,localTime,remoteTime){
  return conflict;
 }
 function exportCloudConflict(){
- const raw=localStorage.getItem(CLOUD_CONFLICT_KEY);
+ const raw=storageGet(CLOUD_CONFLICT_KEY);
  if(!raw){accountSetMessage("Aucune copie locale en conflit disponible.");return}
  const blob=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="ines-os-cloud-conflict.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -2271,7 +2272,7 @@ async function pushLocalCloudState(){
   }else{
    if(localUpdatedAt===snapshotTime&&result.updatedAt){
     localUpdatedAt=result.updatedAt;
-    localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+    try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: accusé de synchronisation non persistant",error)}
    }
    accountSetStatus("Synchronisé");
    if(localUpdatedAt!==snapshotTime)cloudSyncQueued=true;
@@ -2639,7 +2640,6 @@ function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
-data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
 renderProgression();
 if(currentPage==="home"){
 const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
@@ -2656,7 +2656,7 @@ const filter=$("taskFilter")?.value||"open";const today=parisCalendarDay();let v
 
 }
 if(currentPage==="work"){
- const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
+ const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
 document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId);const target=Number(prompt("Budget total nécessaire (€) :",current?current.target:""));if(!Number.isFinite(target)||target<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,target,current:0,deadline:g.deadline,goalId:g.id};data.finance.savings.unshift(s);g.savingId=s.id}else{s.target=target;s.name="Budget — "+g.name;s.deadline=g.deadline}save();render()});
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
@@ -2891,7 +2891,7 @@ function renderSleepAnnualChart(){
  Object.keys(data.healthRoutineLogs).forEach(day=>{if(/^\d{4}-\d{2}-\d{2}$/.test(day)){const y=Number(day.slice(0,4));if(routineSleepIsValidated(data.healthRoutineLogs[day])&&routineSleepHours(data.healthRoutineLogs[day])!==null)years.add(y)}});
  const sortedYears=[...years].sort((a,b)=>b-a);if(!sortedYears.includes(sleepChartYear))sleepChartYear=sortedYears[0];
  yearSelect.innerHTML=sortedYears.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=String(sleepChartYear);
- const start=new Date(sleepChartYear,0,1,12),end=new Date(sleepChartYear+1,0,1,12),days=Math.round((end-start)/86400000),today=routineToday(),goal=Number(data.healthRoutines.sleep.targetHours)||8;
+ const start=new Date(Date.UTC(sleepChartYear,0,1,12)),end=new Date(Date.UTC(sleepChartYear+1,0,1,12)),days=Math.round((end-start)/86400000),today=routineToday(),goal=Number(data.healthRoutines.sleep.targetHours)||8;
  const records=[];let total=0,count=0;
  for(let i=0;i<days;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=parisCalendarDay(d),log=data.healthRoutineLogs[key],hours=routineSleepIsValidated(log)?routineSleepHours(log):null;const valid=Number.isFinite(hours)&&hours!==null&&hours>=0&&hours<=24?hours:null;if(valid!==null){total+=valid;count++}records.push({key,hours:valid})}
  $("sleepAnnualAverage").textContent=count?formatSleepHours(total/count):"—";
@@ -3021,7 +3021,7 @@ function normalizeBackupPayload(payload){
  return restored;
 }
 $("exportCloudConflict").onclick=exportCloudConflict;
-if(localStorage.getItem(CLOUD_CONFLICT_KEY))$("exportCloudConflict").hidden=false;
+if(storageGet(CLOUD_CONFLICT_KEY))$("exportCloudConflict").hidden=false;
 $("backupImport").onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  const status=$("backupStatus");
@@ -3058,8 +3058,8 @@ if(storageRecoveryNotice){
  }
 }
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
-if(applyMissedDeadlines())save();
-if(archiveCompletedSavings())save();
+data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
+if(applyMissedDeadlines()||archiveCompletedSavings())save();
 render();
 (function openTelegramItem(){
  const params=new URLSearchParams(location.search);
@@ -3198,12 +3198,12 @@ $("savingForm").onsubmit=e=>{
 
 function localDay(d=new Date()){return parisCalendarDay(d)}
 function parisCalendarDay(d=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
-function habitScheduledOn(habit,day){const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];return days.includes(new Date(day+"T12:00:00").getDay())}
+function habitScheduledOn(habit,day){const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];return days.includes(new Date(day+"T12:00:00Z").getUTCDay())}
 function toggleHabitCompletion(habit,checked,today){if(!habitScheduledOn(habit,today)&&checked)return;if(!Array.isArray(habit.logs))habit.logs=[];if(!Array.isArray(habit.xpAwardedDays))habit.xpAwardedDays=[];const at=habit.logs.indexOf(today),eventId="habit-"+habit.id+"-"+today;if(checked){if(at<0)habit.logs.push(today);addAttributeEvent(eventId,habit.area||habit.domain,2,"habit",today);if(!habit.xpAwardedDays.includes(today)){const reward=5;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;habit.xpAwardedDays.push(today);logXP("gain",reward,"Habitude réalisée : "+habit.name)}}else if(at>=0){habit.logs.splice(at,1);data.attributeHistory=data.attributeHistory.filter(e=>e.id!==eventId);const awarded=habit.xpAwardedDays.indexOf(today);if(awarded>=0){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-5);habit.xpAwardedDays.splice(awarded,1);logXP("loss",5,"Habitude décochée : "+habit.name)}}save()}
 function renderHomeHabits(){
- data.habits.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
- const today=localDay(),scheduled=data.habits.map((habit,i)=>({habit,i})).filter(x=>habitScheduledOn(x.habit,today));
- $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,i})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
+ const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
+ const today=localDay(),scheduled=sortedHabits.filter(x=>habitScheduledOn(x.habit,today));
+ $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,index})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
  document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
 }
 function renderAttributeRadar(){
@@ -3227,14 +3227,14 @@ function renderAnnualHabitStats(){
  $("habitYearDetails").innerHTML=data.habits.map(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart,from=created>yearStart?created:yearStart,days=from<=today?Math.floor((new Date(today+"T12:00:00")-new Date(from+"T12:00:00"))/86400000)+1:0,done=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=today).length,rate=days?Math.round(done/days*100):0;return '<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div class="chart-head"><strong>'+safe(h.name)+'</strong><b>'+rate+'%</b></div><div class="bar"><span style="width:'+Math.min(100,rate)+'%"></span></div><small class="muted">'+done+' jour(s) réalisés sur '+days+' jour(s) possibles'+(h.time?' · '+safe(h.time):'')+'</small></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée.</p>';
 }
 function renderHabits(){
- data.habits.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
+ const sortedHabits=[...data.habits].sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
  const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
  const totals=days.map(day=>data.habits.filter(h=>habitScheduledOn(h,day)&&(h.logs||[]).includes(day)).length);
  const max=Math.max(1,data.habits.length);
  $("habitChart").innerHTML=totals.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
  $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
  $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+days.reduce((sum,day)=>sum+data.habits.filter(h=>habitScheduledOn(h,day)).length,0);
- $("habitList").innerHTML=data.habits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+i+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
+ $("habitList").innerHTML=sortedHabits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+i+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
  document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);renderProgression();renderHabits();renderHomeHabits()});
  document.querySelectorAll("[data-habit-edit]").forEach(btn=>btn.onclick=async()=>{
    const habit=data.habits[Number(btn.dataset.habitEdit)];if(!habit)return;
