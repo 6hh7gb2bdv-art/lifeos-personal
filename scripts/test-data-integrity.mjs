@@ -85,4 +85,59 @@ assert.match(worker, /Array\.from\(password\)\.length < 12/, "new cloud accounts
 assert.match(html, /accountMode==="register"&&Array\.from\(password\)\.length<12/, "registration UI must enforce the new password rule");
 assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy local data without a timestamp must not appear newer than cloud data by default");
 
-console.log("Data integrity tests passed: backup integrity, cloud revisions, local recovery, login reconciliation, render purity, and Paris calendar.");
+
+const readEnvelopeMatch = html.match(/async function readBackupEnvelope\(parsed\)\s*\{[\s\S]*?\n\}/);
+assert.ok(readEnvelopeMatch, "versioned backup envelope reader must exist");
+const envelopeFactory = new Function(
+  "backupDigest", "normalizeBackupPayload",
+  readEnvelopeMatch[0] + "; return readBackupEnvelope;"
+);
+const readBackupEnvelope = envelopeFactory(async () => "a".repeat(64), value => value);
+const validEnvelope = { app: "INES-OS", schemaVersion: 2, exportedAt: "2026-12-05T00:00:00.000Z", integrity: { algorithm: "SHA-256", digest: "a".repeat(64) }, data: { tasks: [] } };
+assert.deepEqual((await readBackupEnvelope(validEnvelope)).data, validEnvelope.data, "verified v2 backups should be accepted");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion: 3 }), /non prise en charge/, "future schema versions must be rejected");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "b".repeat(64) } }), /intégrité/, "modified backups must be rejected");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: null }), /empreinte/, "v2 backups without integrity metadata must be rejected");
+assert.match(html, /async function createLocalRestorePoint\(reason(?:,snapshotOverride)?\)/, "sensitive operations must create local restore points");
+assert.match(html, /createLocalRestorePoint\("avant restauration JSON"(?:,previousData)?\)/, "restore import must snapshot existing data first");
+assert.match(html, /createLocalRestorePoint\("avant réinitialisation"(?:,previousData)?\)/, "reset must snapshot existing data first");
+assert.match(html, /backupPreview/, "backup import must display a preview");
+assert.match(html, /schemaVersion:digest\?2:1/, "exports must use a version compatible with available integrity support");
+
+
+assert.match(html, /const RESTORE_POINT_LIMIT=3/, "local recovery history must be bounded");
+assert.match(html, /window\.indexedDB\.open\(RESTORE_POINT_DB_NAME,1\)/, "restore points should use IndexedDB rather than duplicate large snapshots in localStorage");
+assert.match(html, /store\.delete\(item\.id\)/, "old restore points must be pruned");
+assert.match(html, /await createLocalRestorePoint\("avant restauration JSON"(?:,previousData)?\)/, "JSON import must await durable restore-point creation");
+assert.match(html, /\$\("resetSession"\)\.onclick=async\(\)=>\s*\{[\s\S]*?await createLocalRestorePoint\("avant réinitialisation"(?:,previousData)?\)/, "reset must await durable restore-point creation");
+assert.match(html, /await createLocalRestorePoint\("avant remplacement par version cloud",localSnapshot\)/, "cloud snapshot replacement must be preceded by a durable restore point");
+assert.match(html, /await createLocalRestorePoint\("avant retour arrière",previousData\)/, "historical restore must preserve the state being replaced");
+assert.match(html, /if\(!save\(\)\)throw new Error\("L’enregistrement local a échoué\."\)/, "restore operations must use the canonical local save path");
+
+
+assert.doesNotMatch(html, /^\s*(?!await )applyCloudSnapshot\(result\.data/gm, "cloud snapshot replacement must await its recovery checkpoint");
+assert.match(html, /function cloudStateHasData\(value\)[\s\S]*?healthRoutines\?\.sleep\?\.targetHours/, "customized routine targets must be included in cloud reconciliation");
+assert.match(html, /async function restoreLocalRestorePoint|\$\("restoreRestorePoint"\)\.onclick=async/, "recovery points must be restorable from the app");
+assert.match(html, /RESTORE_POINT_LIMIT=3/, "recovery history must remain bounded");
+
+
+const versionOne = { app: "INES-OS", schemaVersion: 1, data: { tasks: [], goals: [] } };
+assert.equal((await readBackupEnvelope(versionOne)).version, 1, "version 1 backups must remain importable");
+const legacyBackup = { tasks: [], goals: [], notes: [], health: [] };
+assert.equal((await readBackupEnvelope(legacyBackup)).version, 0, "recognized legacy raw backups must remain importable");
+await assert.rejects(() => readBackupEnvelope({ unrelated: true }), /reconnues/, "unrelated JSON files must not be accepted as empty backups");
+
+const buildMatch = html.match(/async function buildBackupEnvelope\(snapshot\)\s*\{[\s\S]*?\n\}/);
+assert.ok(buildMatch, "backup envelope builder must exist");
+const buildEnvelope = new Function("backupDigest", buildMatch[0] + "; return buildBackupEnvelope;");
+const buildWithHash = await buildEnvelope(async () => "c".repeat(64))({ tasks: [] });
+assert.equal(buildWithHash.schemaVersion, 2, "SHA-256-capable exports must use schema version 2");
+assert.equal(buildWithHash.integrity.digest, "c".repeat(64));
+const buildWithoutHash = await buildEnvelope(async () => null)({ tasks: [] });
+assert.equal(buildWithoutHash.schemaVersion, 1, "exports without WebCrypto must remain importable as version 1");
+assert.equal(buildWithoutHash.integrity, undefined);
+
+assert.match(html, /for\(let count=Math\.min\(RESTORE_POINT_LIMIT,ordered\.length\);count>=1;count--\)/, "localStorage fallback should shrink the recovery ring when quota is limited");
+assert.match(html, /if\(localUpdatedAt!==snapshotTime\|\|JSON\.stringify\(data\)!==JSON\.stringify\(localSnapshot\)\)/, "cloud replacement must abort if local edits occur during checkpoint creation");
+
+console.log("Data integrity tests passed: versioned backups, restore history, rollback, cloud replacement, local recovery and Paris dates.");

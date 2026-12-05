@@ -1981,6 +1981,11 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <label class="stat" for="backupImport">Fichier de sauvegarde (.json)</label>
 <input class="import-file" id="backupImport" type="file" accept=".json,application/json">
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
+<div class="health-date" id="backupPreview" hidden aria-live="polite"></div>
+<div class="health-date" id="restorePointStatus" hidden aria-live="polite"></div>
+<select id="restorePointSelect" class="import-file" aria-label="Point de restauration local" hidden></select>
+<button type="button" class="secondary" id="exportRestorePoint" hidden>Exporter le point sélectionné</button>
+<button type="button" class="secondary" id="restoreRestorePoint" hidden>Restaurer le point sélectionné</button>
 <button type="button" class="secondary" id="exportRecovery" hidden>Exporter les données récupérées</button>
 <button type="button" class="secondary" id="exportCloudConflict" hidden>Exporter la copie locale en conflit</button>
 </div>
@@ -2135,7 +2140,7 @@ const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0;
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
@@ -2196,6 +2201,9 @@ function cloudStateHasData(value){
  const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
  if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
  if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
+ const sleepTarget=Number(value.healthRoutines?.sleep?.targetHours);
+ if(Number.isFinite(sleepTarget)&&sleepTarget!==8)return true;
+ if(Object.values(value.healthRoutines?.food||{}).some(target=>Number(target)>0))return true;
  const finance=value.finance||{};
  if(["transactions","savings","completedSavings"].some(key=>Array.isArray(finance[key])&&finance[key].length>0))return true;
  return Number(value.progression?.xp)>0||(value.progression?.events||[]).length>0;
@@ -2239,8 +2247,12 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.progression.events))state.progression.events=[];
  return state;
 }
-function applyCloudSnapshot(cloudData,updatedAt){
- const nextData=normalizeCloudState(cloudData);
+async function applyCloudSnapshot(cloudData,updatedAt){
+ const nextData=normalizeCloudState(cloudData),snapshotTime=localUpdatedAt,localSnapshot=JSON.parse(JSON.stringify(data));
+ if(JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
+  await createLocalRestorePoint("avant remplacement par version cloud",localSnapshot);
+  if(localUpdatedAt!==snapshotTime||JSON.stringify(data)!==JSON.stringify(localSnapshot))throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
+ }
  localStorage.setItem(KEY,JSON.stringify(nextData));
  data=nextData;
  localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
@@ -2273,9 +2285,10 @@ async function pushLocalCloudState(){
    body:JSON.stringify({data:snapshot,updatedAt:snapshotTime,baseUpdatedAt:cloudRevisionAt})
   });
   if(response.status===409&&result.conflict){
+   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
    if(localUpdatedAt===snapshotTime){
     preserveCloudConflict(snapshot,snapshotTime,result.updatedAt);
-    applyCloudSnapshot(result.data,result.updatedAt);
+    await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit résolu côté cloud. Une copie locale est exportable.");
    }else{
     cloudSyncQueued=true;
@@ -2325,13 +2338,13 @@ async function reconcileCloudSession(){
   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
   const localHasData=cloudStateHasData(data),remoteHasData=cloudStateHasData(result.data);
   if(remoteHasData&&!localHasData){
-   applyCloudSnapshot(result.data,result.updatedAt);
+   await applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Données cloud restaurées.");
   }else if(localHasData&&!remoteHasData){
    shouldPush=true;
   }else if(remoteHasData&&localHasData&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-   applyCloudSnapshot(result.data,result.updatedAt);
+   await applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
   }else if(!remoteHasData||localTime>remoteTime){
    shouldPush=true;
@@ -2339,7 +2352,7 @@ async function reconcileCloudSession(){
    const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
    if(localJSON!==remoteJSON){
     preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-    applyCloudSnapshot(result.data,result.updatedAt);
+    await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
    }else accountSetStatus("Synchronisé");
   }
@@ -2395,7 +2408,7 @@ function initAccountUI(){
     accountRender();
     await reconcileCloudSession();
    }else{
-    applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
+    await applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
     accountSetStatus("Synchronisé");
     accountRender();
    }
@@ -3013,7 +3026,157 @@ $("healthImport").onchange=async e=>{
  e.target.value="";
 };
 
-$("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+parisCalendarDay()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
+const LOCAL_RESTORE_POINT_KEY=KEY+"-restore-point-v1";
+const RESTORE_POINT_DB_NAME="ines-os-recovery-points-v1";
+const RESTORE_POINT_LIMIT=3;
+async function backupDigest(value){
+ if(!globalThis.crypto?.subtle)return null;
+ const bytes=new TextEncoder().encode(JSON.stringify(value));
+ const hash=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+ return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function buildBackupEnvelope(snapshot){
+ const digest=await backupDigest(snapshot);
+ return {app:"INES-OS",schemaVersion:digest?2:1,exportedAt:new Date().toISOString(),...(digest?{integrity:{algorithm:"SHA-256",digest}}:{}),data:snapshot};
+}
+function downloadJSON(value,filename){
+ const blob=new Blob([JSON.stringify(value,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function openRestorePointDB(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error("IndexedDB indisponible"));return}
+  let request;
+  try{request=window.indexedDB.open(RESTORE_POINT_DB_NAME,1)}catch(error){reject(error);return}
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains("points"))db.createObjectStore("points",{keyPath:"id"});
+  };
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Ouverture de la base de récupération impossible"));
+  request.onblocked=()=>reject(new Error("La base de récupération est bloquée par un autre onglet"));
+ });
+}
+function sortRestorePoints(points){return points.sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0))}
+async function listLocalRestorePoints(){
+ try{
+  const db=await openRestorePointDB();
+  const points=await new Promise((resolve,reject)=>{
+   const tx=db.transaction("points","readonly"),request=tx.objectStore("points").getAll();
+   request.onsuccess=()=>resolve(request.result||[]);
+   request.onerror=()=>reject(request.error||new Error("Lecture des points de récupération impossible"));
+   tx.onabort=()=>reject(tx.error||new Error("Lecture des points de récupération interrompue"));
+  });
+  db.close();
+  const legacy=storageGet(LOCAL_RESTORE_POINT_KEY);
+  if(legacy){try{const parsed=JSON.parse(legacy),legacyPoints=Array.isArray(parsed)?parsed:[parsed];legacyPoints.forEach(point=>{if(point&&point.id&&!points.some(x=>x.id===point.id))points.push(point)})}catch(_){}}
+  return sortRestorePoints(points).slice(0,RESTORE_POINT_LIMIT);
+ }catch(error){
+  const raw=storageGet(LOCAL_RESTORE_POINT_KEY);
+  if(!raw)return [];
+  try{const parsed=JSON.parse(raw);return sortRestorePoints(Array.isArray(parsed)?parsed:[parsed]).slice(0,RESTORE_POINT_LIMIT)}catch(_){return []}
+ }
+}
+async function storeLocalRestorePoint(point){
+ try{
+  const db=await openRestorePointDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("points","readwrite"),store=tx.objectStore("points");
+   store.put(point);
+   const request=store.getAll();
+   request.onsuccess=()=>{
+    const old=sortRestorePoints(request.result||[]).slice(RESTORE_POINT_LIMIT);
+    old.forEach(item=>store.delete(item.id));
+   };
+   request.onerror=()=>reject(request.error||new Error("Écriture du point de récupération impossible"));
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error("Écriture du point de récupération impossible"));
+   tx.onabort=()=>reject(tx.error||new Error("Écriture du point de récupération interrompue"));
+  });
+  db.close();
+ }catch(error){
+  try{
+   const raw=storageGet(LOCAL_RESTORE_POINT_KEY),parsed=raw?JSON.parse(raw):[],points=Array.isArray(parsed)?parsed:(parsed&&parsed.id?[parsed]:[]);
+   points.unshift(point);
+   const ordered=sortRestorePoints(points);let stored=false,lastError=error;
+   for(let count=Math.min(RESTORE_POINT_LIMIT,ordered.length);count>=1;count--){
+    try{localStorage.setItem(LOCAL_RESTORE_POINT_KEY,JSON.stringify(ordered.slice(0,count)));stored=true;break}
+    catch(storageError){lastError=storageError}
+   }
+   if(!stored)throw lastError;
+  }catch(storageError){throw new Error("Impossible de créer un point de récupération local : "+(storageError.message||error.message))}
+ }
+}
+async function refreshRestorePointUI(){
+ const points=await listLocalRestorePoints(),select=$("restorePointSelect"),status=$("restorePointStatus");
+ select.replaceChildren();
+ points.forEach(point=>{
+  const option=document.createElement("option");
+  option.value=point.id;
+  option.textContent=new Date(point.createdAt).toLocaleString("fr-FR")+" — "+String(point.reason||"Point automatique");
+  select.appendChild(option);
+ });
+ const available=points.length>0;
+ select.hidden=!available;
+ $("exportRestorePoint").hidden=!available;
+ $("restoreRestorePoint").hidden=!available;
+ status.hidden=!available;
+ status.textContent=available?points.length+" point(s) de récupération conservé(s), maximum "+RESTORE_POINT_LIMIT+".":"";
+}
+async function createLocalRestorePoint(reason,snapshotOverride){
+ const raw=storageGet(KEY);
+ let snapshot=snapshotOverride;
+ if(snapshot===undefined){try{snapshot=raw===null?JSON.parse(JSON.stringify(data)):JSON.parse(raw)}catch(_){snapshot=JSON.parse(JSON.stringify(data))}}
+ const point={id:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2),app:"INES-OS",schemaVersion:2,kind:"local-restore-point",reason,createdAt:new Date().toISOString(),data:JSON.parse(JSON.stringify(snapshot))};
+ await storeLocalRestorePoint(point);
+ await refreshRestorePointUI();
+ return point;
+}
+async function selectedLocalRestorePoint(){
+ const points=await listLocalRestorePoints();
+ return points.find(point=>point.id===$("restorePointSelect").value)||points[0]||null;
+}
+$("exportRestorePoint").onclick=async()=>{
+ try{
+  const point=await selectedLocalRestorePoint();
+  if(!point){$("backupStatus").textContent="Aucun point de restauration local disponible.";return}
+  const backup=await buildBackupEnvelope(point.data);
+  downloadJSON(backup,"ines-os-restore-point-"+parisCalendarDay()+".json");
+  $("backupStatus").textContent="Point de restauration exporté ("+point.reason+").";
+ }catch(error){$("backupStatus").textContent="Export du point de restauration impossible : "+error.message}
+};
+$("restoreRestorePoint").onclick=async()=>{
+ const point=await selectedLocalRestorePoint();
+ if(!point){$("backupStatus").textContent="Aucun point de restauration local disponible.";return}
+ if(!confirm("Restaurer le point du "+new Date(point.createdAt).toLocaleString("fr-FR")+" ? Un nouveau point sera créé avec l’état actuel avant le retour arrière."))return;
+ let previous,previousData,previousTime;
+ try{
+  const restored=normalizeBackupPayload(point.data);
+  previous=localStorage.getItem(KEY);previousData=JSON.parse(JSON.stringify(data));previousTime=localUpdatedAt;
+  await createLocalRestorePoint("avant retour arrière",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité. Le retour arrière a été interrompu.");
+  data=restored;
+  if(!save())throw new Error("L’enregistrement local a échoué.");
+  render();
+  $("backupStatus").textContent="Point de restauration appliqué. L’état précédent reste conservé dans l’historique.";
+ }catch(error){
+  if(previousData!==undefined){
+   data=previousData;localUpdatedAt=previousTime;
+   try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+  }
+  $("backupStatus").textContent="Retour arrière impossible : "+error.message;
+ }
+};
+$("export").onclick=async()=>{
+ const button=$("export");button.disabled=true;
+ try{
+  const snapshot=JSON.parse(JSON.stringify(data)),backup=await buildBackupEnvelope(snapshot);
+  downloadJSON(backup,"ines-os-backup-"+parisCalendarDay()+".json");
+  $("backupStatus").textContent="Sauvegarde complète créée : "+new Date().toLocaleString("fr-FR")+(backup.integrity?" · intégrité SHA-256 incluse":" · empreinte non disponible dans ce navigateur");
+ }catch(error){$("backupStatus").textContent="Export impossible : "+error.message}
+ finally{button.disabled=false}
+};
+refreshRestorePointUI().catch(error=>{$("restorePointStatus").hidden=false;$("restorePointStatus").textContent="Historique local indisponible : "+error.message});
 setTimeout(telegramSync,2500);setInterval(telegramSync,30000);
 $("telegramGenerateCode").onclick=async()=>{
  const button=$("telegramGenerateCode"),status=$("telegramLinkStatus");
@@ -3054,28 +3217,58 @@ function normalizeBackupPayload(payload){
  }
  if(restored.progression.events===undefined)restored.progression.events=[];
  else if(!Array.isArray(restored.progression.events))throw new Error("Le contenu « progression.events » est invalide. Aucune donnée n’a été modifiée.");
- if(!Number.isFinite(restored.progression.xp))restored.progression.xp=0;
+ if(restored.progression.xp===undefined)restored.progression.xp=0;
+ else if(!Number.isFinite(restored.progression.xp))throw new Error("La progression XP est invalide. Aucune donnée n’a été modifiée.");
+ if(restored.attributeHistoryInitialized!==undefined&&typeof restored.attributeHistoryInitialized!=="boolean")throw new Error("Le marqueur d’historique des attributs est invalide.");
  return restored;
 }
 $("exportCloudConflict").onclick=exportCloudConflict;
 if(storageGet(CLOUD_CONFLICT_KEY))$("exportCloudConflict").hidden=false;
+async function readBackupEnvelope(parsed){
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Fichier JSON invalide.");
+ let payload=parsed,version=0,exportedAt=null;
+ if(Object.prototype.hasOwnProperty.call(parsed,"app")){
+  if(!["INES-OS","LifeOS"].includes(parsed.app))throw new Error("Cette sauvegarde ne provient pas d’INES-OS.");
+  version=Number(parsed.schemaVersion);
+  if(!Number.isInteger(version)||version<1||version>2)throw new Error("Version de sauvegarde non prise en charge : "+String(parsed.schemaVersion)+".");
+  if(!Object.prototype.hasOwnProperty.call(parsed,"data"))throw new Error("Le contenu de la sauvegarde est absent.");
+  payload=parsed.data;exportedAt=parsed.exportedAt||null;
+  if(version>=2){
+   if(!parsed.integrity||parsed.integrity.algorithm!=="SHA-256"||typeof parsed.integrity.digest!=="string"||! /^[a-f0-9]{64}$/i.test(parsed.integrity.digest))throw new Error("L’empreinte d’intégrité de cette sauvegarde est absente ou invalide.");
+   const actual=await backupDigest(payload);
+   if(!actual)throw new Error("Ce navigateur ne permet pas de vérifier l’intégrité SHA-256.");
+   if(actual!==parsed.integrity.digest)throw new Error("Échec du contrôle d’intégrité : le fichier a pu être modifié ou endommagé.");
+  }
+ }else{
+  const legacyKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
+  if(!legacyKeys.some(key=>Object.prototype.hasOwnProperty.call(parsed,key)))throw new Error("Ce fichier ne contient pas de données de sauvegarde INES-OS reconnues.");
+ }
+ return {data:normalizeBackupPayload(payload),version,exportedAt};
+}
 $("backupImport").onchange=async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
- const status=$("backupStatus");
+ const status=$("backupStatus"),preview=$("backupPreview");
  try{
   if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");
   const parsed=JSON.parse(await file.text());
-  const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;
-  const restored=normalizeBackupPayload(payload);
-  if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;
-  const previous=localStorage.getItem(KEY),previousData=data;
+  const backup=await readBackupEnvelope(parsed),restored=backup.data;
+  const summary="Version "+(backup.version||"historique")+" · "+restored.tasks.length+" action(s) · "+restored.goals.length+" objectif(s) · "+restored.habits.length+" habitude(s) · "+restored.notes.length+" entrée(s) de journal · "+restored.health.length+" mesure(s) santé · "+Object.keys(restored.healthRoutineLogs).length+" jour(s) de routines · "+restored.progression.events.length+" événement(s) XP · "+restored.finance.savings.length+" épargne(s) active(s) · "+restored.finance.completedSavings.length+" épargne(s) accomplie(s) · "+restored.attributeHistory.length+" événement(s) d’attribut";
+  preview.hidden=false;preview.textContent="Aperçu du fichier : "+summary+(backup.exportedAt?" · exporté le "+new Date(backup.exportedAt).toLocaleString("fr-FR"):"");
+  status.textContent="Fichier vérifié. Confirme la restauration après lecture de l’aperçu.";
+  if(!confirm("Aperçu de la sauvegarde\n\n"+summary+"\n\nLa restauration remplacera les données locales. Un point de restauration automatique sera créé avant l’opération. Continuer ?"))return;
+  const previous=localStorage.getItem(KEY),previousData=JSON.parse(JSON.stringify(data)),previousTime=localUpdatedAt;
+  await createLocalRestorePoint("avant restauration JSON",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité. La restauration a été interrompue.");
   try{
-   localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();
-   status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";
+   data=restored;
+   if(!save())throw new Error("L’enregistrement local a échoué.");
+   render();
+   status.textContent="Restauration réussie : "+summary+". Le point de restauration précédent est disponible à l’export.";
   }catch(storageError){
-   data=previousData;
+   data=previousData;localUpdatedAt=previousTime;
    if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);
-   throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");
+   try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+   throw new Error("La restauration a échoué. Les données précédentes ont été rétablies : "+storageError.message);
   }
  }catch(error){status.textContent="Restauration impossible : "+error.message}
  finally{e.target.value=""}
@@ -3294,7 +3487,25 @@ function renderHabits(){
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;const selectedDays=[...document.querySelectorAll('input[name="habitDay"]:checked')].map(x=>Number(x.value));if(!selectedDays.length){alert("Sélectionne au moins un jour.");return}data.habits.unshift({id:Date.now()+Math.random(),name,area:$("habitArea").value,time:$("habitTime").value||null,days:selectedDays,createdAt:Date.now(),logs:[],xpAwardedDays:[]});$("habitName").value="";$("habitTime").value="";save();renderHabits();renderHomeHabits();renderAnnualHabitStats()};
 initAccountUI();restoreAccountSession();
-$("resetSession").onclick=()=>{if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Exporte une sauvegarde avant de continuer. Cette action est irréversible."))return;if(prompt("Pour confirmer, écris RESET")!=="RESET")return;const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};data=fresh;save();render();$("resetStatus").textContent="INES-OS a été réinitialisé sur cet appareil."};
+$("resetSession").onclick=async()=>{
+ if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
+ if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
+ let previousData,previousTime,previousRaw;
+ try{
+  previousData=JSON.parse(JSON.stringify(data));previousTime=localUpdatedAt;previousRaw=localStorage.getItem(KEY);
+  await createLocalRestorePoint("avant réinitialisation",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité.");
+ }
+ catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
+ const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
+ data=fresh;
+ if(!save()){
+  data=previousData;localUpdatedAt=previousTime;
+  try{if(previousRaw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previousRaw);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+  render();$("resetStatus").textContent="Réinitialisation annulée : l’enregistrement local a échoué. Les données précédentes ont été rétablies.";return
+ }
+ render();$("resetStatus").textContent="INES-OS a été réinitialisé. Le point de restauration précédent peut être exporté.";
+};
 
 </script>
 
