@@ -3029,7 +3029,7 @@ function healthGoalDirectionMatches(g){
 }
 function healthGoalIsAchieved(g){
  const target=healthNumber(g?.target),current=healthNumber(g?.current);
- if(target===null||current===null)return false;
+ if(target===null||current===null||!healthGoalDirectionMatches(g))return false;
  return healthGoalDirection(g)==="decrease"?current<=target:current>=target;
 }
 function healthGoalProgress(g){
