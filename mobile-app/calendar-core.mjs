@@ -15,14 +15,14 @@ function parisDay(timestamp){
 function projectCalendar(data,from,to){
  if(!validDay(from)||!validDay(to)||from>to)throw new TypeError("Invalid calendar range");
  const items=[];
- list(data.tasks).forEach(task=>{if(!task.abandonedAt&&task.deadline&&validDay(task.deadline)&&task.deadline>=from&&task.deadline<=to)items.push({id:"task:"+task.id,source:"task",sourceId:task.id,type:"Action",title:task.text,startDate:task.deadline,endDate:task.deadline,time:task.time||null,priority:task.priority||"normal",done:!!task.done,abandoned:!!task.abandonedAt})});
+ list(data.tasks).forEach(task=>{if(!task.abandonedAt&&task.deadline&&validDay(task.deadline)&&task.deadline>=from&&task.deadline<=to)items.push({id:"task:"+task.id,source:"task",sourceId:task.id,type:"Action",title:task.text,area:task.area||"Personnel",startDate:task.deadline,endDate:task.deadline,time:task.time||null,priority:task.priority||"normal",done:!!task.done,abandoned:!!task.abandonedAt})});
  [...list(data.goals),...list(data.completedGoals)].forEach(goal=>{
-  if(goal.deadline&&validDay(goal.deadline)&&goal.deadline>=from&&goal.deadline<=to)items.push({id:"goal:"+goal.id,source:"goal",sourceId:goal.id,type:"Objectif",title:goal.name,startDate:goal.deadline,endDate:goal.deadline,time:null,done:!!goal.completedAt});
-  list(goal.steps).forEach(step=>{if(step.deadline&&validDay(step.deadline)&&step.deadline>=from&&step.deadline<=to)items.push({id:"step:"+goal.id+":"+step.id,source:"step",sourceId:goal.id,stepId:step.id,type:"Étape",title:step.text,context:goal.name,startDate:step.deadline,endDate:step.deadline,time:step.time||null,done:!!step.done})});
+  if(goal.deadline&&validDay(goal.deadline)&&goal.deadline>=from&&goal.deadline<=to)items.push({id:"goal:"+goal.id,source:"goal",sourceId:goal.id,type:"Objectif",title:goal.name,area:goal.area||"Personnel",startDate:goal.deadline,endDate:goal.deadline,time:null,done:!!goal.completedAt});
+  list(goal.steps).forEach(step=>{if(step.deadline&&validDay(step.deadline)&&step.deadline>=from&&step.deadline<=to)items.push({id:"step:"+goal.id+":"+step.id,source:"step",sourceId:goal.id,stepId:step.id,type:"Étape",title:step.text,area:step.area||goal.area||"Personnel",context:goal.name,startDate:step.deadline,endDate:step.deadline,time:step.time||null,done:!!step.done})});
  });
  list(data.habits).forEach(habit=>{
   const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];
-  daysBetween(from,to).forEach(day=>{if(days.includes(weekday(day)))items.push({id:"habit:"+habit.id+":"+day,source:"habit",sourceId:habit.id,type:"Habitude",title:habit.name,startDate:day,endDate:day,time:habit.time||null,done:list(habit.logs).includes(day),recurring:true})});
+  daysBetween(from,to).forEach(day=>{if(days.includes(weekday(day)))items.push({id:"habit:"+habit.id+":"+day,source:"habit",sourceId:habit.id,type:"Habitude",title:habit.name,area:habit.area||habit.domain||"Personnel",startDate:day,endDate:day,time:habit.time||null,done:list(habit.logs).includes(day),recurring:true})});
  });
  list(data.calendarEvents).forEach(event=>{
   const start=validDay(event.startDate)?event.startDate:null,end=event.endDate==null||event.endDate===""?start:validDay(event.endDate)?event.endDate:null;
