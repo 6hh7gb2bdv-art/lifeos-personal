@@ -120,4 +120,24 @@ assert.match(html, /function cloudStateHasData\(value\)[\s\S]*?healthRoutines\?\
 assert.match(html, /async function restoreLocalRestorePoint|\$\("restoreRestorePoint"\)\.onclick=async/, "recovery points must be restorable from the app");
 assert.match(html, /RESTORE_POINT_LIMIT=3/, "recovery history must remain bounded");
 
+
+const versionOne = { app: "INES-OS", schemaVersion: 1, data: { tasks: [], goals: [] } };
+assert.equal((await readBackupEnvelope(versionOne)).version, 1, "version 1 backups must remain importable");
+const legacyBackup = { tasks: [], goals: [], notes: [], health: [] };
+assert.equal((await readBackupEnvelope(legacyBackup)).version, 0, "recognized legacy raw backups must remain importable");
+await assert.rejects(() => readBackupEnvelope({ unrelated: true }), /reconnues/, "unrelated JSON files must not be accepted as empty backups");
+
+const buildMatch = html.match(/async function buildBackupEnvelope\(snapshot\)\s*\{[\s\S]*?\n\}/);
+assert.ok(buildMatch, "backup envelope builder must exist");
+const buildEnvelope = new Function("backupDigest", buildMatch[0] + "; return buildBackupEnvelope;");
+const buildWithHash = await buildEnvelope(async () => "c".repeat(64))({ tasks: [] });
+assert.equal(buildWithHash.schemaVersion, 2, "SHA-256-capable exports must use schema version 2");
+assert.equal(buildWithHash.integrity.digest, "c".repeat(64));
+const buildWithoutHash = await buildEnvelope(async () => null)({ tasks: [] });
+assert.equal(buildWithoutHash.schemaVersion, 1, "exports without WebCrypto must remain importable as version 1");
+assert.equal(buildWithoutHash.integrity, undefined);
+
+assert.match(html, /for\(let count=Math\.min\(RESTORE_POINT_LIMIT,ordered\.length\);count>=1;count--\)/, "localStorage fallback should shrink the recovery ring when quota is limited");
+assert.match(html, /if\(localUpdatedAt!==snapshotTime\|\|JSON\.stringify\(data\)!==JSON\.stringify\(localSnapshot\)\)/, "cloud replacement must abort if local edits occur during checkpoint creation");
+
 console.log("Data integrity tests passed: versioned backups, restore history, rollback, cloud replacement, local recovery and Paris dates.");
