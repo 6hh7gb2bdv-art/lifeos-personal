@@ -74,4 +74,15 @@ assert.ok(routineData.healthRoutineLogs["2026-12-05"], "explicit routine actions
 assert.match(html, /const day=routineToday\(\),log=routineLog\(day,false\)/, "health routine rendering must use a non-mutating read");
 assert.match(html, /!Array\.isArray\(data\.tasks\)\|\|!Array\.isArray\(data\.goals\)\|\|!Array\.isArray\(data\.notes\)/, "invalid local state shapes must be preserved for recovery");
 
-console.log("Data integrity tests passed: backups, cloud CAS, local writes, render purity, and Paris calendar.");
+
+const hasDataMatch = html.match(/function cloudStateHasData\(value\)\s*\{[\s\S]*?\n\}/);
+assert.ok(hasDataMatch, "cloud data detector must exist");
+const cloudStateHasData = new Function(hasDataMatch[0] + "; return cloudStateHasData;")();
+assert.equal(cloudStateHasData({ tasks: [], goals: [], notes: [], health: [] }), false, "empty local installations must not be treated as user data");
+assert.equal(cloudStateHasData({ tasks: [{ id: "local" }], goals: [] }), true, "existing local records must be recognized");
+assert.match(html, /if\(accountMode==="login"\)\s*\{[\s\S]*?await reconcileCloudSession\(\)/, "login must reconcile local and cloud state instead of blindly applying cloud data");
+assert.match(worker, /Array\.from\(password\)\.length < 12/, "new cloud accounts must require stronger passwords");
+assert.match(html, /accountMode==="register"&&Array\.from\(password\)\.length<12/, "registration UI must enforce the new password rule");
+assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy local data without a timestamp must not appear newer than cloud data by default");
+
+console.log("Data integrity tests passed: backup integrity, cloud revisions, local recovery, login reconciliation, render purity, and Paris calendar.");
