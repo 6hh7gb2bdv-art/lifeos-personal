@@ -108,10 +108,10 @@ assert.match(html, /schemaVersion:digest\?2:1/, "exports must use a version comp
 assert.match(html, /const RESTORE_POINT_LIMIT=3/, "local recovery history must be bounded");
 assert.match(html, /window\.indexedDB\.open\(RESTORE_POINT_DB_NAME,1\)/, "restore points should use IndexedDB rather than duplicate large snapshots in localStorage");
 assert.match(html, /store\.delete\(item\.id\)/, "old restore points must be pruned");
-assert.match(html, /await createLocalRestorePoint\("avant restauration JSON"\)/, "JSON import must await durable restore-point creation");
-assert.match(html, /\$\("resetSession"\)\.onclick=async\(\)=>\s*\{[\s\S]*?await createLocalRestorePoint\("avant réinitialisation"\)/, "reset must await durable restore-point creation");
-assert.match(html, /await createLocalRestorePoint\("avant remplacement par version cloud"\)/, "cloud snapshot replacement must be preceded by a durable restore point");
-assert.match(html, /await createLocalRestorePoint\("avant retour arrière"\)/, "historical restore must preserve the state being replaced");
+assert.match(html, /await createLocalRestorePoint\("avant restauration JSON"(?:,previousData)?\)/, "JSON import must await durable restore-point creation");
+assert.match(html, /\$\("resetSession"\)\.onclick=async\(\)=>\s*\{[\s\S]*?await createLocalRestorePoint\("avant réinitialisation"(?:,previousData)?\)/, "reset must await durable restore-point creation");
+assert.match(html, /await createLocalRestorePoint\("avant remplacement par le cloud",localSnapshot\)/, "cloud snapshot replacement must be preceded by a durable restore point");
+assert.match(html, /await createLocalRestorePoint\("avant retour arrière",previousData\)/, "historical restore must preserve the state being replaced");
 assert.match(html, /if\(!save\(\)\)throw new Error\("L’enregistrement local a échoué\."\)/, "restore operations must use the canonical local save path");
 
 console.log("Data integrity tests passed: versioned backups, restore history, rollback, cloud replacement, local recovery and Paris dates.");
