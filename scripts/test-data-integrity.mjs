@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("mobile-app/index.html", "utf8");
 const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*?\n\}/);
 assert.ok(match, "normalizeBackupPayload must exist in the application source");
-const normalizeBackupPayload = new Function(`${match[0]}; return normalizeBackupPayload;`)();
+const normalizeBackupPayload = new Function(match[0] + "; return normalizeBackupPayload;")();
 
 const complete = {
   tasks: [{ id: "task-1" }],
@@ -18,14 +18,16 @@ const complete = {
   futureModule: { retained: true }
 };
 const restored = normalizeBackupPayload(complete);
-for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "finance", "progression", "futureModule"]) {\n  assert.deepEqual(restored[key], complete[key], `field ${key} must survive restoration`);\n}
+for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "finance", "progression", "futureModule"]) {
+  assert.deepEqual(restored[key], complete[key], "field " + key + " must survive restoration");
+}
 assert.notEqual(restored, complete, "restoration must produce an independent object");
 assert.notEqual(restored.tasks, complete.tasks, "nested arrays must be cloned");
 
 const legacy = normalizeBackupPayload({ tasks: [{ id: "legacy" }], goals: [] });
 assert.deepEqual(legacy.tasks, [{ id: "legacy" }]);
 for (const key of ["completedGoals", "habits", "notes", "health", "healthGoals", "healthTrackers", "attributeHistory"]) {
-  assert.deepEqual(legacy[key], [], `legacy backup should default ${key}`);
+  assert.deepEqual(legacy[key], [], "legacy backup should default " + key);
 }
 assert.deepEqual(legacy.healthRoutines, {});
 assert.deepEqual(legacy.healthRoutineLogs, {});
@@ -33,18 +35,7 @@ assert.deepEqual(legacy.finance, { transactions: [], savings: [], completedSavin
 assert.deepEqual(legacy.progression.events, []);
 assert.equal(legacy.progression.xp, 0);
 
-for (const invalid of [
-  null,
-  [],
-  { tasks: "not-an-array" },
-  { attributeHistory: {} },
-  { finance: [] },
-  { finance: { transactions: {} } },
-  { progression: [] },
-  { progression: { events: {} } },
-  { healthRoutines: [] },
-  { healthRoutineLogs: [] }
-]) {
+for (const invalid of [null, [], { tasks: "not-an-array" }, { attributeHistory: {} }, { finance: [] }, { finance: { transactions: {} } }, { progression: [] }, { progression: { events: {} } }, { healthRoutines: [] }, { healthRoutineLogs: [] }]) {
   assert.throws(() => normalizeBackupPayload(invalid), "invalid backup structures must be rejected");
 }
 
