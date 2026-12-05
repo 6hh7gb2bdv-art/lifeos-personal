@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const html=readFileSync(new URL("../mobile-app/index.html",import.meta.url),"utf8");
 assert.match(html, /abandonedAt:t\.abandonedAt\|\|null/, "task abandonment must be serialized for bidirectional synchronization");
 assert.match(html, /status:t\.abandonedAt\?"CANCELLED"/, "abandoned tasks must not be sent as pending tasks");
-assert.match(html, /hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
+assert.match(html, /Object\.prototype\.hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
 assert.match(html, /const nextDeadline=input\.value\|\|null/, "calendar must allow clearing a source deadline");
 assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)\)"/, "compact editor actions must use a bounded two-column grid");
 const data={
