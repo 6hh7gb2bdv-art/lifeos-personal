@@ -85,4 +85,24 @@ assert.match(worker, /Array\.from\(password\)\.length < 12/, "new cloud accounts
 assert.match(html, /accountMode==="register"&&Array\.from\(password\)\.length<12/, "registration UI must enforce the new password rule");
 assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy local data without a timestamp must not appear newer than cloud data by default");
 
-console.log("Data integrity tests passed: backup integrity, cloud revisions, local recovery, login reconciliation, render purity, and Paris calendar.");
+
+const readEnvelopeMatch = html.match(/async function readBackupEnvelope\(parsed\)\s*\{[\s\S]*?\n\}/);
+assert.ok(readEnvelopeMatch, "versioned backup envelope reader must exist");
+const tamperedData = { tasks: [] };
+const envelopeFactory = new Function(
+  "backupDigest", "normalizeBackupPayload",
+  readEnvelopeMatch[0] + "; return readBackupEnvelope;"
+);
+const readBackupEnvelope = envelopeFactory(async value => value === tamperedData ? "wrong" : "valid-digest", value => value);
+const validEnvelope = { app: "INES-OS", schemaVersion: 2, exportedAt: "2026-12-05T00:00:00.000Z", integrity: { algorithm: "SHA-256", digest: "valid-digest" }, data: { tasks: [] } };
+assert.deepEqual((await readBackupEnvelope(validEnvelope)).data, validEnvelope.data, "verified v2 backups should be accepted");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion: 3 }), /non prise en charge/, "future schema versions must be rejected");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "invalid" } }), /intégrité/, "modified backups must be rejected");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: null }), /empreinte/, "v2 backups without integrity metadata must be rejected");
+assert.match(html, /function createLocalRestorePoint\(reason\)/, "sensitive operations must create local restore points");
+assert.match(html, /createLocalRestorePoint\("avant restauration JSON"\)/, "restore import must snapshot existing data first");
+assert.match(html, /createLocalRestorePoint\("avant réinitialisation"\)/, "reset must snapshot existing data first");
+assert.match(html, /backupPreview/, "backup import must display a preview");
+assert.match(html, /schemaVersion:digest\?2:1/, "exports must use a version compatible with available integrity support");
+
+console.log("Data integrity tests passed: versioned backup integrity, previews, restore points, cloud revisions, local recovery and Paris dates.");
