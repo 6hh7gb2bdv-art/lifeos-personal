@@ -2893,7 +2893,7 @@ function renderSleepAnnualChart(){
  yearSelect.innerHTML=sortedYears.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=String(sleepChartYear);
  const start=new Date(Date.UTC(sleepChartYear,0,1,12)),end=new Date(Date.UTC(sleepChartYear+1,0,1,12)),days=Math.round((end-start)/86400000),today=routineToday(),goal=Number(data.healthRoutines.sleep.targetHours)||8;
  const records=[];let total=0,count=0;
- for(let i=0;i<days;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=parisCalendarDay(d),log=data.healthRoutineLogs[key],hours=routineSleepIsValidated(log)?routineSleepHours(log):null;const valid=Number.isFinite(hours)&&hours!==null&&hours>=0&&hours<=24?hours:null;if(valid!==null){total+=valid;count++}records.push({key,hours:valid})}
+ for(let i=0;i<days;i++){const d=new Date(start);d.setUTCDate(start.getUTCDate()+i);const key=parisCalendarDay(d),log=data.healthRoutineLogs[key],hours=routineSleepIsValidated(log)?routineSleepHours(log):null;const valid=Number.isFinite(hours)&&hours!==null&&hours>=0&&hours<=24?hours:null;if(valid!==null){total+=valid;count++}records.push({key,hours:valid})}
  $("sleepAnnualAverage").textContent=count?formatSleepHours(total/count):"—";
  $("sleepAnnualCount").textContent=count?count+" nuit(s) enregistrée(s) sur "+days+" jours · Objectif actuel : "+formatSleepHours(goal):"Aucune nuit enregistrée pour cette année.";
  const goalY=142-(Math.min(12,goal)/16*132);
@@ -3216,8 +3216,8 @@ function renderAttributeRadar(){
  $("attributeDetails").innerHTML=domains.map((domain,i)=>'<div class="attribute-row"><div><span>'+domain+'</span><strong>'+values[i]+'</strong></div><div class="bar"><span style="width:'+values[i]+'%"></span></div><small>'+totals[i].toLocaleString("fr-FR")+' points cumulés</small></div>').join("");
 }
 function renderAnnualHabitStats(){
- const now=new Date(),year=now.getFullYear(),today=localDay(),yearStart=localDay(new Date(year,0,1));
- const months=Array.from({length:12},(_,i)=>({label:new Date(year,i,1).toLocaleDateString("fr-FR",{month:"short"}).replace(".",""),start:localDay(new Date(year,i,1)),end:localDay(new Date(year,i+1,0))}));
+ const today=localDay(),year=Number(today.slice(0,4)),yearStart=year+"-01-01";
+ const months=Array.from({length:12},(_,i)=>({label:new Date(Date.UTC(year,i,1,12)).toLocaleDateString("fr-FR",{month:"short",timeZone:"Europe/Paris"}).replace(".",""),start:parisCalendarDay(new Date(Date.UTC(year,i,1,12))),end:parisCalendarDay(new Date(Date.UTC(year,i+1,0,12)))}));
  const rates=months.map(m=>{if(m.start>today)return null;const end=m.end<today?m.end:today;let possible=0,done=0;data.habits.forEach(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart;const from=created>m.start?created:m.start;if(from>end)return;const n=Math.floor((new Date(end+"T12:00:00")-new Date(from+"T12:00:00"))/86400000)+1;possible+=n;done+=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=end).length});return possible?Math.round(done/possible*100):0});
  const valid=rates.filter(v=>v!==null),avg=valid.length?Math.round(valid.reduce((a,b)=>a+b,0)/valid.length):0;
  $("habitYearAverage").textContent=valid.length?avg+" % de moyenne":"—";
@@ -3227,14 +3227,14 @@ function renderAnnualHabitStats(){
  $("habitYearDetails").innerHTML=data.habits.map(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart,from=created>yearStart?created:yearStart,days=from<=today?Math.floor((new Date(today+"T12:00:00")-new Date(from+"T12:00:00"))/86400000)+1:0,done=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=today).length,rate=days?Math.round(done/days*100):0;return '<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div class="chart-head"><strong>'+safe(h.name)+'</strong><b>'+rate+'%</b></div><div class="bar"><span style="width:'+Math.min(100,rate)+'%"></span></div><small class="muted">'+done+' jour(s) réalisés sur '+days+' jour(s) possibles'+(h.time?' · '+safe(h.time):'')+'</small></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée.</p>';
 }
 function renderHabits(){
- const sortedHabits=[...data.habits].sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
- const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
+ const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
+ const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setUTCHours(12,0,0,0);d.setUTCDate(d.getUTCDate()-6+i);return parisCalendarDay(d)});
  const totals=days.map(day=>data.habits.filter(h=>habitScheduledOn(h,day)&&(h.logs||[]).includes(day)).length);
  const max=Math.max(1,data.habits.length);
  $("habitChart").innerHTML=totals.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
  $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
  $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+days.reduce((sum,day)=>sum+data.habits.filter(h=>habitScheduledOn(h,day)).length,0);
- $("habitList").innerHTML=sortedHabits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+i+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
+ $("habitList").innerHTML=sortedHabits.map(({habit,index})=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+index+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+index+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
  document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);renderProgression();renderHabits();renderHomeHabits()});
  document.querySelectorAll("[data-habit-edit]").forEach(btn=>btn.onclick=async()=>{
    const habit=data.habits[Number(btn.dataset.habitEdit)];if(!habit)return;
