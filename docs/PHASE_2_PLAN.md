@@ -7,8 +7,8 @@
 - Chaque lot reste isolé sur sa branche ; aucun merge sans revue, CI verte et validation explicite.
 
 
-Base de travail : `main` au commit `7ad0ad97bffb338f54efd1699f4bcb7deaca9cf4`.
-Branche isolée : `feature/phase-2-module-integrity`.
+Base de travail Santé : `main` au commit `447dc824eb04bccddc0759731d9196bc9b1f38f7`.
+Branche isolée Santé : `feature/phase-2-health-integrity`.
 
 ## Constat d'audit
 
