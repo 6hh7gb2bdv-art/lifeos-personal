@@ -92,11 +92,11 @@ const envelopeFactory = new Function(
   "backupDigest", "normalizeBackupPayload",
   readEnvelopeMatch[0] + "; return readBackupEnvelope;"
 );
-const readBackupEnvelope = envelopeFactory(async () => "valid-digest", value => value);
-const validEnvelope = { app: "INES-OS", schemaVersion: 2, exportedAt: "2026-12-05T00:00:00.000Z", integrity: { algorithm: "SHA-256", digest: "valid-digest" }, data: { tasks: [] } };
+const readBackupEnvelope = envelopeFactory(async () => "a".repeat(64), value => value);
+const validEnvelope = { app: "INES-OS", schemaVersion: 2, exportedAt: "2026-12-05T00:00:00.000Z", integrity: { algorithm: "SHA-256", digest: "a".repeat(64) }, data: { tasks: [] } };
 assert.deepEqual((await readBackupEnvelope(validEnvelope)).data, validEnvelope.data, "verified v2 backups should be accepted");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion: 3 }), /non prise en charge/, "future schema versions must be rejected");
-await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "invalid" } }), /intégrité/, "modified backups must be rejected");
+await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "b".repeat(64) } }), /intégrité/, "modified backups must be rejected");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: null }), /empreinte/, "v2 backups without integrity metadata must be rejected");
 assert.match(html, /function createLocalRestorePoint\(reason\)/, "sensitive operations must create local restore points");
 assert.match(html, /createLocalRestorePoint\("avant restauration JSON"\)/, "restore import must snapshot existing data first");
