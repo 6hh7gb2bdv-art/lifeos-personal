@@ -41,7 +41,9 @@ for (const invalid of [null, [], { tasks: "not-an-array" }, { attributeHistory: 
 
 
 const worker = readFileSync("telegram-backend/src/index.js", "utf8");
-assert.match(worker, /if \(updatedAt <= session\.updated_at\)/, "cloud writes with stale or equal timestamps must be rejected");
+assert.match(worker, /baseUpdatedAt !== session\.updated_at/, "cloud writes must match the exact server revision observed by the client");
+assert.match(worker, /new Date\(Math\.max\(Date\.now\(\), Date\.parse\(session\.updated_at\) \+ 1\)\)/, "cloud revisions must be generated monotonically by the server");
+assert.match(html, /baseUpdatedAt:cloudRevisionAt/, "client writes must send the last confirmed cloud revision");
 assert.match(worker, /WHERE id = \? AND updated_at = \?/ , "cloud writes must compare-and-swap against the observed server revision");
 
 assert.match(html, /function preserveCloudConflict\(/, "local cloud-conflict snapshots must be preserved");
