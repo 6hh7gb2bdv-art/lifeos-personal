@@ -5,8 +5,10 @@ const html = readFileSync("mobile-app/index.html", "utf8");
 const match = html.match(/function normalizeJournalData\(state\)[\s\S]*?(?=function healthStableValue\(value\)\s*\{)/);
 assert.ok(match, "journal migration helper must exist");
 
-const journal = new Function(match[0] + `
- return { normalizeJournalData };
+const addMatch = html.match(/function addJournalEntry\(state,body,saveEntry,now,dateText\)\{[\s\S]*?\n\}/);
+assert.ok(addMatch, "journal creation helper must exist");
+const journal = new Function(match[0] + "\n" + addMatch[0] + `
+ return { normalizeJournalData, addJournalEntry };
 `)();
 
 const legacy = [
@@ -47,10 +49,32 @@ assert.deepEqual(invalidState.notes, []);
 assert.match(html, /normalizeJournalData\(data\)/, "local startup must migrate journal entries");
 assert.match(html, /normalizeJournalData\(state\)/, "cloud normalization must migrate journal entries");
 assert.match(html, /normalizeJournalData\(restored\)/, "backup restoration must migrate journal entries");
-assert.match(html, /updatedAt:now/, "new journal entries must initialize updatedAt");
+assert.match(html, /updatedAt:timestamp/, "new journal entries must initialize updatedAt from the captured timestamp");
 assert.match(html, /n\.updatedAt=Date\.now\(\)/, "editing an entry must refresh updatedAt");
 assert.match(html, /data\.notes\.find\(entry=>entry&&typeof entry==="object"&&String\(entry\.id\)===b\.dataset\.noteEdit\)/, "editing must resolve by stable id");
 assert.match(html, /data\.notes\.findIndex\(entry=>entry&&typeof entry==="object"&&String\(entry\.id\)===b\.dataset\.noteDelete\)/, "deletion must resolve by stable id");
 assert.doesNotMatch(html, /data\.notes\[Number\(b\.dataset\.note(Edit|Delete)\)\]/, "journal actions must not depend on array positions");
+assert.match(html, /addJournalEntry\(data,body,save,now,new Date\(now\)\.toLocaleString\("fr-FR"\)\)/, "journal form must use the persistence-aware creation helper");
+assert.match(html, /if\(addJournalEntry\(data,body,save,now,new Date\(now\)\.toLocaleString\("fr-FR"\)\)\)\{\s*input\.value="";/, "journal input must clear only after a successful local save");
+assert.match(html, /saveEntry\(\)!==true/, "failed local writes must be detected before clearing the journal form");
 
-console.log("Journal integrity tests passed: legacy IDs, duplicate IDs, updatedAt migration, idempotence and stable-ID actions.");
+const persistedState = { notes: [] };
+let storedSnapshot = null;
+const persist = () => { storedSnapshot = JSON.stringify(persistedState); return true; };
+for (const [body,now] of [["Première entrée",1000],["Deuxième entrée",2000],["Troisième entrée",3000]]) {
+ assert.equal(journal.addJournalEntry(persistedState,body,persist,now,new Date(now).toLocaleString("fr-FR")), true);
+}
+const reloaded = JSON.parse(storedSnapshot);
+assert.equal(reloaded.notes.length,3,"all initial journal entries must survive serialization and reload");
+assert.deepEqual(reloaded.notes.map(note=>note.body),["Troisième entrée","Deuxième entrée","Première entrée"]);
+assert.equal(journal.normalizeJournalData(reloaded),false,"valid persisted entries must not be rewritten during startup normalization");
+assert.deepEqual(reloaded.notes.map(note=>note.body),["Troisième entrée","Deuxième entrée","Première entrée"],"startup normalization must preserve all existing entries");
+assert.equal(new Set(reloaded.notes.map(note=>String(note.id))).size,3,"new journal entries must have unique stable IDs");
+
+const failedState = { notes: [{ id:"existing", body:"Entrée précédente" }] };
+const failedSave = () => false;
+assert.equal(journal.addJournalEntry(failedState,"Nouvelle entrée",failedSave,4000,"04/01/1970 01:06:40"),false,"a failed local write must be reported");
+assert.deepEqual(failedState.notes,[{ id:"existing", body:"Entrée précédente" }],"a failed write must not leave an unsaved entry in the in-memory journal");
+assert.equal(journal.addJournalEntry(failedState,"   ",persist,5000,""),false,"empty journal entries must be ignored");
+
+console.log("Journal integrity tests passed: legacy IDs, duplicate IDs, updatedAt migration, idempotence, stable-ID actions, creation persistence and failed writes.");
