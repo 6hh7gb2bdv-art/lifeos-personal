@@ -2021,18 +2021,19 @@ try{
   catch(recoveryError){storageWriteBlocked=true;storageRecoveryNotice="Les données locales sont illisibles et la copie de récupération n’a pas pu être enregistrée. Aucune nouvelle écriture ne sera autorisée afin de préserver les données brutes."}
  }else{storageWriteBlocked=true;storageRecoveryNotice="Le stockage local est inaccessible. Vérifie les réglages du navigateur avant de continuer."}
 }
-if(!Array.isArray(data.health))data.health=[];
-if(!Array.isArray(data.completedGoals))data.completedGoals=[];
-if(!Array.isArray(data.habits))data.habits=[];
-if(!Array.isArray(data.attributeHistory))data.attributeHistory=[];
-if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;}
-if(!data.finance||typeof data.finance!=="object")data.finance={transactions:[],savings:[]};
-if(!Array.isArray(data.finance.transactions))data.finance.transactions=[];
-if(!Array.isArray(data.finance.savings))data.finance.savings=[];
-if(!Array.isArray(data.finance.completedSavings))data.finance.completedSavings=[];
-if(!data.progression||typeof data.progression!=="object")data.progression={xp:0,cycleStart:parisCalendarDay()};
-if(!Array.isArray(data.progression.events))data.progression.events=[];
-if(!Number.isFinite(data.progression.xp))data.progression.xp=0;
+let startupMigrationChanged=false;
+if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
+if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
+if(!Array.isArray(data.habits)){data.habits=[];startupMigrationChanged=true}
+if(!Array.isArray(data.attributeHistory)){data.attributeHistory=[];startupMigrationChanged=true}
+if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;startupMigrationChanged=true;}
+if(!data.finance||typeof data.finance!=="object"||Array.isArray(data.finance)){data.finance={transactions:[],savings:[]};startupMigrationChanged=true}
+if(!Array.isArray(data.finance.transactions)){data.finance.transactions=[];startupMigrationChanged=true}
+if(!Array.isArray(data.finance.savings)){data.finance.savings=[];startupMigrationChanged=true}
+if(!Array.isArray(data.finance.completedSavings)){data.finance.completedSavings=[];startupMigrationChanged=true}
+if(!data.progression||typeof data.progression!=="object"||Array.isArray(data.progression)){data.progression={xp:0,cycleStart:parisCalendarDay()};startupMigrationChanged=true}
+if(!Array.isArray(data.progression.events)){data.progression.events=[];startupMigrationChanged=true}
+if(!Number.isFinite(data.progression.xp)){data.progression.xp=0;startupMigrationChanged=true}
 let goalView="active";
 let savingView="active";
 let currentPage="home";
@@ -3093,10 +3094,11 @@ if(storageRecoveryNotice){
  }
 }
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
-data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
+let taskTimestampMigrationChanged=false;
+data.tasks.forEach(t=>{if(!t.createdAt){t.createdAt=Date.now();taskTimestampMigrationChanged=true}if(t.done&&!t.completedAt){t.completedAt=t.createdAt;taskTimestampMigrationChanged=true}});
 const deadlineMigrationChanged=applyMissedDeadlines();
 const savingsMigrationChanged=archiveCompletedSavings();
-if(deadlineMigrationChanged||savingsMigrationChanged)save();
+if(startupMigrationChanged||taskTimestampMigrationChanged||deadlineMigrationChanged||savingsMigrationChanged)save();
 render();
 (function openTelegramItem(){
  const params=new URLSearchParams(location.search);
