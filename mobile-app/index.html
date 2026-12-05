@@ -2926,6 +2926,7 @@ function renderCalendarOrganization(){
  bindCalendarMoves();
 }
 function renderCalendarPage(){
+ if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];
  if(!calendarCore()){$("calendarGrid").innerHTML='<div class="calendar-empty">Chargement du calendrier…</div>';return}
  $("calendarTab").classList.toggle("active",calendarSubView==="calendar");$("weeklyResetTab").classList.toggle("active",calendarSubView==="weekly");
  $("calendarPanel").hidden=calendarSubView!=="calendar";$("weeklyResetPanel").hidden=calendarSubView!=="weekly";
@@ -2973,7 +2974,7 @@ $("calendarWeekMode").onclick=()=>{calendarMode="week";renderCalendarPage()};$("
 document.querySelectorAll("[data-calendar-scope]").forEach(b=>b.onclick=()=>{calendarScope=b.dataset.calendarScope;renderCalendarPage()});
 $("weeklyPrev").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),-7);renderWeeklyReset()};
 $("weeklyNext").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),7);renderWeeklyReset()};
-$("calendarEventForm").onsubmit=e=>{e.preventDefault();const title=$("calendarEventTitle").value.trim(),startDate=$("calendarEventStart").value,endDate=$("calendarEventEnd").value||startDate,time=$("calendarEventTime").value||null;if(!title||!calendarCore()?.validDay(startDate)||!calendarCore()?.validDay(endDate)||endDate<startDate){alert("Vérifie le titre et les dates de l’événement.");return}data.calendarEvents.unshift({id:Date.now()+Math.random(),title,startDate,endDate,time,createdAt:Date.now()});save();$("calendarEventTitle").value="";$("calendarEventStart").value="";$("calendarEventEnd").value="";$("calendarEventTime").value="";calendarSelectedDate=startDate;calendarCursor=startDate;calendarScope="calendar";calendarSubView="calendar";renderCalendarPage()};
+$("calendarEventForm").onsubmit=e=>{e.preventDefault();const title=$("calendarEventTitle").value.trim(),startDate=$("calendarEventStart").value,endDate=$("calendarEventEnd").value||startDate,time=$("calendarEventTime").value||null;if(!title||!calendarCore()?.validDay(startDate)||!calendarCore()?.validDay(endDate)||endDate<startDate){alert("Vérifie le titre et les dates de l’événement.");return}if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];data.calendarEvents.unshift({id:Date.now()+Math.random(),title,startDate,endDate,time,createdAt:Date.now()});save();$("calendarEventTitle").value="";$("calendarEventStart").value="";$("calendarEventEnd").value="";$("calendarEventTime").value="";calendarSelectedDate=startDate;calendarCursor=startDate;calendarScope="calendar";calendarSubView="calendar";renderCalendarPage()};
 window.addEventListener("ines-calendar-ready",()=>{if(currentPage==="calendar")renderCalendarPage()});
 
 function render(){
