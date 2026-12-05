@@ -13,6 +13,11 @@ const normalizeBackupPayload = new Function("function parisCalendarDay(){return 
 const complete = {
   tasks: [{ id: "task-1" }],
   goals: [],
+  health: [
+    { date: "2026-12-04", steps: 8000, importedAt: 100 },
+    { date: "2026-12-04", steps: 8000, importedAt: 200 }
+  ],
+  healthGoals: [{ id: "health-down", start: 100, current: 80, target: 70 }],
   healthRoutines: { sleep: { target: 8 } },
   healthRoutineLogs: { "2026-12-04": ["sleep"] },
   attributeHistory: [{ id: "attribute-1", points: 12 }],
@@ -28,6 +33,9 @@ for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHis
 assert.deepEqual(restored.finance.transactions, complete.finance.transactions, "finance transactions must survive restoration");
 assert.deepEqual(restored.finance.savings, complete.finance.savings, "finance savings must survive restoration");
 assert.equal(restored.finance.dataVersion, 1, "finance schema migration must be applied during restoration");
+assert.equal(restored.health.length, 1, "backup restoration must deduplicate repeated health records");
+assert.equal(restored.healthGoals[0].direction, "decrease", "backup restoration must infer legacy decreasing goals");
+assert.deepEqual(restored.healthGoals[0].history, [], "backup restoration must initialize missing health history");
 assert.notEqual(restored, complete, "restoration must produce an independent object");
 assert.notEqual(restored.tasks, complete.tasks, "nested arrays must be cloned");
 
