@@ -1973,7 +1973,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
-<p class="muted">Crée un fichier contenant tes actions, objectifs, étapes, journal et données santé déjà importées. Conserve ce fichier dans Fichiers ou iCloud Drive.</p>
+<p class="muted">Crée un fichier contenant l’intégralité de tes données INES-OS : actions, objectifs, habitudes, journal, santé, routines et historiques, progression, épargne et attributs. Conserve une copie indépendante dans Fichiers ou iCloud Drive.</p>
 <button class="primary" id="export">Exporter une sauvegarde complète</button>
 <div style="height:1px;background:var(--line);margin:18px 0"></div>
 <strong>Restaurer une sauvegarde</strong>
@@ -1989,7 +1989,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </div>
 <div class="card" style="margin-top:12px">
 <strong>Où sont stockées tes données ?</strong>
-<p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
+<p class="muted">Sans compte connecté, INES-OS conserve les données dans le stockage local de ce navigateur. Avec un compte connecté, une copie complète est synchronisée dans le cloud par instantanés horodatés ; les modifications ne sont pas fusionnées champ par champ. Le stockage local reste la copie de travail de l’appareil. Conserve une sauvegarde JSON indépendante avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone.</p>
 </div>
 </section>
 </main>
@@ -2009,8 +2009,8 @@ const STORAGE_RECOVERY_KEY=KEY+"-recovery";
 let data,storageRecoveryRaw=null,storageRecoveryNotice="",storageWriteBlocked=false;
 try{
  storageRecoveryRaw=localStorage.getItem(KEY);
- data=storageRecoveryRaw?JSON.parse(storageRecoveryRaw):null;
- if(data===null)data={tasks:[],goals:[],notes:[],health:[]};
+ data=storageRecoveryRaw===null?null:JSON.parse(storageRecoveryRaw);
+ if(storageRecoveryRaw===null)data={tasks:[],goals:[],notes:[],health:[]};
  if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Structure locale invalide");
 }catch(error){
  data={tasks:[],goals:[],notes:[],health:[]};
