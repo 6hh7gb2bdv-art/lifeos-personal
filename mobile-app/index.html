@@ -2892,12 +2892,13 @@ $("plannerApply").onclick=()=>{
 
 
 /* User-configurable daily sleep and nutrition routines */
-if(!data.healthRoutines||typeof data.healthRoutines!=="object")data.healthRoutines={};
-if(!data.healthRoutines.sleep||typeof data.healthRoutines.sleep!=="object")data.healthRoutines.sleep={targetHours:8};
+if(!data.healthRoutines||typeof data.healthRoutines!=="object"||Array.isArray(data.healthRoutines)){data.healthRoutines={};startupMigrationChanged=true}
+if(!data.healthRoutines.sleep||typeof data.healthRoutines.sleep!=="object"||Array.isArray(data.healthRoutines.sleep)){data.healthRoutines.sleep={targetHours:8};startupMigrationChanged=true}
 const configuredSleepTarget=Number(data.healthRoutines.sleep.targetHours);
-data.healthRoutines.sleep.targetHours=Number.isFinite(configuredSleepTarget)&&configuredSleepTarget>0?Math.min(12,configuredSleepTarget):8;
-if(!data.healthRoutines.food||typeof data.healthRoutines.food!=="object")data.healthRoutines.food={homeMealsTarget:null,fruitVegTarget:null,waterLitersTarget:null};
-if(!data.healthRoutineLogs||typeof data.healthRoutineLogs!=="object"||Array.isArray(data.healthRoutineLogs))data.healthRoutineLogs={};
+const normalizedSleepTarget=Number.isFinite(configuredSleepTarget)&&configuredSleepTarget>0?Math.min(12,configuredSleepTarget):8;
+if(data.healthRoutines.sleep.targetHours!==normalizedSleepTarget){data.healthRoutines.sleep.targetHours=normalizedSleepTarget;startupMigrationChanged=true}
+if(!data.healthRoutines.food||typeof data.healthRoutines.food!=="object"||Array.isArray(data.healthRoutines.food)){data.healthRoutines.food={homeMealsTarget:null,fruitVegTarget:null,waterLitersTarget:null};startupMigrationChanged=true}
+if(!data.healthRoutineLogs||typeof data.healthRoutineLogs!=="object"||Array.isArray(data.healthRoutineLogs)){data.healthRoutineLogs={};startupMigrationChanged=true}
 let sleepDraftHours=null,sleepDraftDay="";
 let sleepChartYear=Number(routineToday().slice(0,4));
 function routineToday(){return parisCalendarDay(new Date())}
@@ -2967,8 +2968,8 @@ $("foodRoutineBalanced").onchange=e=>{const log=routineLog();log.food.balanced=e
 $("sleepAnnualYear").onchange=e=>{sleepChartYear=Number(e.target.value)||new Date().getFullYear();renderSleepAnnualChart()};
 function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
 
-if(!Array.isArray(data.healthGoals))data.healthGoals=[];
-if(!Array.isArray(data.healthTrackers))data.healthTrackers=[];
+if(!Array.isArray(data.healthGoals)){data.healthGoals=[];startupMigrationChanged=true}
+if(!Array.isArray(data.healthTrackers)){data.healthTrackers=[];startupMigrationChanged=true}
 function healthGoalProgress(g){const target=Number(g.target),current=Number(g.current);if(g.target===null||g.current===null||!Number.isFinite(target)||!Number.isFinite(current)||target<=0)return null;return Math.max(0,Math.min(100,Math.round(current/target*100)))}
 function renderHealthGoals(){
  $("healthGoalList").innerHTML=data.healthGoals.map((g,i)=>{const pct=healthGoalProgress(g);return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.category||"Personnalisé")+(g.unit?" · "+safe(g.unit):"")+'</small>'+(pct===null?"":'<b>'+pct+' %</b>')+'</div>'+(g.description?'<p class="muted">'+safe(g.description)+'</p>':"")+'<div class="health-goal-values"><span>Départ : '+(g.start??"—")+'</span><span>Actuel : '+(g.current??"—")+'</span><span>Cible : '+(g.target??"—")+'</span></div>'+(pct===null?"":'<div class="health-goal-progress" role="progressbar" aria-label="Progression de l’objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>')+'<small class="muted">'+(g.deadline?"Échéance : "+new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small><form class="health-log-form" data-health-goal-log="'+i+'"><input name="value" type="number" step="any" placeholder="Nouvelle mesure" required><button type="submit">Actualiser</button></form><div class="goal-actions"><button type="button" data-health-goal-history="'+i+'">Historique ('+(g.history||[]).length+')</button><button type="button" data-health-goal-edit="'+i+'">Modifier</button><button type="button" data-health-goal-delete="'+i+'">Supprimer</button></div></div>'}).join("")||'<p class="health-empty">Aucun objectif. Crée un objectif prédéfini ou entièrement personnalisé.</p>';
