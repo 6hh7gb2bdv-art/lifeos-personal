@@ -29,8 +29,8 @@ existing static application and its localStorage data remain intact.
   - 08:00: morning summary of today's actions and habits.
   - At each item's planned time: individual task reminder and grouped habit
     reminder for habits sharing a five-minute slot.
-  - 14:00 and 18:00: global reminders of remaining pending items.
-  - 23:55: pending and postponed items scheduled for that Paris day become `MISSED`, with their previous status preserved in system event history.
+  - 14:00 and 18:00: global reminders of remaining pending items (two reminders maximum).
+  - 21:00: daily report with completed, missed, postponed and pending task/habit counts, plus direct links to remaining items.
 - Delivery keys in D1 prevent the same scheduled notification from being sent
   twice by repeated Cron invocations; stale unsent reservations can be reclaimed
   after two minutes if a Worker execution is interrupted.
@@ -84,6 +84,7 @@ The PWA is deployed separately through its existing Pages deployment.
   missed before their reminder.
 - The scheduler processes each five-minute slot. Notification delivery can
   therefore occur within the Cron interval, not necessarily at the exact second.
+- Daily reports include non-cancelled task/habit records scheduled for the Paris calendar day; unscheduled tasks are not counted as daily items.
 - Habit synchronization now creates a separate record for each habit and
   Paris calendar day. Telegram lists and reminder processing use the current
   day's record, while the PWA retains its own per-day completion logs.

@@ -1,4 +1,5 @@
 import { normalizeSyncItem, syncItemDiffers, syncRevisionMatches } from "./sync-integrity.mjs";
+import { buildEveningReport } from "./notifications.mjs";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
@@ -292,12 +293,13 @@ async function runNotifications(env, now) {
   const slot = Math.floor(mm / 5) * 5;
   const links = await env.DB.prepare("SELECT account_id, telegram_chat_id FROM telegram_links").all();
   for (const link of links.results || []) {
-    const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision FROM sync_items WHERE account_id = ? AND status IN ('PENDING','POSTPONED')").bind(link.account_id).all();
+    const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision FROM sync_items WHERE account_id = ? AND status != 'CANCELLED'").bind(link.account_id).all();
     const items = (rows.results || []).map(row => ({ ...row, payload: JSON.parse(row.payload_json || "{}"), schedule: scheduledLocalParts(row.scheduled_at) }));
     const todays = items.filter(item => item.schedule && item.schedule.day === day && item.status !== "CANCELLED");
+    const plannedToday = todays.filter(item => item.status === "PENDING" || item.status === "POSTPONED");
     if (hh === 8 && slot === 0) {
-      const tasks = todays.filter(x => x.item_type === "task");
-      const habits = todays.filter(x => x.item_type === "habit");
+      const tasks = plannedToday.filter(x => x.item_type === "task");
+      const habits = plannedToday.filter(x => x.item_type === "habit");
       const lines = ["Bonjour. Voici ton programme du jour :"];
       const buttons = [];
       if (tasks.length) {
@@ -312,7 +314,7 @@ async function runNotifications(env, now) {
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "morning:" + link.account_id + ":" + day, "morning_summary", day + "T08:00", lines.join("\n"), buttons.length ? { inline_keyboard: buttons } : keyboard());
     }
     if ((hh === 14 || hh === 18) && slot === 0) {
-      const pending = todays.filter(x => x.status === "PENDING" && (x.item_type === "task" || x.item_type === "habit"));
+      const pending = plannedToday.filter(x => x.status === "PENDING" && (x.item_type === "task" || x.item_type === "habit"));
       const label = hh === 14 ? "Rappel de 14 h" : "Rappel de 18 h";
       const lines = [label + " — voici ce qu’il reste à faire :"];
       const buttons = pending.slice(0, 8).map(x => [itemOpenButton(x)]);
@@ -320,7 +322,7 @@ async function runNotifications(env, now) {
       else lines.push("Tout est à jour pour le moment.");
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "reminder:" + link.account_id + ":" + day + ":" + hh, "global_reminder", day + "T" + String(hh).padStart(2, "0") + ":00", lines.join("\n"), buttons.length ? { inline_keyboard: buttons } : keyboard());
     }
-    const due = todays.filter(x => x.schedule && x.schedule.hour === hh && Math.floor(x.schedule.minute / 5) === Math.floor(mm / 5));
+    const due = plannedToday.filter(x => x.schedule && x.schedule.hour === hh && Math.floor(x.schedule.minute / 5) === Math.floor(mm / 5));
     const dueHabits = due.filter(x => x.item_type === "habit");
     if (dueHabits.length) {
       const names = dueHabits.map(x => itemLabel(x, day));
@@ -337,8 +339,10 @@ async function runNotifications(env, now) {
       const notification = "ACTION À FAIRE\n\n" + title + "\n" + deadlineText + "\nDifficulté : " + difficultyText + "\nHeure prévue : " + timeKey;
       await deliverOnce(env, link.account_id, link.telegram_chat_id, "task-time:" + link.account_id + ":" + item.id + ":" + day + ":" + timeKey, "task_due", day + "T" + timeKey, notification, { inline_keyboard: [[itemOpenButton(item)]] });
     }
-    if (hh === 23 && slot === 55) {
-      await deliverOnce(env, link.account_id, link.telegram_chat_id, "closure:" + link.account_id + ":" + day, "daily_closure", day + "T23:55", "Clôture de la journée. Consulte INES-OS pour vérifier les éléments restants.", keyboard());
+    if (hh === 21 && slot === 0) {
+      const report = buildEveningReport(todays, day);
+      const buttons = report.openItems.slice(0, 8).map(item => [itemOpenButton(item)]);
+      await deliverOnce(env, link.account_id, link.telegram_chat_id, "evening:" + link.account_id + ":" + day, "evening_report", day + "T21:00", report.text, buttons.length ? { inline_keyboard: buttons } : keyboard());
     }
   }
 }
