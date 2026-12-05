@@ -28,3 +28,5 @@ jobs:
         run: node scripts/test-data-integrity.mjs
       - name: Test finance integrity helpers
         run: node scripts/test-finance-integrity.mjs
+      - name: Test health integrity helpers
+        run: node scripts/test-health-integrity.mjs

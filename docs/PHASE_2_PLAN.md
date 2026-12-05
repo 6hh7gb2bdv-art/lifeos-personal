@@ -1,7 +1,14 @@
 # Phase 2 — Fiabilisation des modules existants
 
-Base de travail : `main` au commit `7ad0ad97bffb338f54efd1699f4bcb7deaca9cf4`.
-Branche isolée : `feature/phase-2-module-integrity`.
+## Avancement
+- **Finances : intégré dans `main`** via PR #36, commit `447dc824eb04bccddc0759731d9196bc9b1f38f7`.
+- **Santé : en cours** sur `feature/phase-2-health-integrity`. La première implémentation couvre la déduplication des imports, la direction des objectifs et la réconciliation XP.
+- **Journal : non commencé**. Il reste bloqué jusqu’à validation de Santé.
+- Chaque lot reste isolé sur sa branche ; aucun merge sans revue, CI verte et validation explicite.
+
+
+Base de travail Santé : `main` au commit `447dc824eb04bccddc0759731d9196bc9b1f38f7`.
+Branche isolée Santé : `feature/phase-2-health-integrity`.
 
 ## Constat d'audit
 
@@ -41,10 +48,14 @@ Branche isolée : `feature/phase-2-module-integrity`.
    - Ne pas ajouter de suivi bancaire, de revenus/dépenses ou de transactions manuelles : le périmètre reste l'épargne existante.
 
 2. **Santé — intégrité des historiques**
-   - Dédupliquer les importations de mesures de façon déterministe, sans supprimer les mesures distinctes.
-   - Introduire une direction d'objectif explicite (hausse/baisse) avec migration compatible.
-   - Réconcilier les récompenses XP quand une mesure ou un objectif est corrigé, et conserver les historiques.
-   - Préserver les logs sommeil/alimentation, les dates Paris et les XP existants.
+   - Dédupliquer les imports par contenu canonique en ignorant uniquement `importedAt` : un même relevé réimporté ne crée pas de doublon, mais deux relevés différents du même jour restent distincts.
+   - Appliquer la même normalisation au démarrage local, aux instantanés cloud et aux restaurations JSON ; migration idempotente.
+   - Introduire une direction explicite `increase` / `decrease`, avec inférence compatible des anciens objectifs à partir des valeurs initiale et cible.
+   - Calculer la progression depuis la valeur initiale lorsque celle-ci existe ; une progression décroissante utilise `(départ - actuel) / (départ - cible)`. Sans valeur initiale, ne pas inventer de pourcentage pour une cible décroissante.
+   - Attribuer 60 XP à la première atteinte. Si une correction de mesure ou d'objectif invalide l'atteinte, annuler les XP encore appliqués et conserver la trace de l'attribution ; ne pas réattribuer indéfiniment des XP en franchissant plusieurs fois la cible.
+   - À la suppression d'un objectif, annuler uniquement les XP encore appliqués, sans double retrait.
+   - Préserver les historiques de mesures, les objectifs existants, les logs sommeil/alimentation, les dates Paris et leurs règles XP.
+   - Tester les imports identiques/partiels, les mesures distinctes le même jour, les objectifs croissants/décroissants, les corrections rétroactives, les suppressions et l'idempotence.
 
 3. **Journal — traçabilité**
    - Normaliser les identifiants historiques sans changer les textes.
