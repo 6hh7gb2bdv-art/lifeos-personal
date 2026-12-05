@@ -1,4 +1,7 @@
-# Phase 3 — bidirectional synchronization integrity
+# Synchronisation bidirectionnelle — protocole technique livré
+
+> Ce document décrit le socle technique de synchronisation déjà intégré. Il ne définit pas la Phase 3 fonctionnelle de la feuille de route actuelle, qui porte sur le Calendrier.
+
 
 ## Scope
 
