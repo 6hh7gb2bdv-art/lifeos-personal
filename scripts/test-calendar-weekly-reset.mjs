@@ -6,6 +6,8 @@ assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)"\)/, "compact
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as c from "../mobile-app/calendar-core.mjs";
+import { readFileSync } from "node:fs";
+const html=readFileSync(new URL("../mobile-app/index.html",import.meta.url),"utf8");
 const data={
  tasks:[
   {id:"a",text:"Action datée",deadline:"2026-12-01",time:"09:00",done:false},
