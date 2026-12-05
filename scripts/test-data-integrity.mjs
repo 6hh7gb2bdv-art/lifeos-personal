@@ -36,7 +36,10 @@ for (const key of ["completedGoals", "habits", "notes", "health", "healthGoals",
 }
 assert.deepEqual(legacy.healthRoutines, {});
 assert.deepEqual(legacy.healthRoutineLogs, {});
-assert.deepEqual(legacy.finance, { transactions: [], savings: [], completedSavings: [] });
+assert.deepEqual(legacy.finance.transactions, []);
+assert.deepEqual(legacy.finance.savings, []);
+assert.deepEqual(legacy.finance.completedSavings, []);
+assert.equal(legacy.finance.dataVersion, 1, "legacy backup finance schema must be migrated");
 assert.deepEqual(legacy.progression.events, []);
 assert.equal(legacy.progression.xp, 0);
 
