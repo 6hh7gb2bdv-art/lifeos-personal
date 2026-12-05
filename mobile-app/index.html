@@ -2134,7 +2134,8 @@ const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0;
+let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
@@ -2190,7 +2191,13 @@ async function accountRequest(path,options={}){
  return {response,result};
 }
 function cloudStateHasData(value){
- return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length>0;
+ if(!value||typeof value!=="object"||Array.isArray(value))return false;
+ const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
+ if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
+ const finance=value.finance||{};
+ if(["transactions","savings","completedSavings"].some(key=>Array.isArray(finance[key])&&finance[key].length>0))return true;
+ return Number(value.progression?.xp)>0||(value.progression?.events||[]).length>0;
 }
 const CLOUD_CONFLICT_KEY=KEY+"-cloud-conflict";
 function preserveCloudConflict(localData,localTime,remoteTime){
@@ -2315,11 +2322,17 @@ async function reconcileCloudSession(){
   const remoteTime=Date.parse(result.updatedAt)||0;
   const localTime=Date.parse(localUpdatedAt)||0;
   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
-  if(cloudStateHasData(result.data)&&remoteTime>localTime){
+  const localHasData=cloudStateHasData(data),remoteHasData=cloudStateHasData(result.data);
+  if(remoteHasData&&!localHasData){
+   applyCloudSnapshot(result.data,result.updatedAt);
+   accountSetStatus("Données cloud restaurées.");
+  }else if(localHasData&&!remoteHasData){
+   shouldPush=true;
+  }else if(remoteHasData&&localHasData&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
    applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
-  }else if(!cloudStateHasData(result.data)||localTime>remoteTime){
+  }else if(!remoteHasData||localTime>remoteTime){
    shouldPush=true;
   }else{
    const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
@@ -2375,10 +2388,10 @@ function initAccountUI(){
    localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
    localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
    if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
-   if(accountMode==="login"&&!cloudStateHasData(result.data)){
-    accountSetStatus("Synchronisation...");
+   if(accountMode==="login"){
+    if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
     accountRender();
-    await pushLocalCloudState();
+    await reconcileCloudSession();
    }else{
     applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
     accountSetStatus("Synchronisé");
