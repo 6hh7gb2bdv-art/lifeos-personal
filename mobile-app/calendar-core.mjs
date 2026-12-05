@@ -46,7 +46,7 @@ function organization(data,today){
 function buildWeeklyReport(data,start,today=start){
  const end=addDays(start,6);
  const tasks=list(data.tasks),habits=list(data.habits),goals=list(data.goals);
- const completedActions=tasks.filter(t=>t.done&&Number.isFinite(Number(t.completedAt))&&t.completedAt>=Date.parse(start+"T00:00:00Z")&&t.completedAt<Date.parse(addDays(end,1)+"T00:00:00Z")&&!t.abandonedAt);
+ const completedActions=tasks.filter(t=>{if(!t.done||!Number.isFinite(Number(t.completedAt))||t.abandonedAt)return false;const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(t.completedAt));return day>=start&&day<=end});
  const completedHabits=habits.flatMap(h=>list(h.logs).filter(day=>validDay(day)&&day>=start&&day<=end).map(day=>({habitId:h.id,name:h.name,day,time:h.time||null}))).sort((a,b)=>a.day.localeCompare(b.day)||(a.time||"").localeCompare(b.time||""));
  const pendingActions=tasks.filter(t=>!t.done&&!t.abandonedAt);
  const overdueActions=pendingActions.filter(t=>t.deadline&&t.deadline<today);
