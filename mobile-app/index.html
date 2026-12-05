@@ -981,6 +981,23 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 .sleep-month-labels span{text-align:center;white-space:nowrap}
 .sleep-annual-footnote{font-size:10px;margin:12px 0 0}
 @media(max-width:360px){.health-routine-grid{gap:9px}.health-routine-card{padding:14px 8px 12px;border-radius:20px}.routine-stepper button{width:42px;height:42px}.routine-ring-wrap{width:min(100%,136px)}}
+
+/* Calendar and Weekly Reset */
+body[data-page="calendar"]{--tab-accent:#63c8d8;--tab-soft:rgba(99,200,216,.12);--tab-border:rgba(99,200,216,.34);--tab-glow:rgba(99,200,216,.2)}
+.calendar-toolbar,.calendar-switch,.calendar-day-head,.calendar-item-head,.weekly-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.calendar-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.calendar-switch button,.calendar-toolbar button,.calendar-scope button,.calendar-action{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--panel-raised);color:var(--text-secondary);padding:10px 12px;font-size:12px;font-weight:650}
+.calendar-switch button.active,.calendar-scope button.active{border-color:var(--tab-border);background:var(--tab-soft);color:var(--tab-accent)}
+.calendar-toolbar{margin:12px 0}.calendar-toolbar strong{font-size:14px}.calendar-toolbar button{width:42px;height:40px;padding:0;font-size:20px}
+.calendar-scope{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.calendar-scope button{white-space:nowrap;flex:0 0 auto;padding:8px 10px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:9px;font-weight:750;padding:7px 0;text-transform:uppercase}
+.calendar-cell{position:relative;min-width:0;min-height:64px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.025);color:var(--text);padding:6px 3px;text-align:left;overflow:hidden}
+.calendar-cell.outside{opacity:.35}.calendar-cell.selected{border-color:var(--tab-accent);background:var(--tab-soft);box-shadow:inset 0 0 0 1px var(--tab-border)}
+.calendar-cell.today .calendar-day-number{color:var(--tab-accent);font-weight:850}.calendar-day-number{font-size:11px;font-weight:650}.calendar-dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.calendar-dot{width:5px;height:5px;border-radius:50%;background:var(--tab-accent)}.calendar-dot.goal{background:#f2b94b}.calendar-dot.habit{background:#6ad7a5}.calendar-dot.event{background:#b49aff}.calendar-dot.step{background:#f09abb}
+.calendar-selected{margin-top:14px}.calendar-entry{padding:12px 0;border-bottom:1px solid var(--line-soft)}.calendar-entry:last-child{border-bottom:0}.calendar-entry-title{font-size:13px;font-weight:700;min-width:0;overflow-wrap:anywhere}.calendar-entry-meta{font-size:10px;color:var(--muted);margin-top:4px}.calendar-entry-controls{display:flex;align-items:center;gap:8px;margin-top:9px}.calendar-entry-controls input[type=date]{flex:1;min-width:0;padding:8px;font-size:12px}.calendar-empty{padding:16px 4px;color:var(--muted);font-size:12px;line-height:1.6}
+.calendar-event-form{display:grid;gap:9px;margin-top:12px}.calendar-event-form input{min-width:0}.calendar-list-section{margin-top:14px}.calendar-list-section h3{font-size:13px;margin:0 0 8px}.weekly-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.weekly-metric{padding:14px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel)}.weekly-metric strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}.weekly-metric span{font-size:10px;color:var(--muted)}.weekly-section{margin-top:18px}.weekly-section h3{font-size:15px;margin:0 0 8px}.weekly-action{padding:12px 0;border-bottom:1px solid var(--line-soft)}.weekly-action:last-child{border-bottom:0}.weekly-action-title{font-size:13px;font-weight:650;overflow-wrap:anywhere}.weekly-action-meta{font-size:10px;color:var(--muted);margin-top:4px}.weekly-action-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.weekly-action-buttons button{border:1px solid var(--line);border-radius:9px;background:var(--panel-raised);color:var(--text-secondary);padding:8px 9px;font-size:10px}.weekly-action-buttons input[type=date]{width:auto;min-width:0;max-width:145px;padding:7px;font-size:11px}
+@media(max-width:390px){.calendar-cell{min-height:54px;padding:5px 2px}.calendar-day-number{font-size:10px}.calendar-dot{width:4px;height:4px}.weekly-action-buttons button{font-size:9px;padding:7px}}
 </style>
 
 <style id="ines-arcade-tactile">
@@ -1771,7 +1788,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <select id="taskArea"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select>
 <button class="primary">Ajouter l’action</button>
 </form>
-<div class="section"><label class="stat" for="taskFilter">Afficher</label><select id="taskFilter"><option value="open">À faire</option><option value="all">Toutes</option><option value="done">Terminées</option><option value="overdue">En retard</option></select></div>
+<div class="section"><label class="stat" for="taskFilter">Afficher</label><select id="taskFilter"><option value="open">À faire</option><option value="all">Toutes</option><option value="done">Terminées</option><option value="overdue">En retard</option><option value="abandoned">Abandonnées</option></select></div>
 <div id="tasks"></div>
 </div>
 </div></details><details class="work-accordion"><summary>Objectifs <span>Construire tes projets</span></summary><div class="accordion-body">
@@ -1779,6 +1796,42 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <form class="card form" id="goalForm"><label class="stat">Nouvel objectif</label><input id="goalInput" placeholder="Ex. : terminer un projet" maxlength="120" required><select id="area"><option>Personnel</option><option>Santé</option><option>Travail</option><option>Création</option><option>Relations</option><option>Finances</option><option>Apprentissage</option></select><label class="stat" for="goalDeadline">Échéance (facultative)</label><input id="goalDeadline" type="date"><label class="stat" for="goalBudget">Budget nécessaire (€) — facultatif</label><input id="goalBudget" type="number" min="0" step="0.01" placeholder="Ex. : 2500"><label class="stat" for="goalSteps">Étapes concrètes — une par ligne</label><textarea id="goalSteps" rows="4" placeholder="Définir le plan&#10;Réaliser la première étape&#10;Finaliser"></textarea><button class="primary">Créer l'objectif</button></form>
 <div class="goal-tabs"><button type="button" class="active" id="activeGoalsTab">En cours</button><button type="button" id="completedGoalsTab">Accomplis</button></div><div id="goalList"></div>
 </div></details></section>
+
+<section class="view" id="calendar">
+ <div class="eyebrow">ORGANISATION TEMPORELLE</div><h1 class="page-title">Mon <em>calendrier.</em></h1>
+ <p class="muted">Une lecture commune des échéances, horaires, habitudes et événements. Les éléments existants restent dans leur module d’origine.</p>
+ <div class="calendar-switch"><button type="button" class="active" id="calendarTab">Calendrier</button><button type="button" id="weeklyResetTab">Weekly Reset</button></div>
+ <div id="calendarPanel" class="calendar-panel">
+  <div class="calendar-toolbar"><button type="button" id="calendarPrev" aria-label="Période précédente">‹</button><strong id="calendarPeriodLabel"></strong><button type="button" id="calendarNext" aria-label="Période suivante">›</button></div>
+  <div class="calendar-switch"><button type="button" id="calendarWeekMode">Semaine</button><button type="button" class="active" id="calendarMonthMode">Mois</button></div>
+  <div class="calendar-scope" id="calendarScope">
+   <button type="button" class="active" data-calendar-scope="calendar">Calendrier</button>
+   <button type="button" data-calendar-scope="today">Aujourd’hui</button>
+   <button type="button" data-calendar-scope="thisWeek">Cette semaine</button>
+   <button type="button" data-calendar-scope="overdue">En retard</button>
+   <button type="button" data-calendar-scope="upcoming">À venir</button>
+   <button type="button" data-calendar-scope="noDate">Sans date</button>
+  </div>
+  <div id="calendarGrid"></div><div id="calendarSelected" class="calendar-selected"></div>
+  <details class="work-accordion" style="margin-top:16px"><summary>Créer un événement <span>Événement ponctuel</span></summary><div class="accordion-body">
+   <form id="calendarEventForm" class="calendar-event-form">
+    <label class="stat" for="calendarEventTitle">Titre</label><input id="calendarEventTitle" maxlength="100" required placeholder="Ex. : rendez-vous">
+    <div class="grid"><div><label class="stat" for="calendarEventStart">Du</label><input id="calendarEventStart" type="date" required></div><div><label class="stat" for="calendarEventEnd">Au (facultatif)</label><input id="calendarEventEnd" type="date"></div></div>
+    <label class="stat" for="calendarEventTime">Heure (facultative)</label><input id="calendarEventTime" type="time"><button class="primary" type="submit">Ajouter l’événement</button>
+   </form>
+  </div></details>
+ </div>
+ <div id="weeklyResetPanel" class="calendar-panel" hidden>
+  <div class="weekly-head"><button type="button" class="calendar-action" id="weeklyPrev">‹ Semaine précédente</button><strong id="weeklyPeriodLabel"></strong><button type="button" class="calendar-action" id="weeklyNext">Semaine suivante ›</button></div>
+  <p class="muted">Bilan fondé sur les historiques enregistrés. Rien n’est reporté, supprimé ou modifié automatiquement.</p>
+  <div id="weeklyMetrics" class="weekly-metrics"></div>
+  <div class="weekly-section"><h3>1. Accompli</h3><div id="weeklyCompleted"></div></div>
+  <div class="weekly-section"><h3>2. En attente</h3><div id="weeklyPending"></div></div>
+  <div class="weekly-section"><h3>Étapes d’objectifs inachevées</h3><div id="weeklySteps"></div></div>
+  <div class="weekly-section"><h3>Objectifs actifs</h3><div id="weeklyGoals"></div></div>
+  <div class="weekly-section"><h3>Préparation de la semaine suivante</h3><div id="weeklyUpcoming"></div></div>
+ </div>
+</section>
 
 <section class="view" id="journal">
 <h1 class="page-title">Mon <em>journal.</em></h1>
@@ -2003,11 +2056,13 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <nav>
 <button class="active" data-page="home" aria-label="Accueil"><b>⌂</b></button>
+<button data-page="calendar" aria-label="Calendrier"><b>▦</b></button>
 <button data-page="work" aria-label="Actions"><b>☷</b></button>
 <button data-page="journal" aria-label="Journal"><b>▤</b></button>
 <button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button><button data-page="space" aria-label="Espace"><b>◌</b></button>
 </nav>
 
+<script src="./calendar-loader.js" defer></script>
 <script>
 
 
@@ -2033,6 +2088,7 @@ if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
 if(normalizeHealthData(data))startupMigrationChanged=true;
 if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
 if(!Array.isArray(data.habits)){data.habits=[];startupMigrationChanged=true}
+if(!Array.isArray(data.calendarEvents)){data.calendarEvents=[];startupMigrationChanged=true}
 if(!Array.isArray(data.attributeHistory)){data.attributeHistory=[];startupMigrationChanged=true}
 if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;startupMigrationChanged=true;}
 if(!data.finance||typeof data.finance!=="object"||Array.isArray(data.finance)){data.finance={transactions:[],savings:[]};startupMigrationChanged=true}
@@ -2120,7 +2176,7 @@ const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 const TELEGRAM_SYNC_REVISIONS_KEY=KEY+"-telegram-sync-revisions-v1";
 function telegramItems(){
  const today=parisCalendarDay();
- const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
+ const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.abandonedAt?"CANCELLED":t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null,abandonedAt:t.abandonedAt||null}}));
  const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":"PENDING",scheduledAt:h.time?today+"T"+h.time+":00":today+"T09:00:00",payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
 }
@@ -2132,7 +2188,7 @@ function telegramStableJSON(value){
 function applyTelegramItems(items){
  let changed=false;
  for(const item of items||[]){
-  if(!item||!item.id||item.status==="CANCELLED")continue;
+  if(!item||!item.id||(item.status==="CANCELLED"&&item.type!=="task"))continue;
   if(item.type==="task"){
    const task=data.tasks.find(entry=>String(entry.id)===String(item.id));
    if(!task)continue;
@@ -2140,6 +2196,14 @@ function applyTelegramItems(items){
    if(Boolean(task.done)!==done){task.done=done;changed=true}
    if(done&&item.payload?.completedAt&&task.completedAt!==item.payload.completedAt){task.completedAt=item.payload.completedAt;changed=true}
    if(!done&&task.completedAt){task.completedAt=null;changed=true}
+   const hasAbandonment=Object.prototype.hasOwnProperty.call(item.payload||{},"abandonedAt");
+   const remoteAbandonedAt=item.payload?.abandonedAt;
+   if(item.status==="CANCELLED"||remoteAbandonedAt){
+    const abandonedAt=Number(remoteAbandonedAt)||Date.parse(item.updatedAt)||1;
+    if(Number(task.abandonedAt)!==abandonedAt){task.abandonedAt=abandonedAt;changed=true}
+   }else if(hasAbandonment&&task.abandonedAt){
+    delete task.abandonedAt;changed=true;
+   }
   }else if(item.type==="habit"){
    const day=String(item.payload?.day||"");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;
@@ -2230,7 +2294,7 @@ const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.calendarEvents,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
@@ -2288,7 +2352,7 @@ async function accountRequest(path,options={}){
 }
 function cloudStateHasData(value){
  if(!value||typeof value!=="object"||Array.isArray(value))return false;
- const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ const arrays=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","attributeHistory"];
  if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
  if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
  const sleepTarget=Number(value.healthRoutines?.sleep?.targetHours);
@@ -2321,6 +2385,7 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.goals))state.goals=[];
  if(!Array.isArray(state.completedGoals))state.completedGoals=[];
  if(!Array.isArray(state.habits))state.habits=[];
+ if(!Array.isArray(state.calendarEvents))state.calendarEvents=[];
  if(!Array.isArray(state.notes))state.notes=[];
  if(!Array.isArray(state.health))state.health=[];
  if(!Array.isArray(state.healthGoals))state.healthGoals=[];
@@ -2586,7 +2651,7 @@ function logXP(type,amount,label){
  data.progression.events=data.progression.events.slice(0,12);
  if(type==="gain"&&Number(amount)>0)showXPGain(Number(amount),oldXP,Number(data.progression.xp)||0);
 }
-function applyMissedDeadlines(){const today=parisCalendarDay();let changed=false;data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text);changed=true}});return changed}
+function applyMissedDeadlines(){const today=parisCalendarDay();let changed=false;data.tasks.forEach(t=>{if(!t.done&&!t.abandonedAt&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text);changed=true}});return changed}
 function renderProgression(){renderHero()}
 function dayHasCompletion(day){
  return data.habits.some(h=>Array.isArray(h.logs)&&h.logs.includes(day))||data.tasks.some(t=>t.done&&t.completedAt&&localDay(new Date(t.completedAt))===day);
@@ -2618,7 +2683,7 @@ function renderHero(){
  $("heroComboText").textContent="COMBO DU JOUR · ×"+combo.toFixed(1);
 }
 function stepXP(step){return 10+(Math.max(1,Math.min(5,Number(step.difficulty)||2))-2)*5}
-function toggleGoalStep(g,step,checked){if(!g||!step)return;if(checked&&!step.done){step.done=true;if(!step.xpAwarded){const reward=stepXP(step);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;step.xpAwarded=true;step.xpAwardedAmount=reward;logXP("gain",reward,"Étape accomplie : "+step.text)}}else if(!checked&&step.done){step.done=false;data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="step-"+g.id+"-"+step.id);if(step.xpAwarded){const refund=Number(step.xpAwardedAmount)||stepXP(step);data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Étape décochée : "+step.text);step.xpAwarded=false;step.xpAwardedAmount=0}}g.progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0}
+function toggleGoalStep(g,step,checked){if(!g||!step)return;if(checked&&!step.done){step.done=true;step.completedAt=Date.now();if(!step.xpAwarded){const reward=stepXP(step);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;step.xpAwarded=true;step.xpAwardedAmount=reward;logXP("gain",reward,"Étape accomplie : "+step.text)}}else if(!checked&&step.done){step.done=false;step.completedAt=null;data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="step-"+g.id+"-"+step.id);if(step.xpAwarded){const refund=Number(step.xpAwardedAmount)||stepXP(step);data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Étape décochée : "+step.text);step.xpAwarded=false;step.xpAwardedAmount=0}}g.progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0}
 function completeGoal(i){const g=data.goals[i];if(!g)return;g.completedAt=Date.now();if(!g.xpAwarded){const reward=60;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;g.xpAwarded=true;g.xpAwardedAmount=reward;logXP("gain",reward,"Objectif accompli : "+g.name)}data.completedGoals.unshift(g);data.goals.splice(i,1);save();render()}
 $("quickExpand").onclick=()=>{const panel=$("quickDetails"),open=panel.hidden;panel.hidden=!open;$("quickExpand").setAttribute("aria-expanded",String(open));$("quickExpand").setAttribute("aria-label",open?"Masquer les paramètres de l’action":"Afficher les paramètres de l’action");$("quickExpand").textContent=open?"−":"＋";if(open)$("quickArea").focus()};
 $("quick").onsubmit=e=>{e.preventDefault();const value=$("quickInput").value.trim();if(!value)return;addTask(value,{deadline:$("quickDeadline").value,time:$("quickTime").value,priority:$("quickPriority").value,area:$("quickArea").value,difficulty:Number($("quickDifficulty").value),importance:Number($("quickImportance").value),minutes:Number($("quickMinutes").value)});$("quickInput").value="";$("quickDeadline").value="";$("quickTime").value="";$("quickPriority").value="normal";$("quickArea").value="Personnel";$("quickDifficulty").value="2";$("quickImportance").value="2";$("quickMinutes").value="30";$("quickDetails").hidden=true;$("quickExpand").textContent="＋";$("quickExpand").setAttribute("aria-expanded","false")};
@@ -2642,7 +2707,7 @@ function deadlineBar(startValue,deadline){
 function renderHomeDeadlines(){
  const entries=[
   ...data.goals.filter(g=>g.deadline).map(g=>({type:"Objectif",name:g.name,deadline:g.deadline,start:g.createdAt,progress:Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0)})),
-  ...data.tasks.filter(t=>!t.done&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
+  ...data.tasks.filter(t=>!t.done&&!t.abandonedAt&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
  ].sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,5);
  $("homeDeadlines").innerHTML=entries.length?entries.map(e=>{const m=deadlineMetrics(e.start,e.deadline);return '<div class="deadline-item"><div class="deadline-head"><strong>'+safe(e.name)+'</strong><span class="deadline-time">'+m.label+'</span></div><div class="deadline-status">'+e.type+(e.progress!==null?' · '+e.progress+' % accompli':'')+'</div>'+deadlineBar(e.start,e.deadline)+'</div>'}).join(""):'<p class="muted">Aucune échéance à suivre. Ajoute une date à un objectif ou à une action pour afficher son compte à rebours.</p>';
 }
@@ -2715,10 +2780,10 @@ async function inesEditRecord(title,fields,options={}){
    }
    controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
   });
-  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"nowrap",gap:"10px"});}
+  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px",marginTop:"18px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",flexWrap:"wrap",justifyContent:"flex-end",alignItems:"stretch",gap:"10px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});}
   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
-  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","0 0 auto","important");b.style.setProperty("width","auto","important");b.style.setProperty("min-width","104px","important");b.style.setProperty("max-width","none","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
+  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","1 1 140px","important");b.style.setProperty("width","auto","important");b.style.setProperty("min-width","0","important");b.style.setProperty("max-width","100%","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("margin","0","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
   Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
   actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
@@ -2753,7 +2818,12 @@ async function inesEditGoalStep(collection,gi,si){
 }
 
 
-function taskHTML(t){const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";const late=!t.done&&t.deadline&&t.deadline<localDay();const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale";return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+'</small>'+(t.deadline&&!t.done?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
+function taskHTML(t){
+ const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";
+ const late=!t.done&&!t.abandonedAt&&t.deadline&&t.deadline<localDay();
+ const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale",abandoned=!!t.abandonedAt;
+ return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+(abandoned?" abandoned":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+(abandoned?" disabled":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+(abandoned?' · ABANDONNÉE':'')+'</small>'+(t.deadline&&!t.done&&!abandoned?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>';
+}
 function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){if(x.checked){t.done=true;t.completedAt=Date.now();awardTask(t)}else{t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=async()=>{
  const t=data.tasks.find(t=>t.id==x.dataset.edit);if(!t)return;
  const v=await inesEditRecord("Modifier l’action",[
@@ -2790,13 +2860,141 @@ $("journalForm").onsubmit=e=>{
   render();
  }
 };
+
+let calendarMode="month",calendarSubView="calendar",calendarScope="calendar",calendarCursor=localDay(),calendarSelectedDate=localDay(),weeklyCursor=localDay();
+function calendarCore(){return window.INESCalendarCore||null}
+function calendarEntryMarkup(item,withMove=true){
+ const dateLabel=item.startDate?(item.startDate===item.endDate?new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"Du "+new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR")+" au "+new Date(item.endDate+"T12:00:00Z").toLocaleDateString("fr-FR")):"Sans échéance";
+ const meta=[item.type,item.time||null,dateLabel,item.context||null,item.done?"Réalisé":null,item.abandoned?"Abandonnée":null].filter(Boolean).join(" · ");
+ let control="";
+ if(withMove&&!item.done&&["task","goal","step"].includes(item.source))control='<div class="calendar-entry-controls"><label class="stat">Déplacer l’échéance</label><input type="date" data-calendar-move="'+safe(item.source)+'|'+safe(String(item.sourceId))+'|'+safe(String(item.stepId??""))+'" value="'+safe(item.startDate||"")+'" aria-label="Nouvelle échéance"></div>';
+ if(item.source==="event")control='<div class="calendar-entry-controls"><button type="button" class="calendar-action" data-calendar-event-edit="'+safe(String(item.sourceId))+'">Modifier l’événement</button></div>';
+ if(item.source==="habit")control='<div class="calendar-entry-meta">Récurrent · selon les jours définis dans Routine</div>';
+ return '<div class="calendar-entry"><div class="calendar-item-head"><span class="calendar-entry-title">'+safe(item.title)+'</span><span class="stat">'+(item.done?"Fait":"")+'</span></div><div class="calendar-entry-meta">'+safe(meta)+'</div>'+control+'</div>';
+}
+function calendarSource(source,id,stepId){
+ if(source==="task")return data.tasks.find(x=>String(x.id)===id);
+ if(source==="goal")return [...data.goals,...data.completedGoals].find(x=>String(x.id)===id);
+ if(source==="step"){const g=[...data.goals,...data.completedGoals].find(x=>String(x.id)===id);return g?.steps?.find(x=>String(x.id)===stepId)}
+ if(source==="event")return data.calendarEvents.find(x=>String(x.id)===id);
+ return null;
+}
+function bindCalendarMoves(){
+ document.querySelectorAll("[data-calendar-move]").forEach(input=>input.onchange=()=>{
+  const [source,id,stepId]=input.dataset.calendarMove.split("|"),item=calendarSource(source,id,stepId);
+  if(!item)return;
+  const nextDeadline=input.value||null;
+  if(nextDeadline&&!calendarCore().validDay(nextDeadline))return;
+  if(source==="task"){if(item.done||item.abandonedAt)return;item.deadline=nextDeadline}
+  else if(source==="goal"){if(item.completedAt)return;item.deadline=nextDeadline}
+  else if(source==="step"){if(item.done)return;item.deadline=nextDeadline}
+  save();renderCalendarPage();
+ });
+ document.querySelectorAll("[data-calendar-event-edit]").forEach(button=>button.onclick=async()=>{
+  const event=calendarSource("event",button.dataset.calendarEventEdit);if(!event)return;
+  const values=await inesEditRecord("Modifier l’événement",[
+   {name:"title",label:"Titre",type:"text",value:event.title,required:true,full:true},
+   {name:"startDate",label:"Du",type:"date",value:event.startDate,required:true},
+   {name:"endDate",label:"Au",type:"date",value:event.endDate||event.startDate},
+   {name:"time",label:"Heure",type:"time",value:event.time||""}
+  ]);
+  if(!values)return;
+  if(!calendarCore().moveEvent(event,values.startDate,values.endDate||values.startDate)){alert("La date de fin doit être égale ou postérieure à la date de début.");return}
+  event.title=values.title.trim();event.time=values.time||null;save();renderCalendarPage();
+ });
+}
+function renderCalendarList(items,title,withMove=true){
+ return '<div class="calendar-list-section"><h3>'+safe(title)+' · '+items.length+'</h3>'+(items.length?items.map(item=>calendarEntryMarkup(item,withMove)).join(""):'<div class="calendar-empty">Aucun élément dans cette catégorie.</div>')+'</div>';
+}
+function renderCalendarGrid(){
+ const core=calendarCore();if(!core)return;
+ const cursor=calendarCursor,base=calendarMode==="week"?core.weekStart(cursor):core.weekStart(cursor.slice(0,7)+"-01");
+ const from=base,to=calendarMode==="week"?core.addDays(base,6):core.addDays(base,41);
+ const items=core.projectCalendar(data,from,to);
+ const rangeDays=core.daysBetween(from,to);
+ const weekdays=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+ const label=calendarMode==="week"?new Date(from+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" — "+new Date(to+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):new Date(cursor+"T12:00:00Z").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+ $("calendarPeriodLabel").textContent=label;
+ $("calendarWeekMode").classList.toggle("active",calendarMode==="week");$("calendarMonthMode").classList.toggle("active",calendarMode==="month");
+ const header='<div class="calendar-grid">'+weekdays.map(d=>'<div class="calendar-weekday">'+d+'</div>').join("");
+ const cells=rangeDays.map(day=>{
+  const dayItems=items.filter(item=>item.startDate<=day&&item.endDate>=day);
+  const outside=day.slice(0,7)!==cursor.slice(0,7)&&calendarMode==="month";
+  return '<button type="button" class="calendar-cell '+(outside?"outside ":"")+(day===calendarSelectedDate?"selected ":"")+(day===localDay()?"today":"")+'" data-calendar-day="'+day+'"><span class="calendar-day-number">'+Number(day.slice(8,10))+'</span><span class="calendar-dots">'+dayItems.slice(0,7).map(item=>'<i class="calendar-dot '+(item.source==="goal"?"goal":item.source==="habit"?"habit":item.source==="event"?"event":item.source==="step"?"step":"")+'"></i>').join("")+'</span></button>';
+ }).join("");
+ $("calendarGrid").innerHTML=header+cells+'</div>';
+ $("calendarSelected").innerHTML=renderCalendarList(items.filter(item=>item.startDate<=calendarSelectedDate&&item.endDate>=calendarSelectedDate),"Le "+new Date(calendarSelectedDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
+ document.querySelectorAll("[data-calendar-day]").forEach(button=>button.onclick=()=>{calendarSelectedDate=button.dataset.calendarDay;calendarCursor=calendarSelectedDate;renderCalendarGrid()});
+ bindCalendarMoves();
+}
+function renderCalendarOrganization(){
+ const core=calendarCore();if(!core)return;
+ const groups=core.organization(data,localDay()),labels={today:"Aujourd’hui",thisWeek:"Cette semaine",overdue:"En retard",upcoming:"À venir",noDate:"Sans date"};
+ const items=(groups[calendarScope]||[]).map(x=>({...x,startDate:x.date||"",endDate:x.date||"",time:x.time||null,done:!!x.done}));
+ $("calendarPeriodLabel").textContent=labels[calendarScope]||"Organisation";
+ $("calendarGrid").innerHTML="";
+ $("calendarSelected").innerHTML=renderCalendarList(items,labels[calendarScope]||"Organisation",true);
+ bindCalendarMoves();
+}
+function renderCalendarPage(){
+ if(!calendarCore()){$("calendarGrid").innerHTML='<div class="calendar-empty">Chargement du calendrier…</div>';return}
+ $("calendarTab").classList.toggle("active",calendarSubView==="calendar");$("weeklyResetTab").classList.toggle("active",calendarSubView==="weekly");
+ $("calendarPanel").hidden=calendarSubView!=="calendar";$("weeklyResetPanel").hidden=calendarSubView!=="weekly";
+ if(calendarSubView==="calendar"){
+  document.querySelectorAll("[data-calendar-scope]").forEach(b=>b.classList.toggle("active",b.dataset.calendarScope===calendarScope));
+  $("calendarGrid").hidden=calendarScope!=="calendar";
+  $("calendarWeekMode").parentElement.hidden=calendarScope!=="calendar";
+  $("calendarPrev").hidden=calendarScope!=="calendar";$("calendarNext").hidden=calendarScope!=="calendar";
+  if(calendarScope==="calendar")renderCalendarGrid();else renderCalendarOrganization();
+ }else renderWeeklyReset();
+}
+function renderWeeklyReset(){
+ const core=calendarCore();if(!core)return;
+ const start=core.weekStart(weeklyCursor),report=core.buildWeeklyReport(data,start,localDay());
+ $("weeklyPeriodLabel").textContent=new Date(report.start+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" — "+new Date(report.end+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});
+ $("weeklyMetrics").innerHTML=[
+  [report.completedActions.length,"Actions terminées"],
+  [report.completedHabits.length,"Habitudes réalisées"],
+  [report.pendingActions.length,"À reporter / arbitrer"],
+  [report.activeGoals.length,"Objectifs actifs"]
+ ].map(([n,label])=>'<div class="weekly-metric"><strong>'+n+'</strong><span>'+label+'</span></div>').join("");
+ const completed=report.completedActions.map(t=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(t.text)+'</div><div class="weekly-action-meta">Action · '+new Date(t.completedAt).toLocaleDateString("fr-FR")+'</div></div>');
+ const habits=report.completedHabits.map(h=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(h.name)+'</div><div class="weekly-action-meta">Habitude · '+new Date(h.day+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})+(h.time?" · "+safe(h.time):"")+'</div></div>');
+ $("weeklyCompleted").innerHTML=completed.concat(habits).join("")||'<div class="calendar-empty">Aucune action ou habitude enregistrée comme réalisée cette semaine.</div>';
+ $("weeklyPending").innerHTML=report.pendingActions.map(t=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(t.text)+'</div><div class="weekly-action-meta">Action · '+(t.deadline?"Échéance : "+safe(t.deadline):"Sans échéance")+(t.deadline&&t.deadline<localDay()?" · En retard":"")+'</div><div class="weekly-action-buttons"><button type="button" data-week-next="'+safe(String(t.id))+'">Reporter semaine suivante</button><label class="stat">Nouvelle date <input type="date" data-week-date="'+safe(String(t.id))+'" value="'+safe(t.deadline||"")+'"></label><button type="button" data-week-clear="'+safe(String(t.id))+'">Sans échéance</button><button type="button" data-week-abandon="'+safe(String(t.id))+'">Abandonner</button></div></div>').join("")||'<div class="calendar-empty">Aucune action en attente.</div>';
+ $("weeklySteps").innerHTML=report.unfinishedSteps.map(s=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(s.text)+'</div><div class="weekly-action-meta">'+safe(s.goalName)+' · '+(s.deadline?"Échéance : "+safe(s.deadline):"Sans échéance")+'</div><div class="weekly-action-buttons"><label class="stat">Échéance <input type="date" data-week-step="'+safe(String(s.goalId))+'|'+safe(String(s.stepId))+'" value="'+safe(s.deadline||"")+'"></label></div></div>').join("")||'<div class="calendar-empty">Aucune étape inachevée.</div>';
+ $("weeklyGoals").innerHTML=report.activeGoals.map(g=>{const progress=Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0);return '<div class="weekly-action"><div class="weekly-action-title">'+safe(g.name)+'</div><div class="weekly-action-meta">'+safe(g.area||"Personnel")+' · '+(g.deadline?"Échéance : "+safe(g.deadline):"Sans échéance")+' · '+progress+' % accompli</div></div>'}).join("")||'<div class="calendar-empty">Aucun objectif actif.</div>';
+ $("weeklyUpcoming").innerHTML=report.upcoming.slice(0,12).map(x=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(x.title)+'</div><div class="weekly-action-meta">'+safe(x.type)+' · '+safe(x.startDate)+(x.time?" · "+safe(x.time):"")+'</div></div>').join("")||'<div class="calendar-empty">Aucune échéance ou occurrence à venir sur les quatorze prochains jours.</div>';
+ document.querySelectorAll("[data-week-next]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekNext);if(!t||!core.setTaskDeadline(t,core.addDays(report.end,1)))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-date]").forEach(input=>input.onchange=()=>{const t=data.tasks.find(x=>String(x.id)===input.dataset.weekDate);if(!t||!core.setTaskDeadline(t,input.value||null))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-clear]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekClear);if(!t||!core.setTaskDeadline(t,null))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-abandon]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekAbandon);if(!t||!confirm("Abandonner explicitement cette action ? Elle sera conservée dans les données et aucun XP ne sera attribué."))return;if(!core.abandonTask(t,Date.now()))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-step]").forEach(input=>input.onchange=()=>{const [gid,sid]=input.dataset.weekStep.split("|"),g=data.goals.find(x=>String(x.id)===gid),step=g?.steps?.find(x=>String(x.id)===sid);if(!step||step.done)return;step.deadline=input.value||null;save();renderWeeklyReset()});
+}
+function moveCalendarCursor(monthDelta,dayDelta){
+ const core=calendarCore();if(!core)return;
+ if(monthDelta){const d=new Date(calendarCursor+"T12:00:00Z");d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+monthDelta);calendarCursor=d.toISOString().slice(0,10)}
+ else calendarCursor=core.addDays(calendarCursor,dayDelta);
+ calendarSelectedDate=calendarCursor;renderCalendarGrid();
+}
+$("calendarTab").onclick=()=>{calendarSubView="calendar";renderCalendarPage()};$("weeklyResetTab").onclick=()=>{calendarSubView="weekly";renderCalendarPage()};
+$("calendarPrev").onclick=()=>moveCalendarCursor(calendarMode==="month"?-1:0,-7);
+$("calendarNext").onclick=()=>moveCalendarCursor(calendarMode==="month"?1:0,7);
+$("calendarWeekMode").onclick=()=>{calendarMode="week";renderCalendarPage()};$("calendarMonthMode").onclick=()=>{calendarMode="month";renderCalendarPage()};
+document.querySelectorAll("[data-calendar-scope]").forEach(b=>b.onclick=()=>{calendarScope=b.dataset.calendarScope;renderCalendarPage()});
+$("weeklyPrev").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),-7);renderWeeklyReset()};
+$("weeklyNext").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),7);renderWeeklyReset()};
+$("calendarEventForm").onsubmit=e=>{e.preventDefault();const title=$("calendarEventTitle").value.trim(),startDate=$("calendarEventStart").value,endDate=$("calendarEventEnd").value||startDate,time=$("calendarEventTime").value||null;if(!title||!calendarCore()?.validDay(startDate)||!calendarCore()?.validDay(endDate)||endDate<startDate){alert("Vérifie le titre et les dates de l’événement.");return}if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];data.calendarEvents.unshift({id:Date.now()+Math.random(),title,startDate,endDate,time,createdAt:Date.now()});save();$("calendarEventTitle").value="";$("calendarEventStart").value="";$("calendarEventEnd").value="";$("calendarEventTime").value="";calendarSelectedDate=startDate;calendarCursor=startDate;calendarScope="calendar";calendarSubView="calendar";renderCalendarPage()};
+window.addEventListener("ines-calendar-ready",()=>{if(currentPage==="calendar")renderCalendarPage()});
+
 function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
+if(currentPage==="calendar")renderCalendarPage();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
 renderProgression();
 if(currentPage==="home"){
-const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
+const openTasks=data.tasks.filter(t=>!t.done&&!t.abandonedAt).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
 const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>!x.s.done));
 const taskMarkup=openTasks.map(taskHTML).join("");
 const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const remaining=s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div><button class="delete" type="button" data-home-step-edit="'+gi+':'+si+'" aria-label="Modifier l’étape">✎</button></div>'}).join("");
@@ -2806,7 +3004,7 @@ document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [
 document.querySelectorAll("[data-home-step-edit]").forEach(b=>b.onclick=()=>{const [gi,si]=b.dataset.homeStepEdit.split(":").map(Number);inesEditGoalStep(data.goals,gi,si)});
 }
 if(currentPage==="work"){
-const filter=$("taskFilter")?.value||"open";const today=parisCalendarDay();let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
+const filter=$("taskFilter")?.value||"open";const today=parisCalendarDay();let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="abandoned"?!!t.abandonedAt:filter==="overdue"?!t.done&&!t.abandonedAt&&t.deadline&&t.deadline<today:!t.done&&!t.abandonedAt);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
 
 }
 if(currentPage==="work"){
@@ -3487,7 +3685,7 @@ $("telegramGenerateCode").onclick=async()=>{
 function normalizeBackupPayload(payload){
  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");
  const restored=JSON.parse(JSON.stringify(payload));
- const arrayKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ const arrayKeys=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","attributeHistory"];
  for(const key of arrayKeys){
   if(restored[key]===undefined)restored[key]=[];
   else if(!Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
@@ -3531,7 +3729,7 @@ async function readBackupEnvelope(parsed){
    if(actual!==parsed.integrity.digest)throw new Error("Échec du contrôle d’intégrité : le fichier a pu être modifié ou endommagé.");
   }
  }else{
-  const legacyKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
+  const legacyKeys=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
   if(!legacyKeys.some(key=>Object.prototype.hasOwnProperty.call(parsed,key)))throw new Error("Ce fichier ne contient pas de données de sauvegarde INES-OS reconnues.");
  }
  return {data:normalizeBackupPayload(payload),version,exportedAt};
@@ -3868,7 +4066,7 @@ $("resetSession").onclick=async()=>{
   if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité.");
  }
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
- const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
+ const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},calendarEvents:[],attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
  if(!save()){
   data=previousData;localUpdatedAt=previousTime;
