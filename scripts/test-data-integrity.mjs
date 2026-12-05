@@ -6,7 +6,9 @@ const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*
 assert.ok(match, "normalizeBackupPayload must exist in the application source");
 const financeHelpers = html.match(/function financeMaxCents\(\)\{[\s\S]*?(?=function renderFinance\(\)\s*\{)/);
 assert.ok(financeHelpers, "integer-cent finance helpers must exist");
-const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + financeHelpers[0] + ";" + match[0] + "; return normalizeBackupPayload;")();
+const healthHelpers = html.match(/function healthStableValue\(value\)[\s\S]*?(?=function renderHealthGoals\(\)\s*\{)/);
+assert.ok(healthHelpers, "health integrity helpers must exist");
+const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + financeHelpers[0] + ";" + healthHelpers[0] + ";" + match[0] + "; return normalizeBackupPayload;")();
 
 const complete = {
   tasks: [{ id: "task-1" }],
