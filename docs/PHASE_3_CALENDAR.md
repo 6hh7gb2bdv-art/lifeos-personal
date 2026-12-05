@@ -29,3 +29,11 @@ Une modification d'échéance depuis le calendrier modifie directement l'objet d
 ## Validation
 
 Le test `scripts/test-calendar-weekly-reset.mjs` vérifie les projections, les occurrences récurrentes, les bornes hebdomadaires, les événements multi-jours et l'absence de mutation lors de la lecture.
+
+## Persistance et compte utilisateur
+
+- Les événements autonomes résident dans `data.calendarEvents` et restent inclus dans les sauvegardes JSON complètes.
+- La collection est normalisée au démarrage, dans les instantanés cloud et lors de la restauration de sauvegarde.
+- Un compte ne contenant que des événements de calendrier est considéré comme contenant des données locales/distantes ; il ne doit pas être traité comme un compte vide.
+- Les événements restent des enregistrements sources ; les projections des tâches, objectifs, étapes et habitudes ne sont jamais persistées comme copies.
+- L'abandon d'une action est propagé dans la synchronisation par le statut `CANCELLED` et son marqueur `abandonedAt`, sans effacer l'action d'origine.
