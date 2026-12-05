@@ -1,3 +1,5 @@
+import { normalizeSyncItem, syncItemDiffers, syncRevisionMatches } from "./sync-integrity.mjs";
+
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 
 function reply(body, status = 200, extra = {}) {
@@ -630,28 +632,88 @@ export default {
       if (!/^[a-f0-9]{32}$/.test(accountId)) return reply({ error: "Unauthorized" }, 401, headers);
       const account = await env.DB.prepare("SELECT id FROM accounts WHERE id = ?").bind(accountId).first();
       if (!account) return reply({ error: "Unauthorized" }, 401, headers);
+
+      const readItems = async () => {
+        const rows = await env.DB.prepare(
+          "SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC, id ASC"
+        ).bind(accountId).all();
+        return (rows.results || []).map(row => ({
+          id: row.id, type: row.item_type, payload: JSON.parse(row.payload_json || "{}"),
+          status: row.status, scheduledAt: row.scheduled_at, revision: Number(row.revision),
+          updatedAt: row.updated_at
+        }));
+      };
+
       if (request.method === "GET") {
-        const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC").bind(accountId).all();
-        return reply({ ok: true, items: (rows.results || []).map(row => ({ id: row.id, type: row.item_type, payload: JSON.parse(row.payload_json), status: row.status, scheduledAt: row.scheduled_at, revision: row.revision, updatedAt: row.updated_at })) }, 200, headers);
+        return reply({ ok: true, items: await readItems() }, 200, headers);
       }
+
       let body;
       try { body = await request.json(); } catch { return reply({ error: "Invalid JSON" }, 400, headers); }
       if (!Array.isArray(body.items) || body.items.length > 500) return reply({ error: "Invalid items" }, 400, headers);
-      const now = new Date().toISOString();
-      const statements = [];
-      for (const item of body.items) {
-        if (!item || !["task", "habit"].includes(item.type) || !["PENDING", "DONE", "MISSED", "POSTPONED", "CANCELLED"].includes(item.status)) continue;
-        const id = String(item.id || "");
-        if (!id || id.length > 100) continue;
-        const payload = JSON.stringify(item.payload || {});
-        const scheduledAt = item.scheduledAt ? String(item.scheduledAt) : null;
-        statements.push(env.DB.prepare(
-          "INSERT INTO sync_items (id, account_id, item_type, payload_json, status, scheduled_at, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?) ON CONFLICT(account_id, id) DO UPDATE SET item_type = excluded.item_type, payload_json = excluded.payload_json, status = excluded.status, scheduled_at = excluded.scheduled_at, revision = sync_items.revision + CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN 1 ELSE 0 END, updated_at = CASE WHEN sync_items.payload_json != excluded.payload_json OR sync_items.status != excluded.status OR COALESCE(sync_items.scheduled_at,'') != COALESCE(excluded.scheduled_at,'') THEN excluded.updated_at ELSE sync_items.updated_at END"
-        ).bind(id, accountId, item.type, payload, item.status, scheduledAt, now));
+
+      const normalized = [];
+      const seenIds = new Set();
+      for (const raw of body.items) {
+        const parsed = normalizeSyncItem(raw);
+        if (!parsed.ok) return reply({ error: parsed.error }, 400, headers);
+        if (seenIds.has(parsed.item.id)) return reply({ error: "Identifiant dupliqué dans le lot." }, 400, headers);
+        seenIds.add(parsed.item.id);
+        normalized.push(parsed.item);
       }
-      if (statements.length) await env.DB.batch(statements);
-      const rows = await env.DB.prepare("SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? ORDER BY updated_at ASC").bind(accountId).all();
-      return reply({ ok: true, items: (rows.results || []).map(row => ({ id: row.id, type: row.item_type, payload: JSON.parse(row.payload_json), status: row.status, scheduledAt: row.scheduled_at, revision: row.revision, updatedAt: row.updated_at })) }, 200, headers);
+
+      const conflicts = [];
+      const applied = [];
+      for (const item of normalized) {
+        const current = await env.DB.prepare(
+          "SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = ? AND id = ?"
+        ).bind(accountId, item.id).first();
+
+        if (!syncRevisionMatches(current, item.baseRevision)) {
+          conflicts.push({ id: item.id, expectedRevision: item.baseRevision, actualRevision: current ? Number(current.revision) : 0 });
+          continue;
+        }
+
+        if (current && !syncItemDiffers(current, item)) {
+          applied.push({ id: item.id, revision: Number(current.revision), unchanged: true });
+          continue;
+        }
+
+        const now = new Date().toISOString();
+        const nextRevision = current ? Number(current.revision) + 1 : 1;
+        let write;
+        if (current) {
+          write = await env.DB.prepare(
+            "UPDATE sync_items SET item_type = ?, payload_json = ?, status = ?, scheduled_at = ?, revision = revision + 1, updated_at = ? WHERE account_id = ? AND id = ? AND revision = ?"
+          ).bind(item.type, item.payloadJSON, item.status, item.scheduledAt, now, accountId, item.id, item.baseRevision).run();
+        } else {
+          write = await env.DB.prepare(
+            "INSERT OR IGNORE INTO sync_items (id, account_id, item_type, payload_json, status, scheduled_at, revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)"
+          ).bind(item.id, accountId, item.type, item.payloadJSON, item.status, item.scheduledAt, now).run();
+        }
+
+        if (!write.meta || Number(write.meta.changes) !== 1) {
+          const latest = await env.DB.prepare(
+            "SELECT revision FROM sync_items WHERE account_id = ? AND id = ?"
+          ).bind(accountId, item.id).first();
+          conflicts.push({ id: item.id, expectedRevision: item.baseRevision, actualRevision: latest ? Number(latest.revision) : 0 });
+          continue;
+        }
+
+        await env.DB.prepare(
+          "INSERT INTO item_events (event_id, account_id, item_id, event_type, from_status, to_status, revision, source) VALUES (?, ?, ?, ?, ?, ?, ?, 'pwa')"
+        ).bind(
+          randomToken(16), accountId, item.id, current ? "updated" : "created",
+          current ? current.status : null, item.status, nextRevision
+        ).run();
+        applied.push({ id: item.id, revision: nextRevision, unchanged: false });
+      }
+
+      const items = await readItems();
+      if (conflicts.length) {
+        return reply({ ok: false, conflict: true, conflicts, applied, items }, 409, headers);
+      }
+      return reply({ ok: true, applied, items }, 200, headers);
     }
 
     if (request.method === "POST" && url.pathname === "/telegram/webhook") {
