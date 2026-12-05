@@ -58,4 +58,18 @@ const getParisDay = new Function(dateHelpers[0] + "; return localDay;")();
 assert.equal(getParisDay(new Date("2026-12-04T23:30:00.000Z")), "2026-12-05", "Paris midnight boundary must use the Paris calendar date");
 assert.equal(getParisDay(new Date("2026-12-05T00:30:00.000Z")), "2026-12-05", "UTC and Paris date boundary must not split one Paris day");
 
+
+const routineMatch = html.match(/function routineLog\(day=routineToday\(\),create=true\)\s*\{[\s\S]*?\n\}/);
+assert.ok(routineMatch, "health routine log accessor must exist");
+const routineFactory = new Function("data", "routineToday", routineMatch[0] + "; return routineLog;");
+const routineData = { healthRoutineLogs: {} };
+const routineLog = routineFactory(routineData, () => "2026-12-05");
+const displayLog = routineLog("2026-12-05", false);
+assert.deepEqual(routineData.healthRoutineLogs, {}, "displaying health routines must not create persistent daily logs");
+assert.deepEqual(displayLog.sleep, { hours: null, bedtime: "", wakeTime: "", validated: false });
+routineLog("2026-12-05", true);
+assert.ok(routineData.healthRoutineLogs["2026-12-05"], "explicit routine actions may create a daily log");
+assert.match(html, /const day=routineToday\(\),log=routineLog\(day,false\)/, "health routine rendering must use a non-mutating read");
+assert.match(html, /!Array\.isArray\(data\.tasks\)\|\|!Array\.isArray\(data\.goals\)\|\|!Array\.isArray\(data\.notes\)/, "invalid local state shapes must be preserved for recovery");
+
 console.log("Data integrity tests passed: backups, cloud CAS, local writes, render purity, and Paris calendar.");
