@@ -9,7 +9,7 @@ function overlaps(start,end,from,to){return start<=to&&end>=from}
 function projectCalendar(data,from,to){
  if(!validDay(from)||!validDay(to)||from>to)throw new TypeError("Invalid calendar range");
  const items=[];
- list(data.tasks).forEach(task=>{if(task.deadline&&validDay(task.deadline)&&task.deadline>=from&&task.deadline<=to)items.push({id:"task:"+task.id,source:"task",sourceId:task.id,type:"Action",title:task.text,startDate:task.deadline,endDate:task.deadline,time:task.time||null,done:!!task.done,abandoned:!!task.abandonedAt})});
+ list(data.tasks).forEach(task=>{if(!task.abandonedAt&&task.deadline&&validDay(task.deadline)&&task.deadline>=from&&task.deadline<=to)items.push({id:"task:"+task.id,source:"task",sourceId:task.id,type:"Action",title:task.text,startDate:task.deadline,endDate:task.deadline,time:task.time||null,done:!!task.done,abandoned:!!task.abandonedAt})});
  [...list(data.goals),...list(data.completedGoals)].forEach(goal=>{
   if(goal.deadline&&validDay(goal.deadline)&&goal.deadline>=from&&goal.deadline<=to)items.push({id:"goal:"+goal.id,source:"goal",sourceId:goal.id,type:"Objectif",title:goal.name,startDate:goal.deadline,endDate:goal.deadline,time:null,done:!!goal.completedAt});
   list(goal.steps).forEach(step=>{if(step.deadline&&validDay(step.deadline)&&step.deadline>=from&&step.deadline<=to)items.push({id:"step:"+goal.id+":"+step.id,source:"step",sourceId:goal.id,stepId:step.id,type:"Étape",title:step.text,context:goal.name,startDate:step.deadline,endDate:step.deadline,time:step.time||null,done:!!step.done})});
@@ -35,9 +35,11 @@ function organization(data,today){
  const overdue=entries.filter(x=>x.date&&x.date<today);
  const upcoming=entries.filter(x=>x.date&&x.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
  const noDate=tasks.filter(t=>!t.deadline).map(t=>({source:"task",sourceId:t.id,type:"Action",title:t.text,date:null,time:t.time||null}));
- const todayItems=entries.filter(x=>x.date===today);
  const weekEnd=addDays(weekStart(today),6);
- const thisWeek=entries.filter(x=>x.date&&x.date>=weekStart(today)&&x.date<=weekEnd);
+ const projectedToday=projectCalendar(data,today,today);
+ const projectedWeek=projectCalendar(data,weekStart(today),weekEnd);
+ const todayItems=entries.filter(x=>x.date===today).concat(projectedToday.filter(x=>x.source==="habit"||x.source==="event"));
+ const thisWeek=entries.filter(x=>x.date&&x.date>=weekStart(today)&&x.date<=weekEnd).concat(projectedWeek.filter(x=>x.source==="habit"||x.source==="event"));
  return {today:todayItems,thisWeek,overdue,upcoming,noDate};
 }
 function buildWeeklyReport(data,start,today=start){
