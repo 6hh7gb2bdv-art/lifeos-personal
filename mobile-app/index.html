@@ -2352,7 +2352,7 @@ async function reconcileCloudSession(){
    if(localJSON!==remoteJSON){
     preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
     await createLocalRestorePoint("avant remplacement par version cloud");
-    applyCloudSnapshot(result.data,result.updatedAt);
+    await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
    }else accountSetStatus("Synchronisé");
   }
