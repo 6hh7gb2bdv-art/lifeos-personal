@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("mobile-app/index.html", "utf8");
-const helperMatch = html.match(/const FINANCE_MAX_CENTS=[\\s\\S]*?(?=function renderFinance\\(\\)\\s*\\{)/);
+const helperMatch = html.match(/const FINANCE_MAX_CENTS=[\s\S]*?(?=function renderFinance\(\)\s*\{)/);
 assert.ok(helperMatch, "integer-cent finance helpers must exist");
 
 const data = {
@@ -107,12 +107,12 @@ assert.equal(archiveData.finance.completedSavings[0].id, "finished");
 assert.ok(archiveData.finance.completedSavings[0].completedAt);
 assert.equal(archive(), false, "archiving must be idempotent");
 
-const saveBody = html.match(/const save=\\(\\)=>\\s*\\{[\\s\\S]*?\\n\\};/);
+const saveBody = html.match(/const save=\(\)=>\s*\{[\s\S]*?\n\};/);
 assert.ok(saveBody, "canonical save function must exist");
-assert.doesNotMatch(saveBody[0], /archiveCompletedSavings\\(/, "generic persistence must not mutate savings state");
-assert.match(html, /normalizeFinanceData\\(state\\.finance\\)/, "cloud snapshots must migrate finance data");
-assert.match(html, /normalizeFinanceData\\(restored\\.finance\\)/, "backup restoration must migrate finance data");
-assert.match(html, /amountCents,amount:financeFromCents\\(amountCents\\),xp:reward/, "new XP entries must persist integer cents");
-assert.match(html, /entry\\.reversed=true/, "undo must mark entries reversed rather than deleting audit state");
+assert.doesNotMatch(saveBody[0], /archiveCompletedSavings\(/, "generic persistence must not mutate savings state");
+assert.match(html, /normalizeFinanceData\(state\.finance\)/, "cloud snapshots must migrate finance data");
+assert.match(html, /normalizeFinanceData\(restored\.finance\)/, "backup restoration must migrate finance data");
+assert.match(html, /amountCents,amount:financeFromCents\(amountCents\),xp:reward/, "new XP entries must persist integer cents");
+assert.match(html, /entry\.reversed=true/, "undo must mark entries reversed rather than deleting audit state");
 
 console.log("Finance integrity tests passed: cent conversion, migration, idempotency, XP reversal and savings archiving.");
