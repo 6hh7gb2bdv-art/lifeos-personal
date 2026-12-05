@@ -2926,7 +2926,6 @@ function renderCalendarOrganization(){
  bindCalendarMoves();
 }
 function renderCalendarPage(){
- if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];
  if(!calendarCore()){$("calendarGrid").innerHTML='<div class="calendar-empty">Chargement du calendrier…</div>';return}
  $("calendarTab").classList.toggle("active",calendarSubView==="calendar");$("weeklyResetTab").classList.toggle("active",calendarSubView==="weekly");
  $("calendarPanel").hidden=calendarSubView!=="calendar";$("weeklyResetPanel").hidden=calendarSubView!=="weekly";
