@@ -3046,7 +3046,7 @@ $("export").onclick=async()=>{
  try{
   const snapshot=JSON.parse(JSON.stringify(data));
   const digest=await backupDigest(snapshot);
-  const backup={app:"INES-OS",schemaVersion:2,exportedAt:new Date().toISOString(),integrity:digest?{algorithm:"SHA-256",digest}:null,data:snapshot};
+  const backup={app:"INES-OS",schemaVersion:digest?2:1,exportedAt:new Date().toISOString(),...(digest?{integrity:{algorithm:"SHA-256",digest}}:{}),data:snapshot};
   downloadJSON(backup,"ines-os-backup-"+parisCalendarDay()+".json");
   $("backupStatus").textContent="Sauvegarde complète créée : "+new Date().toLocaleString("fr-FR")+(digest?" · intégrité SHA-256 incluse":" · empreinte non disponible dans ce navigateur");
  }catch(error){$("backupStatus").textContent="Export impossible : "+error.message}
@@ -3135,6 +3135,7 @@ $("backupImport").onchange=async e=>{
   }catch(storageError){
    data=previousData;localUpdatedAt=previousTime;
    if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);
+   try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
    throw new Error("La restauration a échoué. Les données précédentes ont été rétablies : "+storageError.message);
   }
  }catch(error){status.textContent="Restauration impossible : "+error.message}
