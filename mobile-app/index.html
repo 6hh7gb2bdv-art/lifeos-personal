@@ -981,6 +981,23 @@ nav button b{display:block!important;font-size:23px!important;line-height:1!impo
 .sleep-month-labels span{text-align:center;white-space:nowrap}
 .sleep-annual-footnote{font-size:10px;margin:12px 0 0}
 @media(max-width:360px){.health-routine-grid{gap:9px}.health-routine-card{padding:14px 8px 12px;border-radius:20px}.routine-stepper button{width:42px;height:42px}.routine-ring-wrap{width:min(100%,136px)}}
+
+/* Calendar and Weekly Reset */
+body[data-page="calendar"]{--tab-accent:#63c8d8;--tab-soft:rgba(99,200,216,.12);--tab-border:rgba(99,200,216,.34);--tab-glow:rgba(99,200,216,.2)}
+.calendar-toolbar,.calendar-switch,.calendar-day-head,.calendar-item-head,.weekly-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.calendar-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.calendar-switch button,.calendar-toolbar button,.calendar-scope button,.calendar-action{min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--panel-raised);color:var(--text-secondary);padding:10px 12px;font-size:12px;font-weight:650}
+.calendar-switch button.active,.calendar-scope button.active{border-color:var(--tab-border);background:var(--tab-soft);color:var(--tab-accent)}
+.calendar-toolbar{margin:12px 0}.calendar-toolbar strong{font-size:14px}.calendar-toolbar button{width:42px;height:40px;padding:0;font-size:20px}
+.calendar-scope{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.calendar-scope button{white-space:nowrap;flex:0 0 auto;padding:8px 10px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:9px;font-weight:750;padding:7px 0;text-transform:uppercase}
+.calendar-cell{position:relative;min-width:0;min-height:64px;border:1px solid var(--line-soft);border-radius:10px;background:rgba(255,255,255,.025);color:var(--text);padding:6px 3px;text-align:left;overflow:hidden}
+.calendar-cell.outside{opacity:.35}.calendar-cell.selected{border-color:var(--tab-accent);background:var(--tab-soft);box-shadow:inset 0 0 0 1px var(--tab-border)}
+.calendar-cell.today .calendar-day-number{color:var(--tab-accent);font-weight:850}.calendar-day-number{font-size:11px;font-weight:650}.calendar-dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}.calendar-dot{width:5px;height:5px;border-radius:50%;background:var(--tab-accent)}.calendar-dot.goal{background:#f2b94b}.calendar-dot.habit{background:#6ad7a5}.calendar-dot.event{background:#b49aff}.calendar-dot.step{background:#f09abb}
+.calendar-selected{margin-top:14px}.calendar-entry{padding:12px 0;border-bottom:1px solid var(--line-soft)}.calendar-entry:last-child{border-bottom:0}.calendar-entry-title{font-size:13px;font-weight:700;min-width:0;overflow-wrap:anywhere}.calendar-entry-meta{font-size:10px;color:var(--muted);margin-top:4px}.calendar-entry-controls{display:flex;align-items:center;gap:8px;margin-top:9px}.calendar-entry-controls input[type=date]{flex:1;min-width:0;padding:8px;font-size:12px}.calendar-empty{padding:16px 4px;color:var(--muted);font-size:12px;line-height:1.6}
+.calendar-event-form{display:grid;gap:9px;margin-top:12px}.calendar-event-form input{min-width:0}.calendar-list-section{margin-top:14px}.calendar-list-section h3{font-size:13px;margin:0 0 8px}.weekly-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.weekly-metric{padding:14px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel)}.weekly-metric strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}.weekly-metric span{font-size:10px;color:var(--muted)}.weekly-section{margin-top:18px}.weekly-section h3{font-size:15px;margin:0 0 8px}.weekly-action{padding:12px 0;border-bottom:1px solid var(--line-soft)}.weekly-action:last-child{border-bottom:0}.weekly-action-title{font-size:13px;font-weight:650;overflow-wrap:anywhere}.weekly-action-meta{font-size:10px;color:var(--muted);margin-top:4px}.weekly-action-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.weekly-action-buttons button{border:1px solid var(--line);border-radius:9px;background:var(--panel-raised);color:var(--text-secondary);padding:8px 9px;font-size:10px}.weekly-action-buttons input[type=date]{width:auto;min-width:0;max-width:145px;padding:7px;font-size:11px}
+@media(max-width:390px){.calendar-cell{min-height:54px;padding:5px 2px}.calendar-day-number{font-size:10px}.calendar-dot{width:4px;height:4px}.weekly-action-buttons button{font-size:9px;padding:7px}}
 </style>
 
 <style id="ines-arcade-tactile">
@@ -1780,6 +1797,41 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <div class="goal-tabs"><button type="button" class="active" id="activeGoalsTab">En cours</button><button type="button" id="completedGoalsTab">Accomplis</button></div><div id="goalList"></div>
 </div></details></section>
 
+<section class="view" id="calendar">
+ <div class="eyebrow">ORGANISATION TEMPORELLE</div><h1 class="page-title">Mon <em>calendrier.</em></h1>
+ <p class="muted">Une lecture commune des échéances, horaires, habitudes et événements. Les éléments existants restent dans leur module d’origine.</p>
+ <div class="calendar-switch"><button type="button" class="active" id="calendarTab">Calendrier</button><button type="button" id="weeklyResetTab">Weekly Reset</button></div>
+ <div id="calendarPanel" class="calendar-panel">
+  <div class="calendar-toolbar"><button type="button" id="calendarPrev" aria-label="Période précédente">‹</button><strong id="calendarPeriodLabel"></strong><button type="button" id="calendarNext" aria-label="Période suivante">›</button></div>
+  <div class="calendar-switch"><button type="button" id="calendarWeekMode">Semaine</button><button type="button" class="active" id="calendarMonthMode">Mois</button></div>
+  <div class="calendar-scope" id="calendarScope">
+   <button type="button" class="active" data-calendar-scope="calendar">Calendrier</button>
+   <button type="button" data-calendar-scope="today">Aujourd’hui</button>
+   <button type="button" data-calendar-scope="thisWeek">Cette semaine</button>
+   <button type="button" data-calendar-scope="overdue">En retard</button>
+   <button type="button" data-calendar-scope="upcoming">À venir</button>
+   <button type="button" data-calendar-scope="noDate">Sans date</button>
+  </div>
+  <div id="calendarGrid"></div><div id="calendarSelected" class="calendar-selected"></div>
+  <details class="work-accordion" style="margin-top:16px"><summary>Créer un événement <span>Événement ponctuel</span></summary><div class="accordion-body">
+   <form id="calendarEventForm" class="calendar-event-form">
+    <label class="stat" for="calendarEventTitle">Titre</label><input id="calendarEventTitle" maxlength="100" required placeholder="Ex. : rendez-vous">
+    <div class="grid"><div><label class="stat" for="calendarEventStart">Du</label><input id="calendarEventStart" type="date" required></div><div><label class="stat" for="calendarEventEnd">Au (facultatif)</label><input id="calendarEventEnd" type="date"></div></div>
+    <label class="stat" for="calendarEventTime">Heure (facultative)</label><input id="calendarEventTime" type="time"><button class="primary" type="submit">Ajouter l’événement</button>
+   </form>
+  </div></details>
+ </div>
+ <div id="weeklyResetPanel" class="calendar-panel" hidden>
+  <div class="weekly-head"><button type="button" class="calendar-action" id="weeklyPrev">‹ Semaine précédente</button><strong id="weeklyPeriodLabel"></strong><button type="button" class="calendar-action" id="weeklyNext">Semaine suivante ›</button></div>
+  <p class="muted">Bilan fondé sur les historiques enregistrés. Rien n’est reporté, supprimé ou modifié automatiquement.</p>
+  <div id="weeklyMetrics" class="weekly-metrics"></div>
+  <div class="weekly-section"><h3>1. Accompli</h3><div id="weeklyCompleted"></div></div>
+  <div class="weekly-section"><h3>2. En attente</h3><div id="weeklyPending"></div></div>
+  <div class="weekly-section"><h3>Étapes d’objectifs inachevées</h3><div id="weeklySteps"></div></div>
+  <div class="weekly-section"><h3>Préparation de la semaine suivante</h3><div id="weeklyUpcoming"></div></div>
+ </div>
+</section>
+
 <section class="view" id="journal">
 <h1 class="page-title">Mon <em>journal.</em></h1>
 <p class="muted">Dépose une trace de ta journée. Observe sans te juger.</p>
@@ -2003,6 +2055,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <nav>
 <button class="active" data-page="home" aria-label="Accueil"><b>⌂</b></button>
+<button data-page="calendar" aria-label="Calendrier"><b>▦</b></button>
 <button data-page="work" aria-label="Actions"><b>☷</b></button>
 <button data-page="journal" aria-label="Journal"><b>▤</b></button>
 <button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button><button data-page="space" aria-label="Espace"><b>◌</b></button>
@@ -2033,6 +2086,7 @@ if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
 if(normalizeHealthData(data))startupMigrationChanged=true;
 if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
 if(!Array.isArray(data.habits)){data.habits=[];startupMigrationChanged=true}
+if(!Array.isArray(data.calendarEvents)){data.calendarEvents=[];startupMigrationChanged=true}
 if(!Array.isArray(data.attributeHistory)){data.attributeHistory=[];startupMigrationChanged=true}
 if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;startupMigrationChanged=true;}
 if(!data.finance||typeof data.finance!=="object"||Array.isArray(data.finance)){data.finance={transactions:[],savings:[]};startupMigrationChanged=true}
@@ -3868,7 +3922,7 @@ $("resetSession").onclick=async()=>{
   if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité.");
  }
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
- const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
+ const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},calendarEvents:[],attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
  if(!save()){
   data=previousData;localUpdatedAt=previousTime;
