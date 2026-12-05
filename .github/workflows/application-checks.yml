@@ -24,3 +24,5 @@ jobs:
         run: node scripts/check-inline-scripts.mjs
       - name: Check Cloudflare Worker syntax
         run: node --check telegram-backend/src/index.js
+      - name: Test data integrity helpers
+        run: node scripts/test-data-integrity.mjs
