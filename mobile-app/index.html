@@ -2132,6 +2132,8 @@ const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
 const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
+const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
+let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
@@ -2234,7 +2236,7 @@ function applyCloudSnapshot(cloudData,updatedAt){
  localStorage.setItem(KEY,JSON.stringify(nextData));
  data=nextData;
  localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
- try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage cloud non persistant",error)}
+ try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt=localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage cloud non persistant",error)}
  render();
 }
 function markLocalMutation(){
@@ -2260,7 +2262,7 @@ async function pushLocalCloudState(){
  try{
   const {response,result}=await accountRequest("/api/account/sync",{
    method:"PUT",
-   body:JSON.stringify({data:snapshot,updatedAt:snapshotTime})
+   body:JSON.stringify({data:snapshot,updatedAt:snapshotTime,baseUpdatedAt:cloudRevisionAt})
   });
   if(response.status===409&&result.conflict){
    if(localUpdatedAt===snapshotTime){
@@ -2274,9 +2276,13 @@ async function pushLocalCloudState(){
   }else if(!response.ok||!result.ok){
    throw new Error(result.error||"Synchronisation impossible");
   }else{
-   if(localUpdatedAt===snapshotTime&&result.updatedAt){
-    localUpdatedAt=result.updatedAt;
-    try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: accusé de synchronisation non persistant",error)}
+   if(result.updatedAt){
+    cloudRevisionAt=result.updatedAt;
+    try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}
+    if(localUpdatedAt===snapshotTime){
+     localUpdatedAt=result.updatedAt;
+     try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: accusé de synchronisation non persistant",error)}
+    }
    }
    accountSetStatus("Synchronisé");
    if(localUpdatedAt!==snapshotTime)cloudSyncQueued=true;
@@ -2308,6 +2314,7 @@ async function reconcileCloudSession(){
   if(!response.ok||!result.ok)throw new Error(result.error||"Synchronisation impossible");
   const remoteTime=Date.parse(result.updatedAt)||0;
   const localTime=Date.parse(localUpdatedAt)||0;
+  if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
   if(cloudStateHasData(result.data)&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
    applyCloudSnapshot(result.data,result.updatedAt);
@@ -2335,7 +2342,7 @@ async function sendCloudKeepalive(){
  if(!token||!navigator.onLine)return;
  clearTimeout(cloudSyncTimer);
  let body;
- try{body=JSON.stringify({token,data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})}catch(_){return}
+ try{body=JSON.stringify({token,data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt,baseUpdatedAt:cloudRevisionAt})}catch(_){return}
  try{
   const bytes=new TextEncoder().encode(body).byteLength;
   if(bytes<=60000&&navigator.sendBeacon){
@@ -2345,7 +2352,7 @@ async function sendCloudKeepalive(){
   fetch(ACCOUNT_API_BASE+"/api/account/sync",{
    method:"PUT",keepalive:true,
    headers:{"authorization":"Bearer "+token,"content-type":"application/json"},
-   body:JSON.stringify({data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})
+   body:JSON.stringify({data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt,baseUpdatedAt:cloudRevisionAt})
   }).catch(()=>{});
  }catch(_){}
 }
@@ -2367,6 +2374,7 @@ function initAccountUI(){
    if(!response.ok||!result.ok)throw new Error(result.error||"Connexion impossible");
    localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
    localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
+   if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
    if(accountMode==="login"&&!cloudStateHasData(result.data)){
     accountSetStatus("Synchronisation...");
     accountRender();
