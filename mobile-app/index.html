@@ -2117,11 +2117,46 @@ syncSFXButton();
 
 let telegramSyncTimer=null,telegramSyncBusy=false;
 const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
+const TELEGRAM_SYNC_REVISIONS_KEY=KEY+"-telegram-sync-revisions-v1";
 function telegramItems(){
  const today=parisCalendarDay();
  const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
  const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":"PENDING",scheduledAt:h.time?today+"T"+h.time+":00":today+"T09:00:00",payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
+}
+function telegramStableJSON(value){
+ if(Array.isArray(value))return "["+value.map(telegramStableJSON).join(",")+"]";
+ if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+telegramStableJSON(value[key])).join(",")+"}";
+ return JSON.stringify(value);
+}
+function applyTelegramItems(items){
+ let changed=false;
+ for(const item of items||[]){
+  if(!item||!item.id)continue;
+  if(item.type==="task"){
+   const task=data.tasks.find(entry=>String(entry.id)===String(item.id));
+   if(!task)continue;
+   const done=item.status==="DONE";
+   if(Boolean(task.done)!==done){task.done=done;changed=true}
+   if(done&&item.payload?.completedAt&&task.completedAt!==item.payload.completedAt){task.completedAt=item.payload.completedAt;changed=true}
+   if(!done&&task.completedAt){task.completedAt=null;changed=true}
+  }else if(item.type==="habit"){
+   const day=String(item.payload?.day||"");
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;
+   const habit=data.habits.find(entry=>String(item.id)==="habit-"+String(entry.id)+"-"+day);
+   if(!habit)continue;
+   if(!Array.isArray(habit.logs))habit.logs=[];
+   const has=habit.logs.includes(day),done=item.status==="DONE";
+   if(done&&!has){habit.logs.push(day);changed=true}
+   if(!done&&has){habit.logs=habit.logs.filter(value=>value!==day);changed=true}
+  }
+ }
+ if(changed){
+  try{localStorage.setItem(KEY,JSON.stringify(data))}catch(error){throw new Error("Écriture locale impossible pendant la réconciliation : "+error.message)}
+  markLocalMutation();
+  render();
+ }
+ return changed;
 }
 async function telegramSync(){
  const account=storageGet(TELEGRAM_ACCOUNT_KEY);
@@ -2129,11 +2164,57 @@ async function telegramSync(){
  telegramSyncBusy=true;
  try{
   const base="https://ines-os-api.6hh7gb2bdv.workers.dev/api/sync";
-  const response=await fetch(base,{method:"POST",headers:{"content-type":"application/json","x-ines-account":account},body:JSON.stringify({items:telegramItems()})});
-  if(!response.ok)throw new Error("Écriture de synchronisation impossible");
-  const result=await response.json();
-  if(!result.ok)throw new Error(result.error||"Erreur de synchronisation");
- }catch(error){console.warn("INES-OS Telegram sync:",error.message)}
+  const headers={"content-type":"application/json","x-ines-account":account};
+  const read=await fetch(base,{method:"GET",headers,cache:"no-store"});
+  if(!read.ok)throw new Error("Lecture de synchronisation impossible ("+read.status+")");
+  const first=await read.json();
+  if(!first.ok||!Array.isArray(first.items))throw new Error(first.error||"Réponse de synchronisation invalide");
+  const revisions=(()=>{try{const value=JSON.parse(storageGet(TELEGRAM_SYNC_REVISIONS_KEY)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch(_){return {}}})();
+  const remoteById=new Map(first.items.map(item=>[String(item.id),item]));
+  const outgoing=[],remoteToApply=[],conflicted=[];
+  for(const local of telegramItems()){
+   const remote=remoteById.get(String(local.id));
+   if(!remote){outgoing.push({...local,baseRevision:0});continue}
+   const known=Object.prototype.hasOwnProperty.call(revisions,local.id)?Number(revisions[local.id]):null;
+   if(known===null){
+    remoteToApply.push(remote);
+    continue;
+   }
+   if(known!==Number(remote.revision)){
+    if(telegramStableJSON({...local,baseRevision:undefined})!==telegramStableJSON({id:remote.id,type:remote.type,status:remote.status,scheduledAt:remote.scheduledAt||null,payload:remote.payload})){
+     conflicted.push(remote);
+     remoteToApply.push(remote);
+    }
+    continue;
+   }
+   const same=local.type===remote.type&&local.status===remote.status&&(local.scheduledAt||null)===(remote.scheduledAt||null)&&telegramStableJSON(local.payload)===telegramStableJSON(remote.payload);
+   if(!same)outgoing.push({...local,baseRevision:Number(remote.revision)});
+  }
+  if(conflicted.length)preserveCloudConflict(data,localUpdatedAt,conflicted.map(item=>item.updatedAt).filter(Boolean).sort().at(-1)||"");
+  if(remoteToApply.length)applyTelegramItems(remoteToApply);
+  if(outgoing.length){
+   const write=await fetch(base,{method:"POST",headers,body:JSON.stringify({items:outgoing})});
+   const result=await write.json().catch(()=>({}));
+   if(!write.ok&&write.status!==409)throw new Error(result.error||"Écriture de synchronisation impossible ("+write.status+")");
+   if(write.status===409){
+    if(Array.isArray(result.items)){
+     const localPending=outgoing.filter(local=>result.conflicts?.some(conflict=>String(conflict.id)===String(local.id)));
+     if(localPending.length)preserveCloudConflict(data,localUpdatedAt,result.items.map(item=>item.updatedAt).filter(Boolean).sort().at(-1)||"");
+     applyTelegramItems(result.items);
+    }else throw new Error(result.error||"Conflit de synchronisation sans état de récupération");
+   }else if(!result.ok)throw new Error(result.error||"Erreur de synchronisation");
+  }
+  const latestResponse=await fetch(base,{method:"GET",headers,cache:"no-store"});
+  if(!latestResponse.ok)throw new Error("Vérification finale de synchronisation impossible");
+  const latest=await latestResponse.json();
+  if(!latest.ok||!Array.isArray(latest.items))throw new Error(latest.error||"État distant invalide");
+  const nextRevisions={};
+  for(const item of latest.items)nextRevisions[String(item.id)]=Number(item.revision)||0;
+  localStorage.setItem(TELEGRAM_SYNC_REVISIONS_KEY,JSON.stringify(nextRevisions));
+  const localIds=new Set(telegramItems().map(item=>String(item.id)));
+  const newerRemote=latest.items.filter(item=>localIds.has(String(item.id))&&Number(revisions[item.id]||0)!==Number(item.revision));
+  if(newerRemote.length)applyTelegramItems(newerRemote);
+ }catch(error){console.warn("INES-OS bidirectional sync:",error.message)}
  finally{telegramSyncBusy=false}
 }
 
