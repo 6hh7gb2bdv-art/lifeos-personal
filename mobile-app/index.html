@@ -683,7 +683,7 @@ button.primary:active,form>button.primary:active{
 
 /* Flat wrapper containers — inner cards use the Bento surface layer */
 .goal-list,
-#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,
+#homeTasks,#homeHabits,#tasks,#goalList,#habitList,
 #healthMetrics,#savingList{
  background:#0B1326!important;
  border:0!important;
@@ -729,7 +729,7 @@ header{border-bottom-color:var(--line-soft)!important}
 .tagline{color:var(--text-secondary)!important}.status{color:var(--success)!important}
 .eyebrow,.stat,.muted,.hero-xp-label,.hero-streak,.radar-footnote,.health-empty{color:var(--text-secondary)!important}
 h1,.page-title,.section h2{color:var(--text-primary)!important}
-#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#journal,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
+#homeTasks,#homeHabits,#tasks,#goalList,#habitList,#healthMetrics,#savingList{background:var(--panel)!important;border-color:transparent!important;box-shadow:none!important}
 .work-accordion summary{background:transparent!important}
 .progress-hero{background:radial-gradient(ellipse at 50% 45%,rgba(0,212,255,.075),transparent 62%),var(--panel)!important}
 .number,.number strong,.hero-xp-label strong,.hero-ring-center strong,#xpTotal,#heroLevelXP,#heroNextLevel,.goal-meta,.chart-head strong{color:var(--text-primary)!important}
@@ -1737,6 +1737,11 @@ nav button{flex:1 1 0!important;min-width:0!important}
 .space-preferences{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
 .space-preferences>div{min-width:0}.space-preferences .muted{margin:4px 0 0;font-size:11px}
 .space-preferences #sfxToggle{flex:0 0 auto;border-radius:999px;padding:10px 13px;min-width:74px}
+.journal-empty{margin:14px 0 0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.space-settings{margin-top:18px}
+.space-settings>.accordion-body>.section:first-child{margin-top:0}
+.space-settings .space-preferences{margin-bottom:0}
+
 .calendar-grid .calendar-cell{
  width:100%!important;height:auto!important;min-width:0!important;min-height:52px!important;
  aspect-ratio:auto!important;padding:6px 3px!important;margin:0!important;
@@ -1832,8 +1837,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </div></details></section>
 
 <section class="view" id="calendar">
- <div class="eyebrow">ORGANISATION TEMPORELLE</div><h1 class="page-title">Mon <em>calendrier.</em></h1>
- <p class="muted">Une lecture commune des échéances, horaires, habitudes et événements. Les éléments existants restent dans leur module d’origine.</p>
+ <h1 class="page-title">Mon <em>calendrier.</em></h1>
  <div class="calendar-switch"><button type="button" class="active" id="calendarTab">Calendrier</button><button type="button" id="weeklyResetTab">Weekly Reset</button></div>
  <div id="calendarPanel" class="calendar-panel">
   <div class="calendar-toolbar"><button type="button" id="calendarPrev" aria-label="Période précédente">‹</button><strong id="calendarPeriodLabel"></strong><button type="button" id="calendarNext" aria-label="Période suivante">›</button></div>
@@ -2034,6 +2038,9 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </div>
 
 
+<details class="work-accordion space-settings">
+ <summary>Paramètres <span>Compte, sauvegardes et préférences</span></summary>
+ <div class="accordion-body">
 <div class="section"><div class="eyebrow">COMPTE</div><h2>Compte et synchronisation cloud</h2></div>
 <div class="card" id="accountSyncCard">
  <strong>Compte et synchronisation cloud</strong>
@@ -2086,6 +2093,8 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <p class="muted">Sans compte connecté, INES-OS conserve les données dans le stockage local de ce navigateur. Avec un compte connecté, une copie complète est synchronisée dans le cloud par instantanés horodatés ; les modifications ne sont pas fusionnées champ par champ. Le stockage local reste la copie de travail de l’appareil. Conserve une sauvegarde JSON indépendante avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone.</p>
 </div>
 <div class="card space-preferences" style="margin-top:12px"><div><strong>Préférences</strong><p class="muted">Réglages des effets sonores et retours tactiles.</p></div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div>
+ </div>
+</details>
 </section>
 </main>
 
@@ -3091,7 +3100,7 @@ if(currentPage==="health")renderHealth();
 if(currentPage==="finance")renderFinance();
 if(currentPage==="journal"){
 const entries=data.notes.filter(n=>n&&typeof n==="object"&&!Array.isArray(n)).slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
- $("notes").innerHTML=entries.map(n=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body||"")+'</p><div class="goal-actions"><button type="button" data-note-edit="'+safe(String(n.id))+'" aria-label="Modifier cette entrée" title="Modifier">✎</button><button type="button" data-note-delete="'+safe(String(n.id))+'" aria-label="Supprimer cette entrée" title="Supprimer">×</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';
+ $("notes").innerHTML=entries.map(n=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body||"")+'</p><div class="goal-actions"><button type="button" data-note-edit="'+safe(String(n.id))+'" aria-label="Modifier cette entrée" title="Modifier">✎</button><button type="button" data-note-delete="'+safe(String(n.id))+'" aria-label="Supprimer cette entrée" title="Supprimer">×</button></div></div>').join("")||'<p class="muted journal-empty">Aucune entrée dans le journal.</p>';
  document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{
   const n=data.notes.find(entry=>entry&&typeof entry==="object"&&String(entry.id)===b.dataset.noteEdit);if(!n)return;
   const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;
