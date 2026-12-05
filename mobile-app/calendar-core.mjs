@@ -5,6 +5,13 @@ function weekStart(day){return addDays(day,-((weekday(day)+6)%7))}
 function daysBetween(start,end){const out=[];for(let d=start;d<=end;d=addDays(d,1))out.push(d);return out}
 function list(value){return Array.isArray(value)?value:[]}
 function overlaps(start,end,from,to){return start<=to&&end>=from}
+function parisDay(timestamp){
+ if(timestamp===null||timestamp===undefined||timestamp==="")return null;
+ const value=Number(timestamp);if(!Number.isFinite(value))return null;
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value));
+ const fields=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
+ return fields.year&&fields.month&&fields.day?fields.year+"-"+fields.month+"-"+fields.day:null;
+}
 function projectCalendar(data,from,to){
  if(!validDay(from)||!validDay(to)||from>to)throw new TypeError("Invalid calendar range");
  const items=[];
@@ -45,16 +52,19 @@ function organization(data,today){
 function buildWeeklyReport(data,start,today=start){
  const end=addDays(start,6);
  const tasks=list(data.tasks),habits=list(data.habits),goals=list(data.goals);
- const completedActions=tasks.filter(t=>{if(!t.done||!Number.isFinite(Number(t.completedAt))||t.abandonedAt||Number(t.completedAt)===Number(t.createdAt))return false;const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(t.completedAt));return day>=start&&day<=end});
+ const completedActions=tasks.filter(t=>{if(!t.done||t.completedAt===null||t.completedAt===undefined||!Number.isFinite(Number(t.completedAt))||t.abandonedAt||(t.createdAt!==null&&t.createdAt!==undefined&&Number(t.completedAt)===Number(t.createdAt)))return false;const day=parisDay(t.completedAt);return !!day&&day>=start&&day<=end});
  const completedHabits=habits.flatMap(h=>list(h.logs).filter(day=>validDay(day)&&day>=start&&day<=end).map(day=>({habitId:h.id,name:h.name,day,time:h.time||null}))).sort((a,b)=>a.day.localeCompare(b.day)||(a.time||"").localeCompare(b.time||""));
  const pendingActions=tasks.filter(t=>!t.done&&!t.abandonedAt);
  const overdueActions=pendingActions.filter(t=>t.deadline&&t.deadline<today);
  const unfinishedSteps=goals.flatMap(g=>list(g.steps).filter(s=>!s.done).map(s=>({goalId:g.id,goalName:g.name,stepId:s.id,text:s.text,deadline:s.deadline||null,time:s.time||null})));
  const activeGoals=goals.filter(g=>!g.completedAt);
- const upcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>!x.done&&(x.source!=="habit"||x.startDate>=today));
+ const upcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>!x.done&&(x.source!=="habit"||x.startDate>=today)).sort((a,b)=>{
+  const rank={high:0,normal:1,low:2},aRank=a.source==="task"?(rank[a.priority]??1):1,bRank=b.source==="task"?(rank[b.priority]??1):1;
+  return aRank-bRank||a.startDate.localeCompare(b.startDate)||(a.time||"").localeCompare(b.time||"");
+ });
  return {start,end,completedActions,completedHabits,pendingActions,overdueActions,unfinishedSteps,activeGoals,upcoming};
 }
 function setTaskDeadline(task,deadline){if(!task||task.done||task.abandonedAt)return false;if(deadline!==null&&deadline!==""&&!validDay(deadline))return false;task.deadline=deadline||null;return true}
 function abandonTask(task,at){if(!task||task.done||task.abandonedAt)return false;task.abandonedAt=Number.isFinite(Number(at))?Number(at):Date.now();return true}
 function moveEvent(event,startDate,endDate){if(!event||!validDay(startDate)||!validDay(endDate)||endDate<startDate)return false;event.startDate=startDate;event.endDate=endDate;return true}
-export {validDay,addDays,weekday,weekStart,daysBetween,projectCalendar,organization,buildWeeklyReport,setTaskDeadline,abandonTask,moveEvent};
+export {validDay,addDays,weekday,weekStart,daysBetween,parisDay,projectCalendar,organization,buildWeeklyReport,setTaskDeadline,abandonTask,moveEvent};
