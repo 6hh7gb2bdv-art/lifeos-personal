@@ -3240,8 +3240,8 @@ $("backupImport").onchange=async e=>{
   preview.hidden=false;preview.textContent="Aperçu du fichier : "+summary+(backup.exportedAt?" · exporté le "+new Date(backup.exportedAt).toLocaleString("fr-FR"):"");
   status.textContent="Fichier vérifié. Confirme la restauration après lecture de l’aperçu.";
   if(!confirm("Aperçu de la sauvegarde\n\n"+summary+"\n\nLa restauration remplacera les données locales. Un point de restauration automatique sera créé avant l’opération. Continuer ?"))return;
-  const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
   await createLocalRestorePoint("avant restauration JSON");
+  const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
   try{
    data=restored;
    if(!save())throw new Error("L’enregistrement local a échoué.");
@@ -3473,8 +3473,8 @@ initAccountUI();restoreAccountSession();
 $("resetSession").onclick=async()=>{
  if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
  if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
- const previousData=data,previousTime=localUpdatedAt;
- try{await createLocalRestorePoint("avant réinitialisation")}
+ let previousData,previousTime;
+ try{await createLocalRestorePoint("avant réinitialisation");previousData=data;previousTime=localUpdatedAt}
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
  const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
