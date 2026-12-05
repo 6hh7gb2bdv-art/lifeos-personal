@@ -2888,8 +2888,8 @@ function bindCalendarMoves(){
    {name:"time",label:"Heure",type:"time",value:event.time||""}
   ]);
   if(!values)return;
-  if(values.endDate&&values.endDate<values.startDate){alert("La date de fin doit être égale ou postérieure à la date de début.");return}
-  event.title=values.title.trim();event.startDate=values.startDate;event.endDate=values.endDate||values.startDate;event.time=values.time||null;save();renderCalendarPage();
+  if(!calendarCore().moveEvent(event,values.startDate,values.endDate||values.startDate)){alert("La date de fin doit être égale ou postérieure à la date de début.");return}
+  event.title=values.title.trim();event.time=values.time||null;save();renderCalendarPage();
  });
 }
 function renderCalendarList(items,title,withMove=true){
