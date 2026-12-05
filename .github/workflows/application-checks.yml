@@ -34,3 +34,5 @@ jobs:
         run: node scripts/test-journal-integrity.mjs
       - name: Test bidirectional sync integrity
         run: node scripts/test-sync-integrity.mjs
+      - name: Test scheduled notification reports
+        run: node scripts/test-notifications.mjs
