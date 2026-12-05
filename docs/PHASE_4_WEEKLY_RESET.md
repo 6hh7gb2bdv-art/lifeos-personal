@@ -11,7 +11,7 @@ Le Weekly Reset est une lecture calculée des historiques existants. Il n'enregi
 - À reporter / arbitrer : actions ouvertes qui ne sont pas explicitement abandonnées.
 - Objectifs actifs : objectifs encore présents dans `data.goals`.
 
-Les actions déjà terminées ne sont pas comptées une deuxième fois. Les étapes déjà terminées sans horodatage historique ne reçoivent pas de date reconstituée.
+Les actions déjà terminées ne sont pas comptées une deuxième fois. Les tâches anciennes dont `completedAt` est identique à `createdAt` ne sont pas attribuées à une semaine : cette valeur peut provenir de la migration historique et ne prouve pas la date réelle d’accomplissement. Les étapes déjà terminées sans horodatage historique ne reçoivent pas de date reconstituée.
 
 ## Décisions explicites
 
