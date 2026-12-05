@@ -99,8 +99,8 @@ await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion:
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "b".repeat(64) } }), /intégrité/, "modified backups must be rejected");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: null }), /empreinte/, "v2 backups without integrity metadata must be rejected");
 assert.match(html, /async function createLocalRestorePoint\(reason(?:,snapshotOverride)?\)/, "sensitive operations must create local restore points");
-assert.match(html, /createLocalRestorePoint\("avant restauration JSON"\)/, "restore import must snapshot existing data first");
-assert.match(html, /createLocalRestorePoint\("avant réinitialisation"\)/, "reset must snapshot existing data first");
+assert.match(html, /createLocalRestorePoint\("avant restauration JSON"(?:,previousData)?\)/, "restore import must snapshot existing data first");
+assert.match(html, /createLocalRestorePoint\("avant réinitialisation"(?:,previousData)?\)/, "reset must snapshot existing data first");
 assert.match(html, /backupPreview/, "backup import must display a preview");
 assert.match(html, /schemaVersion:digest\?2:1/, "exports must use a version compatible with available integrity support");
 
@@ -110,7 +110,7 @@ assert.match(html, /window\.indexedDB\.open\(RESTORE_POINT_DB_NAME,1\)/, "restor
 assert.match(html, /store\.delete\(item\.id\)/, "old restore points must be pruned");
 assert.match(html, /await createLocalRestorePoint\("avant restauration JSON"(?:,previousData)?\)/, "JSON import must await durable restore-point creation");
 assert.match(html, /\$\("resetSession"\)\.onclick=async\(\)=>\s*\{[\s\S]*?await createLocalRestorePoint\("avant réinitialisation"(?:,previousData)?\)/, "reset must await durable restore-point creation");
-assert.match(html, /await createLocalRestorePoint\("avant remplacement par le cloud",localSnapshot\)/, "cloud snapshot replacement must be preceded by a durable restore point");
+assert.match(html, /await createLocalRestorePoint\("avant remplacement par version cloud",localSnapshot\)/, "cloud snapshot replacement must be preceded by a durable restore point");
 assert.match(html, /await createLocalRestorePoint\("avant retour arrière",previousData\)/, "historical restore must preserve the state being replaced");
 assert.match(html, /if\(!save\(\)\)throw new Error\("L’enregistrement local a échoué\."\)/, "restore operations must use the canonical local save path");
 
