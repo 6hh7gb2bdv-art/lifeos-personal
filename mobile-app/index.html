@@ -3097,7 +3097,13 @@ async function storeLocalRestorePoint(point){
  }catch(error){
   try{
    const raw=storageGet(LOCAL_RESTORE_POINT_KEY),parsed=raw?JSON.parse(raw):[],points=Array.isArray(parsed)?parsed:(parsed&&parsed.id?[parsed]:[]);
-   points.unshift(point);localStorage.setItem(LOCAL_RESTORE_POINT_KEY,JSON.stringify(sortRestorePoints(points).slice(0,RESTORE_POINT_LIMIT)));
+   points.unshift(point);
+   const ordered=sortRestorePoints(points);let stored=false,lastError=error;
+   for(let count=Math.min(RESTORE_POINT_LIMIT,ordered.length);count>=1;count--){
+    try{localStorage.setItem(LOCAL_RESTORE_POINT_KEY,JSON.stringify(ordered.slice(0,count)));stored=true;break}
+    catch(storageError){lastError=storageError}
+   }
+   if(!stored)throw lastError;
   }catch(storageError){throw new Error("Impossible de créer un point de récupération local : "+(storageError.message||error.message))}
  }
 }
