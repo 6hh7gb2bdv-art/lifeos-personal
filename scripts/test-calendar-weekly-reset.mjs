@@ -1,3 +1,8 @@
+assert.match(html, /abandonedAt:t\.abandonedAt\|\|null/, "task abandonment must be serialized for bidirectional synchronization");
+assert.match(html, /status:t\.abandonedAt\?"CANCELLED"/, "abandoned tasks must not be sent as pending tasks");
+assert.match(html, /hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
+assert.match(html, /const nextDeadline=input\.value\|\|null/, "calendar must allow clearing a source deadline");
+assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)"\)/, "compact editor actions must use a bounded two-column grid");
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as c from "../mobile-app/calendar-core.mjs";
@@ -14,6 +19,10 @@ const data={
  calendarEvents:[{id:"e",title:"Événement multi-jours",startDate:"2026-12-01",endDate:"2026-12-03",time:"14:00"}],
  progression:{xp:100}
 };
+test("calendar dates reject impossible Gregorian dates",()=>{assert.equal(c.validDay("2026-02-31"),false);assert.equal(c.validDay("2026-02-28"),true);assert.equal(c.validDay("2026-13-01"),false)});
+test("an explicitly empty habit schedule stays empty like the Routine module",()=>{const source={tasks:[],goals:[],habits:[{id:"empty",name:"No days",days:[],logs:[]}],calendarEvents:[]};assert.equal(c.projectCalendar(source,"2026-12-01","2026-12-07").filter(x=>x.source==="habit").length,0)});
+test("undated unfinished goal steps appear in the undated organization list",()=>{const source={tasks:[],goals:[{id:"g",name:"Goal",steps:[{id:"s",text:"Step",done:false,deadline:null}]}],habits:[],calendarEvents:[]};assert.ok(c.organization(source,"2026-12-05").noDate.some(x=>x.source==="step"&&x.stepId==="s"))});
+test("legacy completion timestamps equal to creation are not misreported as verified completions",()=>{const source={tasks:[{id:"legacy",text:"Old task",done:true,createdAt:1000,completedAt:1000}],habits:[],goals:[],calendarEvents:[]};assert.equal(c.buildWeeklyReport(source,"1970-01-01","1970-01-01").completedActions.length,0)});
 test("week boundaries use Monday as first day",()=>{assert.equal(c.weekStart("2026-12-05"),"2026-11-30");assert.equal(c.addDays("2026-12-31",1),"2027-01-01")});
 test("calendar projects source objects once and expands recurring habits by scheduled day",()=>{
  const items=c.projectCalendar(data,"2026-11-30","2026-12-06");
