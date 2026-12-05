@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as c from "../mobile-app/calendar-core.mjs";
+const data={
+ tasks:[
+  {id:"a",text:"Action datée",deadline:"2026-12-01",time:"09:00",done:false},
+  {id:"b",text:"Sans date",deadline:null,done:false},
+  {id:"c",text:"Terminée",deadline:"2026-12-02",done:true,completedAt:Date.parse("2026-12-02T10:00:00Z")},
+  {id:"d",text:"Abandonnée",deadline:"2026-12-03",done:false,abandonedAt:1}
+ ],
+ goals:[{id:"g",name:"Projet",deadline:"2026-12-04",steps:[{id:"s",text:"Étape",deadline:"2026-12-05",done:false},{id:"s2",text:"Étape terminée",deadline:"2026-12-06",done:true}]}],
+ completedGoals:[],
+ habits:[{id:"h",name:"Lecture",time:"08:00",days:[1,3,5],logs:["2026-11-30","2026-12-02"]}],
+ calendarEvents:[{id:"e",title:"Événement multi-jours",startDate:"2026-12-01",endDate:"2026-12-03",time:"14:00"}],
+ progression:{xp:100}
+};
+test("week boundaries use Monday as first day",()=>{assert.equal(c.weekStart("2026-12-05"),"2026-11-30");assert.equal(c.addDays("2026-12-31",1),"2027-01-01")});
+test("calendar projects source objects once and expands recurring habits by scheduled day",()=>{
+ const items=c.projectCalendar(data,"2026-11-30","2026-12-06");
+ assert.equal(items.filter(x=>x.id==="task:a").length,1);
+ assert.equal(items.filter(x=>x.source==="habit").length,3);
+ assert.equal(items.filter(x=>x.id==="event:e").length,1);
+ assert.ok(items.some(x=>x.source==="step"&&x.stepId==="s"));
+ assert.ok(!items.some(x=>x.source==="task"&&x.sourceId==="b"));
+});
+test("organization exposes today, this week, overdue, upcoming and undated tasks",()=>{
+ const o=c.organization(data,"2026-12-05");
+ assert.ok(o.today.some(x=>x.source==="step"&&x.stepId==="s"));
+ assert.ok(o.overdue.some(x=>x.source==="task"&&x.sourceId==="a"));
+ assert.ok(o.noDate.some(x=>x.sourceId==="b"));
+ assert.ok(o.thisWeek.some(x=>x.source==="goal"));
+});
+test("weekly report uses recorded completion timestamps and habit logs without mutating data",()=>{
+ const before=JSON.stringify(data);
+ const report=c.buildWeeklyReport(data,"2026-11-30","2026-12-05");
+ assert.equal(report.completedActions.length,1);
+ assert.equal(report.completedHabits.length,2);
+ assert.equal(report.pendingActions.length,2);
+ assert.equal(report.overdueActions.length,1);
+ assert.equal(report.unfinishedSteps.length,1);
+ assert.equal(report.activeGoals.length,1);
+ assert.equal(JSON.stringify(data),before);
+});
+test("postponing or clearing a deadline does not award XP or mark an action complete",()=>{
+ const task={id:"x",done:false,deadline:"2026-11-01"};
+ const xp=data.progression.xp;
+ assert.equal(c.setTaskDeadline(task,"2026-12-07"),true);
+ assert.equal(task.done,false);assert.equal(data.progression.xp,xp);
+ assert.equal(c.setTaskDeadline(task,null),true);assert.equal(task.deadline,null);
+});
+test("abandonment is explicit and preserves the task record without XP",()=>{
+ const task={id:"keep",text:"À conserver",done:false};
+ const xp=data.progression.xp;
+ assert.equal(c.abandonTask(task,1234),true);
+ assert.equal(task.abandonedAt,1234);assert.equal(task.text,"À conserver");
+ assert.equal(c.abandonTask(task,9999),false);assert.equal(data.progression.xp,xp);
+});
+test("multi-day event moves as one source record",()=>{
+ const event={id:"e",startDate:"2026-12-01",endDate:"2026-12-03"};
+ assert.equal(c.moveEvent(event,"2026-12-08","2026-12-10"),true);
+ assert.equal(event.startDate,"2026-12-08");assert.equal(event.endDate,"2026-12-10");
+ assert.equal(c.moveEvent(event,"2026-12-10","2026-12-08"),false);
+});
