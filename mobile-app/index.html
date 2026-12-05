@@ -2873,9 +2873,18 @@ data.healthRoutines.sleep.targetHours=Number.isFinite(configuredSleepTarget)&&co
 if(!data.healthRoutines.food||typeof data.healthRoutines.food!=="object")data.healthRoutines.food={homeMealsTarget:null,fruitVegTarget:null,waterLitersTarget:null};
 if(!data.healthRoutineLogs||typeof data.healthRoutineLogs!=="object"||Array.isArray(data.healthRoutineLogs))data.healthRoutineLogs={};
 let sleepDraftHours=null,sleepDraftDay="";
-let sleepChartYear=new Date().getFullYear();
+let sleepChartYear=Number(routineToday().slice(0,4));
 function routineToday(){return parisCalendarDay(new Date())}
-function routineLog(day=routineToday()){if(!data.healthRoutineLogs[day])data.healthRoutineLogs[day]={sleep:{hours:null,bedtime:"",wakeTime:"",validated:false},food:{homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false},xpAwards:[]};const l=data.healthRoutineLogs[day];if(!l.sleep)l.sleep={hours:null,bedtime:"",wakeTime:"",validated:false};if(typeof l.sleep.validated!=="boolean")l.sleep.validated=l.sleep.hours!==null||!!(l.sleep.bedtime&&l.sleep.wakeTime);if(!l.food)l.food={homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false};if(!Array.isArray(l.xpAwards))l.xpAwards=[];return l}
+function routineLog(day=routineToday(),create=true){
+ const existing=data.healthRoutineLogs[day];
+ const l=existing?(create?existing:{...existing,sleep:existing.sleep?{...existing.sleep}:null,food:existing.food?{...existing.food}:null,xpAwards:Array.isArray(existing.xpAwards)?[...existing.xpAwards]:[]}):{sleep:{hours:null,bedtime:"",wakeTime:"",validated:false},food:{homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false},xpAwards:[]};
+ if(create&&!existing)data.healthRoutineLogs[day]=l;
+ if(!l.sleep)l.sleep={hours:null,bedtime:"",wakeTime:"",validated:false};
+ if(typeof l.sleep.validated!=="boolean")l.sleep.validated=l.sleep.hours!==null||!!(l.sleep.bedtime&&l.sleep.wakeTime);
+ if(!l.food)l.food={homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false};
+ if(!Array.isArray(l.xpAwards))l.xpAwards=[];
+ return l;
+}
 function routineSleepHours(log){const a=log.sleep.bedtime,b=log.sleep.wakeTime;if(a&&b){const [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let mins=bh*60+bm-(ah*60+am);if(mins<=0)mins+=1440;return mins/60}const n=Number(log.sleep.hours);return Number.isFinite(n)&&log.sleep.hours!==null?n:null}
 function routineSleepIsValidated(log){if(!log||!log.sleep)return false;if(typeof log.sleep.validated==="boolean")return log.sleep.validated;return log.sleep.hours!==null&&log.sleep.hours!==undefined||!!(log.sleep.bedtime&&log.sleep.wakeTime)}
 function routineSleepPercent(log){if(!log.sleep.validated)return null;const target=Number(data.healthRoutines.sleep.targetHours),actual=routineSleepHours(log);return target>0&&actual!==null?Math.max(0,Math.min(100,Math.round(actual/target*100))):null}
@@ -2887,7 +2896,7 @@ function routineApplySleepXP(log,actual,target,day){if(!Number.isFinite(actual)|
 function routineSetRing(id,pct){const ring=$(id);if(!ring)return;const circumference=2*Math.PI*49;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(circumference*(1-(pct===null?0:pct/100)));ring.classList.toggle("routine-ring-pending",pct===null)}
 function formatSleepHours(hours){return Number(hours).toLocaleString("fr-FR",{minimumFractionDigits:Number(hours)%1?1:0,maximumFractionDigits:1})+" h"}
 function renderSleepAnnualChart(){
- const yearSelect=$("sleepAnnualYear"),years=new Set([new Date().getFullYear()]);
+ const yearSelect=$("sleepAnnualYear"),years=new Set([Number(routineToday().slice(0,4))]);
  Object.keys(data.healthRoutineLogs).forEach(day=>{if(/^\d{4}-\d{2}-\d{2}$/.test(day)){const y=Number(day.slice(0,4));if(routineSleepIsValidated(data.healthRoutineLogs[day])&&routineSleepHours(data.healthRoutineLogs[day])!==null)years.add(y)}});
  const sortedYears=[...years].sort((a,b)=>b-a);if(!sortedYears.includes(sleepChartYear))sleepChartYear=sortedYears[0];
  yearSelect.innerHTML=sortedYears.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=String(sleepChartYear);
@@ -2899,10 +2908,10 @@ function renderSleepAnnualChart(){
  const goalY=142-(Math.min(12,goal)/16*132);
  $("sleepAnnualBars").innerHTML='<div class="sleep-chart-goal-line" style="top:'+goalY+'px" aria-hidden="true"></div>'+records.map(r=>{const h=r.hours===null?0:Math.max(2,Math.min(16,r.hours)/16*132);return '<div class="sleep-chart-day '+(r.hours===null?"empty ":"")+(r.key===today?"today":"")+'" title="'+r.key+' : '+(r.hours===null?"aucune saisie":formatSleepHours(r.hours))+'"><span style="height:'+h+'px"></span></div>'}).join("");
  const monthWidths=Array.from({length:12},(_,m)=>new Date(sleepChartYear,m+1,0).getDate());$("sleepAnnualMonths").style.width=(days*5+4)+"px";$("sleepAnnualMonths").innerHTML=monthWidths.map((n,m)=>'<span style="flex:'+n+'">'+new Date(sleepChartYear,m,1).toLocaleDateString("fr-FR",{month:"short"}).replace(".","")+'</span>').join("");
- const chartScroll=$("sleepChartScroll");if(chartScroll.dataset.positionedYear!==String(sleepChartYear)){const monthIndex=sleepChartYear===new Date().getFullYear()?new Date().getMonth():0;const daysBefore=monthWidths.slice(0,monthIndex).reduce((sum,n)=>sum+n,0);chartScroll.scrollLeft=daysBefore*5;chartScroll.dataset.positionedYear=String(sleepChartYear)}
+ const chartScroll=$("sleepChartScroll");if(chartScroll.dataset.positionedYear!==String(sleepChartYear)){const monthIndex=sleepChartYear===Number(routineToday().slice(0,4))?Number(routineToday().slice(5,7))-1:0;const daysBefore=monthWidths.slice(0,monthIndex).reduce((sum,n)=>sum+n,0);chartScroll.scrollLeft=daysBefore*5;chartScroll.dataset.positionedYear=String(sleepChartYear)}
 }
 function renderHealthRoutines(){
- const day=routineToday(),log=routineLog(day),sleepPct=routineSleepPercent(log),foodPct=routineFoodPercent(log),savedHours=routineSleepHours(log),sleepTarget=Number(data.healthRoutines.sleep.targetHours),food=data.healthRoutines.food;
+ const day=routineToday(),log=routineLog(day,false),sleepPct=routineSleepPercent(log),foodPct=routineFoodPercent(log),savedHours=routineSleepHours(log),sleepTarget=Number(data.healthRoutines.sleep.targetHours),food=data.healthRoutines.food;
  if(sleepDraftDay!==day||sleepDraftHours===null){sleepDraftDay=day;sleepDraftHours=savedHours??sleepTarget}
  $("sleepRoutineValue").textContent=formatSleepHours(sleepDraftHours);
  $("sleepRoutinePercent").textContent=log.sleep.validated?"Enregistré":"À enregistrer";
