@@ -33,7 +33,7 @@ function organization(data,today){
   ...goals.flatMap(g=>list(g.steps).filter(s=>!s.done).map(s=>({source:"step",sourceId:g.id,stepId:s.id,type:"Étape",title:s.text,context:g.name,date:s.deadline||null,time:s.time||null})))
  ];
  const overdue=entries.filter(x=>x.date&&x.date<today);
- const projectedUpcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>x.source==="habit"||x.source==="event").map(x=>({source:x.source,sourceId:x.sourceId,type:x.type,title:x.title,date:x.startDate,time:x.time||null}));
+ const projectedUpcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>(x.source==="habit"||x.source==="event")&&!x.done).map(x=>({source:x.source,sourceId:x.sourceId,type:x.type,title:x.title,date:x.startDate,time:x.time||null}));
  const upcoming=entries.filter(x=>x.date&&x.date>=today).concat(projectedUpcoming).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
  const noDate=tasks.filter(t=>!t.deadline).map(t=>({source:"task",sourceId:t.id,type:"Action",title:t.text,date:null,time:t.time||null}));
  const weekEnd=addDays(weekStart(today),6);
@@ -52,7 +52,7 @@ function buildWeeklyReport(data,start,today=start){
  const overdueActions=pendingActions.filter(t=>t.deadline&&t.deadline<today);
  const unfinishedSteps=goals.flatMap(g=>list(g.steps).filter(s=>!s.done).map(s=>({goalId:g.id,goalName:g.name,stepId:s.id,text:s.text,deadline:s.deadline||null,time:s.time||null})));
  const activeGoals=goals.filter(g=>!g.completedAt);
- const upcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>x.source!=="habit"||x.startDate>=today);
+ const upcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>!x.done&&(x.source!=="habit"||x.startDate>=today));
  return {start,end,completedActions,completedHabits,pendingActions,overdueActions,unfinishedSteps,activeGoals,upcoming};
 }
 function setTaskDeadline(task,deadline){if(!task||task.done||task.abandonedAt)return false;if(deadline!==null&&deadline!==""&&!validDay(deadline))return false;task.deadline=deadline||null;return true}
