@@ -30,6 +30,14 @@ Branche isolée : `feature/phase-2-module-integrity`.
    - Garder une compatibilité de lecture avec les anciennes sauvegardes et exports.
    - Centraliser conversion, validation et formatage ; ne jamais additionner des flottants pour les calculs financiers.
    - Réconcilier les XP liés aux ajouts quand une opération est modifiée, annulée, réactivée ou supprimée.
+   - Définir explicitement la provenance du solde : le montant initial saisi à la création et les corrections manuelles ne génèrent pas d'XP ; seuls les ajouts explicites d'épargne suivent la règle de récompense existante.
+   - Traiter `xpEntries` comme le registre des ajouts récompensés : attribuer un identifiant stable à chaque nouvelle opération et conserver, pour chaque opération, le montant en centimes, le XP attribué et la date.
+   - Pour les anciennes entrées sans identifiant, générer un identifiant déterministe pendant la migration afin que la migration reste idempotente.
+   - Une modification du montant cible ne doit jamais attribuer rétroactivement des XP. Une modification du solde doit être enregistrée comme ajustement non récompensé, sans réécrire silencieusement les opérations historiques.
+   - À la suppression d'un objectif, annuler uniquement les XP encore attribuables aux opérations récompensées de cet objectif, avec événements de perte traçables ; ne jamais déduire deux fois une récompense déjà annulée.
+   - Séparer l'archivage des objectifs accomplis de la fonction générique `save()` : l'archivage doit être déclenché par les opérations métier qui changent le solde ou la cible, et rester idempotent.
+   - Conserver un format canonique entier en centimes pour les nouveaux champs (par exemple `targetCents`, `currentCents`, `amountCents`) ; les champs historiques en euros ne sont lus que par la couche de migration/compatibilité et ne doivent pas être additionnés avec les nouveaux champs.
+   - Centraliser la conversion des montants saisis en euros vers les centimes, avec une règle d'arrondi explicite au centime ; rejeter les valeurs non finies, négatives ou hors limites avant toute mutation.
    - Ne pas ajouter de suivi bancaire, de revenus/dépenses ou de transactions manuelles : le périmètre reste l'épargne existante.
 
 2. **Santé — intégrité des historiques**
