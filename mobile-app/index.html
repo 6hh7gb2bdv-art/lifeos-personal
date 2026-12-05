@@ -2200,8 +2200,12 @@ function preserveCloudConflict(localData,localTime,remoteTime){
 function exportCloudConflict(){
  const raw=storageGet(CLOUD_CONFLICT_KEY);
  if(!raw){accountSetMessage("Aucune copie locale en conflit disponible.");return}
- const blob=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="ines-os-cloud-conflict.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ try{
+  const conflict=JSON.parse(raw);
+  const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data:conflict.data,conflict:{localUpdatedAt:conflict.localUpdatedAt,remoteUpdatedAt:conflict.remoteUpdatedAt}};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="ines-os-cloud-conflict-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(error){accountSetMessage("Export de la copie en conflit impossible : "+error.message)}
 }
 function normalizeCloudState(value){
  const state=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
@@ -3040,11 +3044,12 @@ $("backupImport").onchange=async e=>{
   const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;
   const restored=normalizeBackupPayload(payload);
   if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;
-  const previous=localStorage.getItem(KEY);
+  const previous=localStorage.getItem(KEY),previousData=data;
   try{
    localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();
    status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";
   }catch(storageError){
+   data=previousData;
    if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);
    throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");
   }
