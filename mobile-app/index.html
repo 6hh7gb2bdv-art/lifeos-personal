@@ -2244,8 +2244,12 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.progression.events))state.progression.events=[];
  return state;
 }
-function applyCloudSnapshot(cloudData,updatedAt){
- const nextData=normalizeCloudState(cloudData);
+async function applyCloudSnapshot(cloudData,updatedAt){
+ const nextData=normalizeCloudState(cloudData),snapshotTime=localUpdatedAt,localSnapshot=JSON.parse(JSON.stringify(data));
+ if(cloudStateHasData(localSnapshot)&&JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
+  await createLocalRestorePoint("avant remplacement par le cloud",localSnapshot);
+  if(localUpdatedAt!==snapshotTime)throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
+ }
  localStorage.setItem(KEY,JSON.stringify(nextData));
  data=nextData;
  localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
@@ -2278,10 +2282,11 @@ async function pushLocalCloudState(){
    body:JSON.stringify({data:snapshot,updatedAt:snapshotTime,baseUpdatedAt:cloudRevisionAt})
   });
   if(response.status===409&&result.conflict){
+   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
    if(localUpdatedAt===snapshotTime){
     preserveCloudConflict(snapshot,snapshotTime,result.updatedAt);
     await createLocalRestorePoint("avant remplacement par version cloud");
-    applyCloudSnapshot(result.data,result.updatedAt);
+    await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit résolu côté cloud. Une copie locale est exportable.");
    }else{
     cloudSyncQueued=true;
@@ -2331,7 +2336,7 @@ async function reconcileCloudSession(){
   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
   const localHasData=cloudStateHasData(data),remoteHasData=cloudStateHasData(result.data);
   if(remoteHasData&&!localHasData){
-   applyCloudSnapshot(result.data,result.updatedAt);
+   await applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Données cloud restaurées.");
   }else if(localHasData&&!remoteHasData){
    shouldPush=true;
@@ -2403,7 +2408,7 @@ function initAccountUI(){
     accountRender();
     await reconcileCloudSession();
    }else{
-    applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
+    await applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
     accountSetStatus("Synchronisé");
     accountRender();
    }
