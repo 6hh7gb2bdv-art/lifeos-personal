@@ -2641,7 +2641,7 @@ function logXP(type,amount,label){
  data.progression.events=data.progression.events.slice(0,12);
  if(type==="gain"&&Number(amount)>0)showXPGain(Number(amount),oldXP,Number(data.progression.xp)||0);
 }
-function applyMissedDeadlines(){const today=parisCalendarDay();let changed=false;data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text);changed=true}});return changed}
+function applyMissedDeadlines(){const today=parisCalendarDay();let changed=false;data.tasks.forEach(t=>{if(!t.done&&!t.abandonedAt&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text);changed=true}});return changed}
 function renderProgression(){renderHero()}
 function dayHasCompletion(day){
  return data.habits.some(h=>Array.isArray(h.logs)&&h.logs.includes(day))||data.tasks.some(t=>t.done&&t.completedAt&&localDay(new Date(t.completedAt))===day);
@@ -2697,7 +2697,7 @@ function deadlineBar(startValue,deadline){
 function renderHomeDeadlines(){
  const entries=[
   ...data.goals.filter(g=>g.deadline).map(g=>({type:"Objectif",name:g.name,deadline:g.deadline,start:g.createdAt,progress:Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0)})),
-  ...data.tasks.filter(t=>!t.done&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
+  ...data.tasks.filter(t=>!t.done&&!t.abandonedAt&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
  ].sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,5);
  $("homeDeadlines").innerHTML=entries.length?entries.map(e=>{const m=deadlineMetrics(e.start,e.deadline);return '<div class="deadline-item"><div class="deadline-head"><strong>'+safe(e.name)+'</strong><span class="deadline-time">'+m.label+'</span></div><div class="deadline-status">'+e.type+(e.progress!==null?' · '+e.progress+' % accompli':'')+'</div>'+deadlineBar(e.start,e.deadline)+'</div>'}).join(""):'<p class="muted">Aucune échéance à suivre. Ajoute une date à un objectif ou à une action pour afficher son compte à rebours.</p>';
 }
@@ -2808,7 +2808,12 @@ async function inesEditGoalStep(collection,gi,si){
 }
 
 
-function taskHTML(t){const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";const late=!t.done&&t.deadline&&t.deadline<localDay();const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale";return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+'</small>'+(t.deadline&&!t.done?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>'}
+function taskHTML(t){
+ const due=t.deadline?new Date(t.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance";
+ const late=!t.done&&!t.abandonedAt&&t.deadline&&t.deadline<localDay();
+ const priority=t.priority==="high"?"Haute":t.priority==="low"?"Basse":"Normale",abandoned=!!t.abandonedAt;
+ return '<div id="task-'+safe(t.id)+'" class="task '+(t.done?"done":"")+(abandoned?" abandoned":"")+'" style="align-items:flex-start"><input type="checkbox" data-check="'+t.id+'" '+(t.done?"checked":"")+(abandoned?" disabled":"")+'><div style="flex:1;min-width:0"><span>'+safe(t.text)+'</span><small style="display:block;color:'+(late?'#e5a078':'var(--muted)')+';font-size:10px;margin-top:5px">'+safe(t.area||"Personnel")+(t.time?" · "+safe(t.time):"")+' · '+priority+' · '+due+(late?' · EN RETARD':'')+(abandoned?' · ABANDONNÉE':'')+'</small>'+(t.deadline&&!t.done&&!abandoned?deadlineBar(t.createdAt,t.deadline):'')+'</div><button class="delete" data-edit="'+t.id+'" aria-label="Modifier l’action">✎</button><button class="delete" data-del="'+t.id+'" aria-label="Supprimer l’action">×</button></div>';
+}
 function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{let t=data.tasks.find(t=>t.id==x.dataset.check);if(t){if(x.checked){t.done=true;t.completedAt=Date.now();awardTask(t)}else{t.done=false;t.completedAt=null;if(t.xpAwarded){data.attributeHistory=data.attributeHistory.filter(e=>e.id!=="task-"+t.id);const refund=Number(t.xpAwardedAmount)||0;data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);if(refund)logXP("loss",refund,"Action décochée : "+t.text);t.xpAwarded=false;t.xpAwardedAmount=0}}}save();render()});document.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{data.tasks=data.tasks.filter(t=>t.id!=x.dataset.del);save();render()});document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=async()=>{
  const t=data.tasks.find(t=>t.id==x.dataset.edit);if(!t)return;
  const v=await inesEditRecord("Modifier l’action",[
