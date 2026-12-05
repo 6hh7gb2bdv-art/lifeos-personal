@@ -1825,6 +1825,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <input id="healthGoalName" maxlength="100" placeholder="Nom de l’objectif — ex. : mobilité des hanches" required>
 <select id="healthGoalCategory"><option>Force</option><option>Explosivité</option><option>Endurance</option><option>Mobilité</option><option>Souplesse</option><option>Équilibre</option><option>Coordination</option><option>Réflexes</option><option>Agilité</option><option>Récupération</option><option>Sommeil</option><option>Respiration</option><option>Mémoire</option><option>Concentration</option><option>Raisonnement</option><option>Apprentissage</option><option>Créativité</option><option>Posture</option><option>Conscience corporelle</option><option>Contrôle moteur</option><option>Personnalisé</option></select>
 <input id="healthGoalUnit" maxlength="24" placeholder="Unité (facultative) — ex. : degrés, secondes, score">
+<label class="stat" for="healthGoalDirection">Direction de progression</label><select id="healthGoalDirection"><option value="increase">Augmenter la valeur</option><option value="decrease">Diminuer la valeur</option></select>
 <div class="grid"><div><label class="stat" for="healthGoalStart">Valeur initiale</label><input id="healthGoalStart" type="number" step="any" placeholder="Facultative"></div><div><label class="stat" for="healthGoalTarget">Valeur cible</label><input id="healthGoalTarget" type="number" step="any" placeholder="Facultative"></div></div>
 <label class="stat" for="healthGoalDeadline">Échéance (facultative)</label><input id="healthGoalDeadline" type="date">
 <textarea id="healthGoalDescription" rows="2" maxlength="500" placeholder="Description ou méthode de mesure (facultatif)"></textarea>
@@ -2028,6 +2029,7 @@ try{
 }
 let startupMigrationChanged=false;
 if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
+if(normalizeHealthData(data))startupMigrationChanged=true;
 if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
 if(!Array.isArray(data.habits)){data.habits=[];startupMigrationChanged=true}
 if(!Array.isArray(data.attributeHistory)){data.attributeHistory=[];startupMigrationChanged=true}
@@ -2236,6 +2238,7 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.health))state.health=[];
  if(!Array.isArray(state.healthGoals))state.healthGoals=[];
  if(!Array.isArray(state.healthTrackers))state.healthTrackers=[];
+ normalizeHealthData(state);
  if(!state.healthRoutines||typeof state.healthRoutines!=="object")state.healthRoutines={};
  if(!state.healthRoutineLogs||typeof state.healthRoutineLogs!=="object"||Array.isArray(state.healthRoutineLogs))state.healthRoutineLogs={};
  if(!Array.isArray(state.attributeHistory))state.attributeHistory=[];
@@ -2981,17 +2984,136 @@ $("sleepRoutineValidate").onclick=()=>{const day=routineToday(),log=routineLog(d
 document.querySelectorAll("[data-food-action]").forEach(b=>{let pressTimer=null,suppressClick=false,longPressFired=false;const adjustFood=(direction)=>{const log=routineLog(),key=b.dataset.foodAction,step=key==="waterLiters"?.25:1,field=key==="homeMeals"?"homeMealsTarget":key==="fruitVeg"?"fruitVegTarget":"waterLitersTarget",cap=direction>0?(Number(data.healthRoutines.food[field])||Infinity):Infinity;log.food[key]=direction>0?Math.min(cap,Math.round(((Number(log.food[key])||0)+step)*100)/100):Math.max(0,Math.round(((Number(log.food[key])||0)-step)*100)/100);routineApplyFoodXP(log);save();renderHealthRoutines();renderProgression()};b.onclick=()=>{if(suppressClick){suppressClick=false;return}adjustFood(1)};b.oncontextmenu=e=>{e.preventDefault();if(longPressFired)return;if(pressTimer){clearTimeout(pressTimer);pressTimer=null}adjustFood(-1)};b.onpointerdown=()=>{longPressFired=false;pressTimer=setTimeout(()=>{longPressFired=true;suppressClick=true;adjustFood(-1);pressTimer=null},650)};["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}))});
 $("foodRoutineBalanced").onchange=e=>{const log=routineLog();log.food.balanced=e.target.checked;routineApplyFoodXP(log);save();renderHealthRoutines();renderProgression()};
 $("sleepAnnualYear").onchange=e=>{sleepChartYear=Number(e.target.value)||new Date().getFullYear();renderSleepAnnualChart()};
+function healthStableValue(value){
+ if(Array.isArray(value))return value.map(healthStableValue);
+ if(value&&typeof value==="object"){
+  const result={};
+  Object.keys(value).sort().forEach(key=>{if(key!=="importedAt"&&value[key]!==undefined)result[key]=healthStableValue(value[key])});
+  return result;
+ }
+ return value;
+}
+function healthRecordKey(record){return JSON.stringify(healthStableValue(record))}
+function normalizeHealthRecords(records){
+ const source=Array.isArray(records)?records:[],seen=new Set(),result=[];
+ source.forEach(record=>{
+  if(!record||typeof record!=="object"||Array.isArray(record)){result.push(record);return}
+  const key=healthRecordKey(record);
+  if(seen.has(key))return;
+  seen.add(key);result.push(record);
+ });
+ return result.sort((a,b)=>String(a?.date||"").localeCompare(String(b?.date||"")));
+}
+function normalizeHealthData(state){
+ if(!state||typeof state!=="object"||Array.isArray(state))return false;
+ let changed=false;
+ if(!Array.isArray(state.health)){state.health=[];changed=true}
+ if(!Array.isArray(state.healthGoals)){state.healthGoals=[];changed=true}
+ if(!Array.isArray(state.healthTrackers)){state.healthTrackers=[];changed=true}
+ const normalized=normalizeHealthRecords(state.health);
+ if(JSON.stringify(normalized)!==JSON.stringify(state.health)){state.health=normalized;changed=true}
+ state.healthGoals.forEach(goal=>{
+  if(!goal||typeof goal!=="object"||Array.isArray(goal))return;
+  const inferred=Number.isFinite(Number(goal.start))&&goal.start!==null&&Number.isFinite(Number(goal.target))&&goal.target!==null&&Number(goal.target)<Number(goal.start)?"decrease":"increase";
+  if(!["increase","decrease"].includes(goal.direction)){goal.direction=inferred;changed=true}
+  if(!Array.isArray(goal.history)){goal.history=[];changed=true}
+ });
+ return changed;
+}
 function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
-
-if(!Array.isArray(data.healthGoals)){data.healthGoals=[];startupMigrationChanged=true}
-if(!Array.isArray(data.healthTrackers)){data.healthTrackers=[];startupMigrationChanged=true}
-function healthGoalProgress(g){const target=Number(g.target),current=Number(g.current);if(g.target===null||g.current===null||!Number.isFinite(target)||!Number.isFinite(current)||target<=0)return null;return Math.max(0,Math.min(100,Math.round(current/target*100)))}
+function healthGoalDirection(g){return g?.direction==="decrease"?"decrease":"increase"}
+function healthGoalIsAchieved(g){
+ const target=healthNumber(g?.target),current=healthNumber(g?.current);
+ if(target===null||current===null)return false;
+ return healthGoalDirection(g)==="decrease"?current<=target:current>=target;
+}
+function healthGoalProgress(g){
+ const target=healthNumber(g?.target),current=healthNumber(g?.current);
+ if(target===null||current===null)return null;
+ const direction=healthGoalDirection(g),start=healthNumber(g?.start);
+ if(start!==null){
+  const span=direction==="decrease"?start-target:target-start;
+  if(span<=0)return null;
+  const progress=direction==="decrease"?(start-current)/span:(current-start)/span;
+  return Math.max(0,Math.min(100,Math.round(progress*100)));
+ }
+ if(direction==="decrease")return null;
+ if(target<=0)return null;
+ return Math.max(0,Math.min(100,Math.round(current/target*100)));
+}
+function healthGoalAppliedXP(g){
+ if(!g?.xpAwarded)return 0;
+ const amount=Number(g.xpAwardedAmount);
+ return Number.isFinite(amount)&&amount>=0?amount:60;
+}
+function healthGoalReconcileXP(g,reason){
+ const applied=healthGoalAppliedXP(g);
+ if(!g.xpAwarded&&healthGoalIsAchieved(g)){
+  const reward=60;
+  data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;
+  g.xpAwarded=true;g.xpAwardedAmount=reward;g.xpAwardReversed=false;
+  logXP("gain",reward,"Objectif Santé atteint : "+g.name);
+  return reward;
+ }
+ if(applied>0&&!healthGoalIsAchieved(g)){
+  const loss=Math.min(Math.max(0,Number(data.progression.xp)||0),applied);
+  data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-loss);
+  if(loss>0)logXP("loss",loss,reason||"Correction d’un objectif Santé : "+g.name);
+  g.xpAwardedAmount=0;g.xpAwardReversed=true;
+  return -loss;
+ }
+ return 0;
+}
+function healthGoalRevokeXP(g,reason){
+ const applied=healthGoalAppliedXP(g);
+ if(applied<=0)return 0;
+ const loss=Math.min(Math.max(0,Number(data.progression.xp)||0),applied);
+ data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-loss);
+ if(loss>0)logXP("loss",loss,reason||"Suppression d’un objectif Santé : "+g.name);
+ g.xpAwardedAmount=0;g.xpAwardReversed=true;
+ return loss;
+}
+function healthPromptNumber(label,current){
+ const raw=prompt(label,current===null||current===undefined?"":String(current));
+ if(raw===null)return {cancelled:true,value:null};
+ const value=raw.trim();
+ if(!value)return {cancelled:false,value:null};
+ const parsed=Number(value.replace(",","."));
+ return {cancelled:false,value:Number.isFinite(parsed)?parsed:NaN};
+}
 function renderHealthGoals(){
  $("healthGoalList").innerHTML=data.healthGoals.map((g,i)=>{const pct=healthGoalProgress(g);return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.category||"Personnalisé")+(g.unit?" · "+safe(g.unit):"")+'</small>'+(pct===null?"":'<b>'+pct+' %</b>')+'</div>'+(g.description?'<p class="muted">'+safe(g.description)+'</p>':"")+'<div class="health-goal-values"><span>Départ : '+(g.start??"—")+'</span><span>Actuel : '+(g.current??"—")+'</span><span>Cible : '+(g.target??"—")+'</span></div>'+(pct===null?"":'<div class="health-goal-progress" role="progressbar" aria-label="Progression de l’objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>')+'<small class="muted">'+(g.deadline?"Échéance : "+new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small><form class="health-log-form" data-health-goal-log="'+i+'"><input name="value" type="number" step="any" placeholder="Nouvelle mesure" required><button type="submit">Actualiser</button></form><div class="goal-actions"><button type="button" data-health-goal-history="'+i+'">Historique ('+(g.history||[]).length+')</button><button type="button" data-health-goal-edit="'+i+'">Modifier</button><button type="button" data-health-goal-delete="'+i+'">Supprimer</button></div></div>'}).join("")||'<p class="health-empty">Aucun objectif. Crée un objectif prédéfini ou entièrement personnalisé.</p>';
- document.querySelectorAll("[data-health-goal-log]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const g=data.healthGoals[Number(f.dataset.healthGoalLog)],v=Number(new FormData(f).get("value"));if(!g||!Number.isFinite(v))return;g.current=v;if(!Array.isArray(g.history))g.history=[];g.history.push({value:v,date:Date.now()});if(g.target!==null&&Number.isFinite(Number(g.target))&&Number(g.target)>0&&v>=Number(g.target)&&!g.xpAwarded){const reward=60;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;g.xpAwarded=true;g.xpAwardedAmount=reward;logXP("gain",reward,"Objectif Santé atteint : "+g.name)}save();renderHealthGoals();renderProgression()});
+ document.querySelectorAll("[data-health-goal-log]").forEach(f=>f.onsubmit=e=>{e.preventDefault();const g=data.healthGoals[Number(f.dataset.healthGoalLog)],v=Number(new FormData(f).get("value"));if(!g||!Number.isFinite(v))return;g.current=v;if(!Array.isArray(g.history))g.history=[];g.history.push({value:v,date:Date.now()});healthGoalReconcileXP(g,"Correction d’une mesure Santé : "+g.name);save();renderHealthGoals();renderProgression()});
  document.querySelectorAll("[data-health-goal-history]").forEach(b=>b.onclick=()=>{const g=data.healthGoals[Number(b.dataset.healthGoalHistory)];if(g)alert((g.history||[]).map(x=>new Date(x.date).toLocaleDateString("fr-FR")+" : "+x.value+(g.unit?" "+g.unit:"")).join("\n")||"Aucune mesure enregistrée.")});
- document.querySelectorAll("[data-health-goal-edit]").forEach(b=>b.onclick=()=>{const g=data.healthGoals[Number(b.dataset.healthGoalEdit)];if(!g)return;const n=prompt("Nom de l’objectif :",g.name);if(n===null||!n.trim())return;const d=prompt("Description :",g.description||"");if(d===null)return;g.name=n.trim();g.description=d.trim();save();renderHealthGoals()});
- document.querySelectorAll("[data-health-goal-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.healthGoalDelete);if(confirm("Supprimer cet objectif et son historique ?")){data.healthGoals.splice(i,1);save();renderHealthGoals()}});
+ document.querySelectorAll("[data-health-goal-edit]").forEach(b=>b.onclick=()=>{
+  const g=data.healthGoals[Number(b.dataset.healthGoalEdit)];if(!g)return;
+  const n=prompt("Nom de l’objectif :",g.name);if(n===null||!n.trim())return;
+  const d=prompt("Description :",g.description||"");if(d===null)return;
+  const direction=prompt("Direction : increase (augmenter) ou decrease (diminuer) :",healthGoalDirection(g));
+  if(direction===null)return;
+  const normalizedDirection=direction.trim().toLowerCase();
+  if(!["increase","decrease","augmenter","diminuer","hausse","baisse"].includes(normalizedDirection)){alert("Direction invalide.");return}
+  const start=healthPromptNumber("Valeur initiale (laisser vide pour aucune) :",g.start);
+  if(start.cancelled||Number.isNaN(start.value))return;
+  const target=healthPromptNumber("Valeur cible (laisser vide pour aucune) :",g.target);
+  if(target.cancelled||Number.isNaN(target.value))return;
+  const current=healthPromptNumber("Valeur actuelle (laisser vide pour aucune) :",g.current);
+  if(current.cancelled||Number.isNaN(current.value))return;
+  const previousCurrent=g.current;
+  g.name=n.trim();g.description=d.trim();
+  g.direction=["decrease","diminuer","baisse"].includes(normalizedDirection)?"decrease":"increase";
+  g.start=start.value;g.target=target.value;g.current=current.value;
+  if(g.current!==previousCurrent&&g.current!==null){if(!Array.isArray(g.history))g.history=[];g.history.push({value:g.current,date:Date.now(),source:"manual-edit"})}
+  healthGoalReconcileXP(g,"Révision de l’objectif Santé : "+g.name);
+  save();renderHealthGoals();renderProgression();
+ });
+ document.querySelectorAll("[data-health-goal-delete]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.healthGoalDelete),g=data.healthGoals[i];if(!g)return;
+  if(confirm("Supprimer cet objectif et son historique ? Les XP encore attribués seront annulés.")){
+   healthGoalRevokeXP(g,"Suppression d’un objectif Santé : "+g.name);
+   data.healthGoals.splice(i,1);save();renderHealthGoals();renderProgression();
+  }
+ });
 }
 function renderHealthTrackers(){
  $("healthTrackerList").innerHTML=data.healthTrackers.map((t,i)=>{const last=(t.history||[])[(t.history||[]).length-1];return '<div class="card goal"><strong>'+safe(t.name)+'</strong><div class="goal-meta"><small>'+({number:"Nombre",duration:"Durée",scale:"Échelle 1–10",text:"Observation libre"}[t.type]||"Personnalisé")+(t.unit?" · "+safe(t.unit):"")+'</small><b>'+(last?safe(last.value)+(t.unit?" "+safe(t.unit):""):"Aucune saisie")+'</b></div><form class="health-log-form" data-health-tracker-log="'+i+'"><input name="value" '+(t.type==="text"?'type="text"':'type="number" step="any"')+' '+(t.type==="scale"?'min="1" max="10"':'')+' placeholder="'+(t.type==="text"?"Nouvelle observation":"Nouvelle valeur")+'" required><button type="submit">Enregistrer</button></form><div class="goal-actions"><button type="button" data-health-tracker-history="'+i+'">Historique ('+(t.history||[]).length+')</button><button type="button" data-health-tracker-edit="'+i+'">Modifier</button><button type="button" data-health-tracker-delete="'+i+'">Supprimer</button></div></div>'}).join("")||'<p class="health-empty">Aucun indicateur personnalisé. Suis une mesure, une durée, une échelle ou une observation libre.</p>';
@@ -3000,7 +3122,16 @@ function renderHealthTrackers(){
  document.querySelectorAll("[data-health-tracker-edit]").forEach(b=>b.onclick=()=>{const t=data.healthTrackers[Number(b.dataset.healthTrackerEdit)];if(!t)return;const n=prompt("Nom de l’indicateur :",t.name);if(n===null||!n.trim())return;const u=prompt("Unité :",t.unit||"");if(u===null)return;t.name=n.trim();t.unit=u.trim();save();renderHealthTrackers()});
  document.querySelectorAll("[data-health-tracker-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.healthTrackerDelete);if(confirm("Supprimer cet indicateur et son historique ?")){data.healthTrackers.splice(i,1);save();renderHealthTrackers()}});
 }
-$("healthGoalForm").onsubmit=e=>{e.preventDefault();const name=$("healthGoalName").value.trim();if(!name)return;const start=$("healthGoalStart").value===""?null:Number($("healthGoalStart").value),target=$("healthGoalTarget").value===""?null:Number($("healthGoalTarget").value);data.healthGoals.unshift({id:Date.now()+Math.random(),name,category:$("healthGoalCategory").value,unit:$("healthGoalUnit").value.trim(),start,target,current:start,deadline:$("healthGoalDeadline").value||null,description:$("healthGoalDescription").value.trim(),createdAt:Date.now(),history:start===null?[]:[{value:start,date:Date.now()}]});e.target.reset();save();renderHealthGoals()};
+$("healthGoalForm").onsubmit=e=>{
+ e.preventDefault();
+ const name=$("healthGoalName").value.trim();if(!name)return;
+ const start=$("healthGoalStart").value===""?null:Number($("healthGoalStart").value),target=$("healthGoalTarget").value===""?null:Number($("healthGoalTarget").value);
+ if((start!==null&&!Number.isFinite(start))||(target!==null&&!Number.isFinite(target))){alert("Les valeurs initiale et cible doivent être numériques.");return}
+ const direction=$("healthGoalDirection").value==="decrease"?"decrease":"increase";
+ if(start!==null&&target!==null&&start!==target&&((direction==="increase"&&target<start)||(direction==="decrease"&&target>start))){if(!confirm("La cible est opposée à la direction choisie. Conserver cette configuration ?"))return}
+ data.healthGoals.unshift({id:Date.now()+Math.random(),name,category:$("healthGoalCategory").value,unit:$("healthGoalUnit").value.trim(),direction,start,target,current:start,deadline:$("healthGoalDeadline").value||null,description:$("healthGoalDescription").value.trim(),createdAt:Date.now(),history:start===null?[]:[{value:start,date:Date.now(),source:"baseline"}]});
+ e.target.reset();save();renderHealthGoals();
+};
 $("healthTrackerForm").onsubmit=e=>{e.preventDefault();const name=$("healthTrackerName").value.trim();if(!name)return;data.healthTrackers.unshift({id:Date.now()+Math.random(),name,type:$("healthTrackerType").value,unit:$("healthTrackerUnit").value.trim(),createdAt:Date.now(),history:[]});e.target.reset();save();renderHealthTrackers()};
 function renderHealth(){
  renderHealthRoutines();renderHealthGoals();renderHealthTrackers();
@@ -3019,10 +3150,14 @@ $("healthImport").onchange=async e=>{
   const rows=Array.isArray(parsed)?parsed:(Array.isArray(parsed.days)?parsed.days:(parsed.data?[parsed.data]:[parsed]));
   const valid=rows.filter(r=>r&&typeof r==="object"&&["steps","walkingDistanceKm","activeCalories","exerciseMinutes","sleepHours","restingHeartRate","workouts","date"].some(k=>k in r));
   if(!valid.length)throw new Error("Format non reconnu. Le fichier doit contenir au moins une mesure prise en charge.");
-  const importedAt=Date.now();
-  valid.forEach(r=>data.health.push({...r,importedAt}));
-  data.health.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
-  save();renderHealth();
+  const importedAt=Date.now(),previousHealth=data.health;
+  const base=normalizeHealthRecords(previousHealth);
+  const merged=normalizeHealthRecords([...base,...valid.map(r=>({...r,importedAt}))]);
+  const added=Math.max(0,merged.length-base.length),ignored=valid.length-added;
+  data.health=merged;
+  if(!save()){data.health=previousHealth;throw new Error("Le stockage local a refusé l’import. Les données précédentes ont été conservées.")}
+  renderHealth();
+  $("healthUpdated").textContent="Dernière importation : "+new Date(importedAt).toLocaleString("fr-FR")+" · "+added+" ajoutée(s), "+ignored+" doublon(s) ignoré(s)";
  }catch(err){alert("Import impossible : "+err.message)}
  e.target.value="";
 };
@@ -3205,6 +3340,7 @@ function normalizeBackupPayload(payload){
   if(restored[key]===undefined)restored[key]=[];
   else if(!Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
  }
+ normalizeHealthData(restored);
  for(const key of ["progression","finance","healthRoutines","healthRoutineLogs"]){
   if(restored[key]===undefined||restored[key]===null){
    if(key==="progression")restored[key]={xp:0,cycleStart:parisCalendarDay(),events:[]};
