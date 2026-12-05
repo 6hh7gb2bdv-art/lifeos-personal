@@ -2061,6 +2061,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button><button data-page="space" aria-label="Espace"><b>◌</b></button>
 </nav>
 
+<script type="module">import * as INESCalendarCore from "./calendar-core.mjs";window.INESCalendarCore=INESCalendarCore;window.dispatchEvent(new Event("ines-calendar-ready"));</script>
 <script>
 
 
@@ -2844,9 +2845,134 @@ $("journalForm").onsubmit=e=>{
   render();
  }
 };
+
+let calendarMode="month",calendarSubView="calendar",calendarScope="calendar",calendarCursor=localDay(),calendarSelectedDate=localDay(),weeklyCursor=localDay();
+function calendarCore(){return window.INESCalendarCore||null}
+function calendarEntryMarkup(item,withMove=true){
+ const dateLabel=item.startDate?(item.startDate===item.endDate?new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"Du "+new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR")+" au "+new Date(item.endDate+"T12:00:00Z").toLocaleDateString("fr-FR")):"Sans échéance";
+ const meta=[item.type,item.time||null,dateLabel,item.context||null,item.done?"Réalisé":null,item.abandoned?"Abandonnée":null].filter(Boolean).join(" · ");
+ let control="";
+ if(withMove&&["task","goal","step"].includes(item.source))control='<div class="calendar-entry-controls"><label class="stat">Déplacer l’échéance</label><input type="date" data-calendar-move="'+safe(item.source)+'|'+safe(String(item.sourceId))+'|'+safe(String(item.stepId??""))+'" value="'+safe(item.startDate||"")+'" aria-label="Nouvelle échéance"></div>';
+ if(item.source==="event")control='<div class="calendar-entry-controls"><button type="button" class="calendar-action" data-calendar-event-edit="'+safe(String(item.sourceId))+'">Modifier l’événement</button></div>';
+ if(item.source==="habit")control='<div class="calendar-entry-meta">Récurrent · selon les jours définis dans Routine</div>';
+ return '<div class="calendar-entry"><div class="calendar-item-head"><span class="calendar-entry-title">'+safe(item.title)+'</span><span class="stat">'+(item.done?"Fait":"")+'</span></div><div class="calendar-entry-meta">'+safe(meta)+'</div>'+control+'</div>';
+}
+function calendarSource(source,id,stepId){
+ if(source==="task")return data.tasks.find(x=>String(x.id)===id);
+ if(source==="goal")return [...data.goals,...data.completedGoals].find(x=>String(x.id)===id);
+ if(source==="step"){const g=[...data.goals,...data.completedGoals].find(x=>String(x.id)===id);return g?.steps?.find(x=>String(x.id)===stepId)}
+ if(source==="event")return data.calendarEvents.find(x=>String(x.id)===id);
+ return null;
+}
+function bindCalendarMoves(){
+ document.querySelectorAll("[data-calendar-move]").forEach(input=>input.onchange=()=>{
+  const [source,id,stepId]=input.dataset.calendarMove.split("|"),item=calendarSource(source,id,stepId);
+  if(!item||!input.value)return;
+  if(source==="task"){if(item.done||item.abandonedAt)return;item.deadline=input.value}
+  else if(source==="goal"){if(item.completedAt)return;item.deadline=input.value}
+  else if(source==="step"){if(item.done)return;item.deadline=input.value}
+  save();renderCalendarPage();
+ });
+ document.querySelectorAll("[data-calendar-event-edit]").forEach(button=>button.onclick=async()=>{
+  const event=calendarSource("event",button.dataset.calendarEventEdit);if(!event)return;
+  const values=await inesEditRecord("Modifier l’événement",[
+   {name:"title",label:"Titre",type:"text",value:event.title,required:true,full:true},
+   {name:"startDate",label:"Du",type:"date",value:event.startDate,required:true},
+   {name:"endDate",label:"Au",type:"date",value:event.endDate||event.startDate},
+   {name:"time",label:"Heure",type:"time",value:event.time||""}
+  ]);
+  if(!values)return;
+  if(values.endDate&&values.endDate<values.startDate){alert("La date de fin doit être égale ou postérieure à la date de début.");return}
+  event.title=values.title.trim();event.startDate=values.startDate;event.endDate=values.endDate||values.startDate;event.time=values.time||null;save();renderCalendarPage();
+ });
+}
+function renderCalendarList(items,title,withMove=true){
+ return '<div class="calendar-list-section"><h3>'+safe(title)+' · '+items.length+'</h3>'+(items.length?items.map(item=>calendarEntryMarkup(item,withMove)).join(""):'<div class="calendar-empty">Aucun élément dans cette catégorie.</div>')+'</div>';
+}
+function renderCalendarGrid(){
+ const core=calendarCore();if(!core)return;
+ const cursor=calendarCursor,base=calendarMode==="week"?core.weekStart(cursor):core.weekStart(cursor.slice(0,7)+"-01");
+ const from=base,to=calendarMode==="week"?core.addDays(base,6):core.addDays(base,41);
+ const items=core.projectCalendar(data,from,to);
+ const rangeDays=core.daysBetween(from,to);
+ const weekdays=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+ const label=calendarMode==="week"?new Date(from+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" — "+new Date(to+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):new Date(cursor+"T12:00:00Z").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+ $("calendarPeriodLabel").textContent=label;
+ $("calendarWeekMode").classList.toggle("active",calendarMode==="week");$("calendarMonthMode").classList.toggle("active",calendarMode==="month");
+ const header='<div class="calendar-grid">'+weekdays.map(d=>'<div class="calendar-weekday">'+d+'</div>').join("");
+ const cells=rangeDays.map(day=>{
+  const dayItems=items.filter(item=>item.startDate<=day&&item.endDate>=day);
+  const outside=day.slice(0,7)!==cursor.slice(0,7)&&calendarMode==="month";
+  return '<button type="button" class="calendar-cell '+(outside?"outside ":"")+(day===calendarSelectedDate?"selected ":"")+(day===localDay()?"today":"")+'" data-calendar-day="'+day+'"><span class="calendar-day-number">'+Number(day.slice(8,10))+'</span><span class="calendar-dots">'+dayItems.slice(0,7).map(item=>'<i class="calendar-dot '+(item.source==="goal"?"goal":item.source==="habit"?"habit":item.source==="event"?"event":item.source==="step"?"step":"")+'"></i>').join("")+'</span></button>';
+ }).join("");
+ $("calendarGrid").innerHTML=header+cells+'</div>';
+ $("calendarSelected").innerHTML=renderCalendarList(items.filter(item=>item.startDate<=calendarSelectedDate&&item.endDate>=calendarSelectedDate),"Le "+new Date(calendarSelectedDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
+ document.querySelectorAll("[data-calendar-day]").forEach(button=>button.onclick=()=>{calendarSelectedDate=button.dataset.calendarDay;calendarCursor=calendarSelectedDate;renderCalendarGrid()});
+ bindCalendarMoves();
+}
+function renderCalendarOrganization(){
+ const core=calendarCore();if(!core)return;
+ const groups=core.organization(data,localDay()),labels={today:"Aujourd’hui",thisWeek:"Cette semaine",overdue:"En retard",upcoming:"À venir",noDate:"Sans date"};
+ const items=(groups[calendarScope]||[]).map(x=>({...x,startDate:x.date||"",endDate:x.date||"",time:x.time||null,done:false}));
+ $("calendarPeriodLabel").textContent=labels[calendarScope]||"Organisation";
+ $("calendarGrid").innerHTML="";
+ $("calendarSelected").innerHTML=renderCalendarList(items,labels[calendarScope]||"Organisation",true);
+ bindCalendarMoves();
+}
+function renderCalendarPage(){
+ if(!calendarCore()){$("calendarGrid").innerHTML='<div class="calendar-empty">Chargement du calendrier…</div>';return}
+ $("calendarTab").classList.toggle("active",calendarSubView==="calendar");$("weeklyResetTab").classList.toggle("active",calendarSubView==="weekly");
+ $("calendarPanel").hidden=calendarSubView!=="calendar";$("weeklyResetPanel").hidden=calendarSubView!=="weekly";
+ if(calendarSubView==="calendar"){
+  document.querySelectorAll("[data-calendar-scope]").forEach(b=>b.classList.toggle("active",b.dataset.calendarScope===calendarScope));
+  $("calendarGrid").hidden=calendarScope!=="calendar";
+  $("calendarWeekMode").parentElement.hidden=calendarScope!=="calendar";
+  $("calendarPrev").hidden=calendarScope!=="calendar";$("calendarNext").hidden=calendarScope!=="calendar";
+  if(calendarScope==="calendar")renderCalendarGrid();else renderCalendarOrganization();
+ }else renderWeeklyReset();
+}
+function renderWeeklyReset(){
+ const core=calendarCore();if(!core)return;
+ const start=core.weekStart(weeklyCursor),report=core.buildWeeklyReport(data,start,localDay());
+ $("weeklyPeriodLabel").textContent=new Date(report.start+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" — "+new Date(report.end+"T12:00:00Z").toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});
+ $("weeklyMetrics").innerHTML=[
+  [report.completedActions.length,"Actions terminées"],
+  [report.completedHabits.length,"Habitudes réalisées"],
+  [report.pendingActions.length,"À reporter / arbitrer"],
+  [report.activeGoals.length,"Objectifs actifs"]
+ ].map(([n,label])=>'<div class="weekly-metric"><strong>'+n+'</strong><span>'+label+'</span></div>').join("");
+ const completed=report.completedActions.map(t=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(t.text)+'</div><div class="weekly-action-meta">Action · '+new Date(t.completedAt).toLocaleDateString("fr-FR")+'</div></div>');
+ const habits=report.completedHabits.map(h=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(h.name)+'</div><div class="weekly-action-meta">Habitude · '+new Date(h.day+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})+(h.time?" · "+safe(h.time):"")+'</div></div>');
+ $("weeklyCompleted").innerHTML=completed.concat(habits).join("")||'<div class="calendar-empty">Aucune action ou habitude enregistrée comme réalisée cette semaine.</div>';
+ $("weeklyPending").innerHTML=report.pendingActions.map(t=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(t.text)+'</div><div class="weekly-action-meta">Action · '+(t.deadline?"Échéance : "+safe(t.deadline):"Sans échéance")+(t.deadline&&t.deadline<localDay()?" · En retard":"")+'</div><div class="weekly-action-buttons"><button type="button" data-week-next="'+safe(String(t.id))+'">Reporter semaine suivante</button><label class="stat">Nouvelle date <input type="date" data-week-date="'+safe(String(t.id))+'" value="'+safe(t.deadline||"")+'"></label><button type="button" data-week-clear="'+safe(String(t.id))+'">Sans échéance</button><button type="button" data-week-abandon="'+safe(String(t.id))+'">Abandonner</button></div></div>').join("")||'<div class="calendar-empty">Aucune action en attente.</div>';
+ $("weeklySteps").innerHTML=report.unfinishedSteps.map(s=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(s.text)+'</div><div class="weekly-action-meta">'+safe(s.goalName)+' · '+(s.deadline?"Échéance : "+safe(s.deadline):"Sans échéance")+'</div><div class="weekly-action-buttons"><label class="stat">Échéance <input type="date" data-week-step="'+safe(String(s.goalId))+'|'+safe(String(s.stepId))+'" value="'+safe(s.deadline||"")+'"></label></div></div>').join("")||'<div class="calendar-empty">Aucune étape inachevée.</div>';
+ $("weeklyUpcoming").innerHTML=report.upcoming.slice(0,12).map(x=>'<div class="weekly-action"><div class="weekly-action-title">'+safe(x.title)+'</div><div class="weekly-action-meta">'+safe(x.type)+' · '+safe(x.startDate)+(x.time?" · "+safe(x.time):"")+'</div></div>').join("")||'<div class="calendar-empty">Aucune échéance ou occurrence à venir sur les quatorze prochains jours.</div>';
+ document.querySelectorAll("[data-week-next]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekNext);if(!t||!core.setTaskDeadline(t,core.addDays(report.end,1)))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-date]").forEach(input=>input.onchange=()=>{const t=data.tasks.find(x=>String(x.id)===input.dataset.weekDate);if(!t||!core.setTaskDeadline(t,input.value||null))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-clear]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekClear);if(!t||!core.setTaskDeadline(t,null))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-abandon]").forEach(b=>b.onclick=()=>{const t=data.tasks.find(x=>String(x.id)===b.dataset.weekAbandon);if(!t||!confirm("Abandonner explicitement cette action ? Elle sera conservée dans les données et aucun XP ne sera attribué."))return;if(!core.abandonTask(t,Date.now()))return;save();renderWeeklyReset()});
+ document.querySelectorAll("[data-week-step]").forEach(input=>input.onchange=()=>{const [gid,sid]=input.dataset.weekStep.split("|"),g=data.goals.find(x=>String(x.id)===gid),step=g?.steps?.find(x=>String(x.id)===sid);if(!step||step.done)return;step.deadline=input.value||null;save();renderWeeklyReset()});
+}
+function moveCalendarCursor(monthDelta,dayDelta){
+ const core=calendarCore();if(!core)return;
+ if(monthDelta){const d=new Date(calendarCursor+"T12:00:00Z");d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+monthDelta);calendarCursor=d.toISOString().slice(0,10)}
+ else calendarCursor=core.addDays(calendarCursor,dayDelta);
+ calendarSelectedDate=calendarCursor;renderCalendarGrid();
+}
+$("calendarTab").onclick=()=>{calendarSubView="calendar";renderCalendarPage()};$("weeklyResetTab").onclick=()=>{calendarSubView="weekly";renderCalendarPage()};
+$("calendarPrev").onclick=()=>moveCalendarCursor(calendarMode==="month"?-1:0,-7);
+$("calendarNext").onclick=()=>moveCalendarCursor(calendarMode==="month"?1:0,7);
+$("calendarWeekMode").onclick=()=>{calendarMode="week";renderCalendarPage()};$("calendarMonthMode").onclick=()=>{calendarMode="month";renderCalendarPage()};
+document.querySelectorAll("[data-calendar-scope]").forEach(b=>b.onclick=()=>{calendarScope=b.dataset.calendarScope;renderCalendarPage()});
+$("weeklyPrev").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),-7);renderWeeklyReset()};
+$("weeklyNext").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays(core.weekStart(weeklyCursor),7);renderWeeklyReset()};
+$("calendarEventForm").onsubmit=e=>{e.preventDefault();const title=$("calendarEventTitle").value.trim(),startDate=$("calendarEventStart").value,endDate=$("calendarEventEnd").value||startDate,time=$("calendarEventTime").value||null;if(!title||!calendarCore()?.validDay(startDate)||!calendarCore()?.validDay(endDate)||endDate<startDate){alert("Vérifie le titre et les dates de l’événement.");return}data.calendarEvents.unshift({id:Date.now()+Math.random(),title,startDate,endDate,time,createdAt:Date.now()});save();$("calendarEventTitle").value="";$("calendarEventStart").value="";$("calendarEventEnd").value="";$("calendarEventTime").value="";calendarSelectedDate=startDate;calendarCursor=startDate;calendarScope="calendar";calendarSubView="calendar";renderCalendarPage()};
+window.addEventListener("ines-calendar-ready",()=>{if(currentPage==="calendar")renderCalendarPage()});
+
 function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
+if(currentPage==="calendar")renderCalendarPage();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
 renderProgression();
 if(currentPage==="home"){
