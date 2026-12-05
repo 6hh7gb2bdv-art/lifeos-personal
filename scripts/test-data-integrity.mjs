@@ -98,7 +98,7 @@ assert.deepEqual((await readBackupEnvelope(validEnvelope)).data, validEnvelope.d
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion: 3 }), /non prise en charge/, "future schema versions must be rejected");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: { algorithm: "SHA-256", digest: "b".repeat(64) } }), /intégrité/, "modified backups must be rejected");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, integrity: null }), /empreinte/, "v2 backups without integrity metadata must be rejected");
-assert.match(html, /function createLocalRestorePoint\(reason\)/, "sensitive operations must create local restore points");
+assert.match(html, /async function createLocalRestorePoint\(reason\)/, "sensitive operations must create local restore points");
 assert.match(html, /createLocalRestorePoint\("avant restauration JSON"\)/, "restore import must snapshot existing data first");
 assert.match(html, /createLocalRestorePoint\("avant réinitialisation"\)/, "reset must snapshot existing data first");
 assert.match(html, /backupPreview/, "backup import must display a preview");
