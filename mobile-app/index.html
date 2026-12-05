@@ -2285,7 +2285,6 @@ async function pushLocalCloudState(){
    if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
    if(localUpdatedAt===snapshotTime){
     preserveCloudConflict(snapshot,snapshotTime,result.updatedAt);
-    await createLocalRestorePoint("avant remplacement par version cloud");
     await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit résolu côté cloud. Une copie locale est exportable.");
    }else{
@@ -2342,7 +2341,6 @@ async function reconcileCloudSession(){
    shouldPush=true;
   }else if(remoteHasData&&localHasData&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-   await createLocalRestorePoint("avant remplacement par version cloud");
    applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
   }else if(!remoteHasData||localTime>remoteTime){
