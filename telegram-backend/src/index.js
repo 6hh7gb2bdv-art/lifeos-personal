@@ -484,7 +484,7 @@ async function handleAccountAPI(request, env, headers, url) {
       const username = normalizeAccountUsername(body.username);
       if (Array.from(username).length < 2) return accountError("Pseudo trop court", 400, headers);
       const password = String(body.password ?? "");
-      if (Array.from(password).length < 4) return accountError("4 caractères minimum requis", 400, headers);
+      if (Array.from(password).length < 12) return accountError("12 caractères minimum requis pour un nouveau compte", 400, headers);
       const existing = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
       if (existing) return accountError("Pseudo déjà pris", 409, headers);
 
