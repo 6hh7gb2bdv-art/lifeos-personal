@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("mobile-app/index.html", "utf8");
 const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*?\n\}/);
 assert.ok(match, "normalizeBackupPayload must exist in the application source");
-const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + match[0] + "; return normalizeBackupPayload;")();
+const financeHelpers = html.match(/function financeMaxCents\(\)\{[\s\S]*?(?=function renderFinance\(\)\s*\{)/);
+assert.ok(financeHelpers, "integer-cent finance helpers must exist");
+const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + financeHelpers[0] + ";" + match[0] + "; return normalizeBackupPayload;")();
 
 const complete = {
   tasks: [{ id: "task-1" }],
@@ -18,9 +20,12 @@ const complete = {
   futureModule: { retained: true }
 };
 const restored = normalizeBackupPayload(complete);
-for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "finance", "progression", "futureModule"]) {
+for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "progression", "futureModule"]) {
   assert.deepEqual(restored[key], complete[key], "field " + key + " must survive restoration");
 }
+assert.deepEqual(restored.finance.transactions, complete.finance.transactions, "finance transactions must survive restoration");
+assert.deepEqual(restored.finance.savings, complete.finance.savings, "finance savings must survive restoration");
+assert.equal(restored.finance.dataVersion, 1, "finance schema migration must be applied during restoration");
 assert.notEqual(restored, complete, "restoration must produce an independent object");
 assert.notEqual(restored.tasks, complete.tasks, "nested arrays must be cloned");
 
@@ -31,7 +36,10 @@ for (const key of ["completedGoals", "habits", "notes", "health", "healthGoals",
 }
 assert.deepEqual(legacy.healthRoutines, {});
 assert.deepEqual(legacy.healthRoutineLogs, {});
-assert.deepEqual(legacy.finance, { transactions: [], savings: [], completedSavings: [] });
+assert.deepEqual(legacy.finance.transactions, []);
+assert.deepEqual(legacy.finance.savings, []);
+assert.deepEqual(legacy.finance.completedSavings, []);
+assert.equal(legacy.finance.dataVersion, 1, "legacy backup finance schema must be migrated");
 assert.deepEqual(legacy.progression.events, []);
 assert.equal(legacy.progression.xp, 0);
 

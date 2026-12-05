@@ -26,3 +26,5 @@ jobs:
         run: node --check telegram-backend/src/index.js
       - name: Test data integrity helpers
         run: node scripts/test-data-integrity.mjs
+      - name: Test finance integrity helpers
+        run: node scripts/test-finance-integrity.mjs
