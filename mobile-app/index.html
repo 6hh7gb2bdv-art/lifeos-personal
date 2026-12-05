@@ -2246,7 +2246,7 @@ function normalizeCloudState(value){
 }
 async function applyCloudSnapshot(cloudData,updatedAt){
  const nextData=normalizeCloudState(cloudData),snapshotTime=localUpdatedAt,localSnapshot=JSON.parse(JSON.stringify(data));
- if(cloudStateHasData(localSnapshot)&&JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
+ if(JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
   await createLocalRestorePoint("avant remplacement par version cloud",localSnapshot);
   if(localUpdatedAt!==snapshotTime||JSON.stringify(data)!==JSON.stringify(localSnapshot))throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
  }
@@ -2349,7 +2349,6 @@ async function reconcileCloudSession(){
    const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
    if(localJSON!==remoteJSON){
     preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-    await createLocalRestorePoint("avant remplacement par version cloud");
     await applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
    }else accountSetStatus("Synchronisé");
@@ -3144,8 +3143,9 @@ $("restoreRestorePoint").onclick=async()=>{
  let previous,previousData,previousTime;
  try{
   const restored=normalizeBackupPayload(point.data);
-  await createLocalRestorePoint("avant retour arrière");
-  previous=localStorage.getItem(KEY);previousData=data;previousTime=localUpdatedAt;
+  previous=localStorage.getItem(KEY);previousData=JSON.parse(JSON.stringify(data));previousTime=localUpdatedAt;
+  await createLocalRestorePoint("avant retour arrière",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité. Le retour arrière a été interrompu.");
   data=restored;
   if(!save())throw new Error("L’enregistrement local a échoué.");
   render();
@@ -3247,8 +3247,9 @@ $("backupImport").onchange=async e=>{
   preview.hidden=false;preview.textContent="Aperçu du fichier : "+summary+(backup.exportedAt?" · exporté le "+new Date(backup.exportedAt).toLocaleString("fr-FR"):"");
   status.textContent="Fichier vérifié. Confirme la restauration après lecture de l’aperçu.";
   if(!confirm("Aperçu de la sauvegarde\n\n"+summary+"\n\nLa restauration remplacera les données locales. Un point de restauration automatique sera créé avant l’opération. Continuer ?"))return;
-  await createLocalRestorePoint("avant restauration JSON");
-  const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
+  const previous=localStorage.getItem(KEY),previousData=JSON.parse(JSON.stringify(data)),previousTime=localUpdatedAt;
+  await createLocalRestorePoint("avant restauration JSON",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité. La restauration a été interrompue.");
   try{
    data=restored;
    if(!save())throw new Error("L’enregistrement local a échoué.");
@@ -3480,12 +3481,20 @@ initAccountUI();restoreAccountSession();
 $("resetSession").onclick=async()=>{
  if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
  if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
- let previousData,previousTime;
- try{await createLocalRestorePoint("avant réinitialisation");previousData=data;previousTime=localUpdatedAt}
+ let previousData,previousTime,previousRaw;
+ try{
+  previousData=JSON.parse(JSON.stringify(data));previousTime=localUpdatedAt;previousRaw=localStorage.getItem(KEY);
+  await createLocalRestorePoint("avant réinitialisation",previousData);
+  if(localUpdatedAt!==previousTime||JSON.stringify(data)!==JSON.stringify(previousData))throw new Error("Les données locales ont changé pendant la création du point de sécurité.");
+ }
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
  const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
- if(!save()){data=previousData;localUpdatedAt=previousTime;try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}render();$("resetStatus").textContent="Réinitialisation annulée : l’enregistrement local a échoué. Les données en mémoire ont été rétablies.";return}
+ if(!save()){
+  data=previousData;localUpdatedAt=previousTime;
+  try{if(previousRaw===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previousRaw);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+  render();$("resetStatus").textContent="Réinitialisation annulée : l’enregistrement local a échoué. Les données précédentes ont été rétablies.";return
+ }
  render();$("resetStatus").textContent="INES-OS a été réinitialisé. Le point de restauration précédent peut être exporté.";
 };
 
