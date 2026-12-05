@@ -1973,7 +1973,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <div class="section"><div class="eyebrow">PROTECTION DES DONNÉES</div><h2>Sauvegarde et restauration</h2></div>
 <div class="card">
 <strong>Sauvegarder ton INES-OS</strong>
-<p class="muted">Crée un fichier contenant tes actions, objectifs, étapes, journal et données santé déjà importées. Conserve ce fichier dans Fichiers ou iCloud Drive.</p>
+<p class="muted">Crée un fichier contenant l’intégralité de tes données INES-OS : actions, objectifs, habitudes, journal, santé, routines et historiques, progression, épargne et attributs. Conserve une copie indépendante dans Fichiers ou iCloud Drive.</p>
 <button class="primary" id="export">Exporter une sauvegarde complète</button>
 <div style="height:1px;background:var(--line);margin:18px 0"></div>
 <strong>Restaurer une sauvegarde</strong>
@@ -1981,6 +1981,8 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <label class="stat" for="backupImport">Fichier de sauvegarde (.json)</label>
 <input class="import-file" id="backupImport" type="file" accept=".json,application/json">
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
+<button type="button" class="secondary" id="exportRecovery" hidden>Exporter les données récupérées</button>
+<button type="button" class="secondary" id="exportCloudConflict" hidden>Exporter la copie locale en conflit</button>
 </div>
 
 <div class="card" style="margin-top:12px">
@@ -1988,7 +1990,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </div>
 <div class="card" style="margin-top:12px">
 <strong>Où sont stockées tes données ?</strong>
-<p class="muted">Pour le moment, INES-OS utilise le stockage local de ce navigateur. Une sauvegarde exportée est donc indispensable avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone. Aucune synchronisation entre appareils n’est encore active.</p>
+<p class="muted">Sans compte connecté, INES-OS conserve les données dans le stockage local de ce navigateur. Avec un compte connecté, une copie complète est synchronisée dans le cloud par instantanés horodatés ; les modifications ne sont pas fusionnées champ par champ. Le stockage local reste la copie de travail de l’appareil. Conserve une sauvegarde JSON indépendante avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone.</p>
 </div>
 </section>
 </main>
@@ -2004,20 +2006,34 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 
 const KEY="lifeos-mobile-v1";
-let data;
-try{data=JSON.parse(localStorage.getItem(KEY))||{tasks:[],goals:[],notes:[],health:[]}}catch{data={tasks:[],goals:[],notes:[],health:[]}}
-if(!Array.isArray(data.health))data.health=[];
-if(!Array.isArray(data.completedGoals))data.completedGoals=[];
-if(!Array.isArray(data.habits))data.habits=[];
-if(!Array.isArray(data.attributeHistory))data.attributeHistory=[];
-if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;}
-if(!data.finance||typeof data.finance!=="object")data.finance={transactions:[],savings:[]};
-if(!Array.isArray(data.finance.transactions))data.finance.transactions=[];
-if(!Array.isArray(data.finance.savings))data.finance.savings=[];
-if(!Array.isArray(data.finance.completedSavings))data.finance.completedSavings=[];
-if(!data.progression||typeof data.progression!=="object")data.progression={xp:0,cycleStart:new Date().toISOString().slice(0,10)};
-if(!Array.isArray(data.progression.events))data.progression.events=[];
-if(!Number.isFinite(data.progression.xp))data.progression.xp=0;
+const STORAGE_RECOVERY_KEY=KEY+"-recovery";
+function storageGet(key){try{return localStorage.getItem(key)}catch(error){console.warn("INES-OS: lecture du stockage impossible",key,error);return null}}
+let data,storageRecoveryRaw=null,storageRecoveryNotice="",storageWriteBlocked=false;
+try{
+ storageRecoveryRaw=localStorage.getItem(KEY);
+ data=storageRecoveryRaw===null?null:JSON.parse(storageRecoveryRaw);
+ if(storageRecoveryRaw===null)data={tasks:[],goals:[],notes:[],health:[]};
+ if(!data||typeof data!=="object"||Array.isArray(data)||!Array.isArray(data.tasks)||!Array.isArray(data.goals)||!Array.isArray(data.notes))throw new Error("Structure locale invalide");
+}catch(error){
+ data={tasks:[],goals:[],notes:[],health:[]};
+ if(storageRecoveryRaw!==null){
+  try{localStorage.setItem(STORAGE_RECOVERY_KEY,storageRecoveryRaw);storageRecoveryNotice="Les données locales étaient illisibles. Une copie brute de récupération a été conservée. Exporte-la avant toute réinitialisation."}
+  catch(recoveryError){storageWriteBlocked=true;storageRecoveryNotice="Les données locales sont illisibles et la copie de récupération n’a pas pu être enregistrée. Aucune nouvelle écriture ne sera autorisée afin de préserver les données brutes."}
+ }else{storageWriteBlocked=true;storageRecoveryNotice="Le stockage local est inaccessible. Vérifie les réglages du navigateur avant de continuer."}
+}
+let startupMigrationChanged=false;
+if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
+if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
+if(!Array.isArray(data.habits)){data.habits=[];startupMigrationChanged=true}
+if(!Array.isArray(data.attributeHistory)){data.attributeHistory=[];startupMigrationChanged=true}
+if(!data.attributeHistoryInitialized){data.tasks.filter(t=>t.done&&t.area).forEach(t=>data.attributeHistory.push({id:"legacy-task-"+t.id,domain:t.area,points:8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,source:"task",date:t.completedAt||t.createdAt||Date.now()}));data.habits.forEach(h=>{if(h.area||h.domain)(h.logs||[]).forEach(day=>data.attributeHistory.push({id:"legacy-habit-"+h.id+"-"+day,domain:h.area||h.domain,points:2,source:"habit",date:day}))});[...data.goals,...data.completedGoals].forEach(g=>(g.steps||[]).filter(step=>step.done).forEach(step=>data.attributeHistory.push({id:"legacy-step-"+g.id+"-"+step.id,domain:g.area||"Personnel",points:5+Math.max(1,Math.min(5,Number(step.difficulty)||2))*2,source:"step",date:step.completedAt||g.completedAt||Date.now()})));data.attributeHistoryInitialized=true;startupMigrationChanged=true;}
+if(!data.finance||typeof data.finance!=="object"||Array.isArray(data.finance)){data.finance={transactions:[],savings:[]};startupMigrationChanged=true}
+if(!Array.isArray(data.finance.transactions)){data.finance.transactions=[];startupMigrationChanged=true}
+if(!Array.isArray(data.finance.savings)){data.finance.savings=[];startupMigrationChanged=true}
+if(!Array.isArray(data.finance.completedSavings)){data.finance.completedSavings=[];startupMigrationChanged=true}
+if(!data.progression||typeof data.progression!=="object"||Array.isArray(data.progression)){data.progression={xp:0,cycleStart:parisCalendarDay()};startupMigrationChanged=true}
+if(!Array.isArray(data.progression.events)){data.progression.events=[];startupMigrationChanged=true}
+if(!Number.isFinite(data.progression.xp)){data.progression.xp=0;startupMigrationChanged=true}
 let goalView="active";
 let savingView="active";
 let currentPage="home";
@@ -2025,7 +2041,7 @@ const $=id=>document.getElementById(id);
 
 /* INES-OS procedural audio + haptics */
 const SFX_KEY="ines-os-sfx-v1";
-let sfxEnabled=localStorage.getItem(SFX_KEY)!=="off";
+let sfxEnabled=storageGet(SFX_KEY)!=="off";
 let audioContext=null;
 let audioReady=false;
 function initAudio(){
@@ -2083,7 +2099,7 @@ function syncSFXButton(){
 }
 $("sfxToggle").onclick=()=>{
  sfxEnabled=!sfxEnabled;
- localStorage.setItem(SFX_KEY,sfxEnabled?"on":"off");
+ try{localStorage.setItem(SFX_KEY,sfxEnabled?"on":"off")}catch(error){console.warn("INES-OS: préférence sonore non enregistrée",error)}
  if(sfxEnabled)unlockAudio();
  syncSFXButton();
 };
@@ -2099,7 +2115,7 @@ function telegramItems(){
  return tasks.concat(habits);
 }
 async function telegramSync(){
- const account=localStorage.getItem(TELEGRAM_ACCOUNT_KEY);
+ const account=storageGet(TELEGRAM_ACCOUNT_KEY);
  if(!account||telegramSyncBusy||!navigator.onLine)return;
  telegramSyncBusy=true;
  try{
@@ -2117,14 +2133,17 @@ const ACCOUNT_API_BASE="https://ines-os-api.6hh7gb2bdv.workers.dev";
 const ACCOUNT_TOKEN_KEY="ines-os-user-token-v1";
 const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
-let localUpdatedAt=localStorage.getItem(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
+const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
+let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0;
+let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
-localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
 let cloudStatusLabel="Hors ligne";
 
-function accountToken(){return localStorage.getItem(ACCOUNT_TOKEN_KEY)||""}
-function accountUsername(){return localStorage.getItem(ACCOUNT_USERNAME_KEY)||""}
+function accountToken(){return storageGet(ACCOUNT_TOKEN_KEY)||""}
+function accountUsername(){return storageGet(ACCOUNT_USERNAME_KEY)||""}
 function accountSetStatus(value){
  cloudStatusLabel=value;
  const status=$("accountCloudStatus");
@@ -2173,7 +2192,30 @@ async function accountRequest(path,options={}){
  return {response,result};
 }
 function cloudStateHasData(value){
- return !!value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length>0;
+ if(!value||typeof value!=="object"||Array.isArray(value))return false;
+ const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
+ if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
+ const finance=value.finance||{};
+ if(["transactions","savings","completedSavings"].some(key=>Array.isArray(finance[key])&&finance[key].length>0))return true;
+ return Number(value.progression?.xp)>0||(value.progression?.events||[]).length>0;
+}
+const CLOUD_CONFLICT_KEY=KEY+"-cloud-conflict";
+function preserveCloudConflict(localData,localTime,remoteTime){
+ const conflict={kind:"INES-OS-cloud-conflict",capturedAt:new Date().toISOString(),localUpdatedAt:localTime,remoteUpdatedAt:remoteTime,data:JSON.parse(JSON.stringify(localData))};
+ localStorage.setItem(CLOUD_CONFLICT_KEY,JSON.stringify(conflict));
+ const button=$("exportCloudConflict");if(button)button.hidden=false;
+ return conflict;
+}
+function exportCloudConflict(){
+ const raw=storageGet(CLOUD_CONFLICT_KEY);
+ if(!raw){accountSetMessage("Aucune copie locale en conflit disponible.");return}
+ try{
+  const conflict=JSON.parse(raw);
+  const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data:conflict.data,conflict:{localUpdatedAt:conflict.localUpdatedAt,remoteUpdatedAt:conflict.remoteUpdatedAt}};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="ines-os-cloud-conflict-backup.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch(error){accountSetMessage("Export de la copie en conflit impossible : "+error.message)}
 }
 function normalizeCloudState(value){
  const state=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
@@ -2192,22 +2234,23 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.finance.transactions))state.finance.transactions=[];
  if(!Array.isArray(state.finance.savings))state.finance.savings=[];
  if(!Array.isArray(state.finance.completedSavings))state.finance.completedSavings=[];
- if(!state.progression||typeof state.progression!=="object")state.progression={xp:0,cycleStart:new Date().toISOString().slice(0,10),events:[]};
+ if(!state.progression||typeof state.progression!=="object")state.progression={xp:0,cycleStart:parisCalendarDay(),events:[]};
  if(!Number.isFinite(state.progression.xp))state.progression.xp=0;
  if(!Array.isArray(state.progression.events))state.progression.events=[];
  return state;
 }
 function applyCloudSnapshot(cloudData,updatedAt){
- data=normalizeCloudState(cloudData);
- localStorage.setItem(KEY,JSON.stringify(data));
+ const nextData=normalizeCloudState(cloudData);
+ localStorage.setItem(KEY,JSON.stringify(nextData));
+ data=nextData;
  localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
- localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+ try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt=localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage cloud non persistant",error)}
  render();
 }
 function markLocalMutation(){
  const previous=Date.parse(localUpdatedAt)||0;
  localUpdatedAt=new Date(Math.max(Date.now(),previous+1)).toISOString();
- localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+ try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage non persistant; synchronisation différée",error)}
  scheduleCloudSync(1500);
 }
 function scheduleCloudSync(delay=1500){
@@ -2227,12 +2270,13 @@ async function pushLocalCloudState(){
  try{
   const {response,result}=await accountRequest("/api/account/sync",{
    method:"PUT",
-   body:JSON.stringify({data:snapshot,updatedAt:snapshotTime})
+   body:JSON.stringify({data:snapshot,updatedAt:snapshotTime,baseUpdatedAt:cloudRevisionAt})
   });
   if(response.status===409&&result.conflict){
    if(localUpdatedAt===snapshotTime){
+    preserveCloudConflict(snapshot,snapshotTime,result.updatedAt);
     applyCloudSnapshot(result.data,result.updatedAt);
-    accountSetStatus("Synchronisé");
+    accountSetStatus("Conflit résolu côté cloud. Une copie locale est exportable.");
    }else{
     cloudSyncQueued=true;
     accountSetStatus("Synchronisation...");
@@ -2240,9 +2284,13 @@ async function pushLocalCloudState(){
   }else if(!response.ok||!result.ok){
    throw new Error(result.error||"Synchronisation impossible");
   }else{
-   if(localUpdatedAt===snapshotTime&&result.updatedAt){
-    localUpdatedAt=result.updatedAt;
-    localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);
+   if(result.updatedAt){
+    cloudRevisionAt=result.updatedAt;
+    try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}
+    if(localUpdatedAt===snapshotTime){
+     localUpdatedAt=result.updatedAt;
+     try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: accusé de synchronisation non persistant",error)}
+    }
    }
    accountSetStatus("Synchronisé");
    if(localUpdatedAt!==snapshotTime)cloudSyncQueued=true;
@@ -2274,13 +2322,26 @@ async function reconcileCloudSession(){
   if(!response.ok||!result.ok)throw new Error(result.error||"Synchronisation impossible");
   const remoteTime=Date.parse(result.updatedAt)||0;
   const localTime=Date.parse(localUpdatedAt)||0;
-  if(cloudStateHasData(result.data)&&remoteTime>localTime){
+  if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
+  const localHasData=cloudStateHasData(data),remoteHasData=cloudStateHasData(result.data);
+  if(remoteHasData&&!localHasData){
    applyCloudSnapshot(result.data,result.updatedAt);
-   accountSetStatus("Synchronisé");
-  }else if(!cloudStateHasData(result.data)||localTime>remoteTime){
+   accountSetStatus("Données cloud restaurées.");
+  }else if(localHasData&&!remoteHasData){
+   shouldPush=true;
+  }else if(remoteHasData&&localHasData&&remoteTime>localTime){
+   preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
+   applyCloudSnapshot(result.data,result.updatedAt);
+   accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
+  }else if(!remoteHasData||localTime>remoteTime){
    shouldPush=true;
   }else{
-   accountSetStatus("Synchronisé");
+   const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
+   if(localJSON!==remoteJSON){
+    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
+    applyCloudSnapshot(result.data,result.updatedAt);
+    accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
+   }else accountSetStatus("Synchronisé");
   }
  }catch(error){
   accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
@@ -2295,7 +2356,7 @@ async function sendCloudKeepalive(){
  if(!token||!navigator.onLine)return;
  clearTimeout(cloudSyncTimer);
  let body;
- try{body=JSON.stringify({token,data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})}catch(_){return}
+ try{body=JSON.stringify({token,data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt,baseUpdatedAt:cloudRevisionAt})}catch(_){return}
  try{
   const bytes=new TextEncoder().encode(body).byteLength;
   if(bytes<=60000&&navigator.sendBeacon){
@@ -2305,7 +2366,7 @@ async function sendCloudKeepalive(){
   fetch(ACCOUNT_API_BASE+"/api/account/sync",{
    method:"PUT",keepalive:true,
    headers:{"authorization":"Bearer "+token,"content-type":"application/json"},
-   body:JSON.stringify({data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt})
+   body:JSON.stringify({data:JSON.parse(JSON.stringify(data)),updatedAt:localUpdatedAt,baseUpdatedAt:cloudRevisionAt})
   }).catch(()=>{});
  }catch(_){}
 }
@@ -2317,7 +2378,8 @@ function initAccountUI(){
   const username=String($("accountUsername").value||"").normalize("NFKC").trim().replace(/\s+/gu," ").toLocaleLowerCase("fr-FR");
   const password=String($("accountPassword").value||"");
   if(Array.from(username).length<2){accountSetMessage("Pseudo trop court");return}
-  if(Array.from(password).length<4){accountSetMessage("4 caractères minimum requis");return}
+  if(accountMode==="register"&&Array.from(password).length<12){accountSetMessage("12 caractères minimum requis pour un nouveau compte");return}
+  if(accountMode==="login"&&!password){accountSetMessage("Saisis ton mot de passe");return}
   const submit=$("accountSubmit");submit.disabled=true;
   accountSetMessage("");accountSetStatus("Synchronisation...");
   try{
@@ -2327,10 +2389,11 @@ function initAccountUI(){
    if(!response.ok||!result.ok)throw new Error(result.error||"Connexion impossible");
    localStorage.setItem(ACCOUNT_TOKEN_KEY,result.token);
    localStorage.setItem(ACCOUNT_USERNAME_KEY,result.username||username);
-   if(accountMode==="login"&&!cloudStateHasData(result.data)){
-    accountSetStatus("Synchronisation...");
+   if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
+   if(accountMode==="login"){
+    if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
     accountRender();
-    await pushLocalCloudState();
+    await reconcileCloudSession();
    }else{
     applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
     accountSetStatus("Synchronisé");
@@ -2366,9 +2429,23 @@ function restoreAccountSession(){
 }
 window.addEventListener("online",()=>{if(accountToken())reconcileCloudSession()});
 window.addEventListener("pagehide",sendCloudKeepalive);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sendCloudKeepalive()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")sendCloudKeepalive();else if(document.visibilityState==="visible"&&applyMissedDeadlines()){save();render()}});
 
-const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));markLocalMutation();clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200)};
+const save=()=>{
+ if(storageWriteBlocked){alert("Écriture bloquée pour préserver les données locales brutes. Exporte les données récupérées ou vérifie le stockage du navigateur avant de continuer.");return false}
+ try{
+  archiveCompletedSavings();
+  localStorage.setItem(KEY,JSON.stringify(data));
+  markLocalMutation();
+  clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200);
+  return true;
+ }catch(error){
+  const message="Enregistrement local impossible ("+(error&&error.name==="QuotaExceededError"?"espace de stockage insuffisant":error.message||"erreur inconnue")+"). Les modifications restent visibles en mémoire mais ne sont pas garanties après fermeture. Exporte immédiatement une sauvegarde.";
+  const status=$("backupStatus");if(status)status.textContent=message;
+  alert(message);
+  return false;
+ }
+};
 
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
@@ -2404,15 +2481,15 @@ function logXP(type,amount,label){
  data.progression.events=data.progression.events.slice(0,12);
  if(type==="gain"&&Number(amount)>0)showXPGain(Number(amount),oldXP,Number(data.progression.xp)||0);
 }
-function applyMissedDeadlines(){const today=new Date().toISOString().slice(0,10);data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text)}})}
+function applyMissedDeadlines(){const today=parisCalendarDay();let changed=false;data.tasks.forEach(t=>{if(!t.done&&t.deadline&&t.deadline<today&&!t.xpPenaltyApplied){const loss=Math.max(3,Math.round(taskXP(t)*.2));data.progression.xp=Math.max(0,data.progression.xp-loss);t.xpPenaltyApplied=true;t.xpPenaltyAmount=loss;logXP("loss",loss,"Échéance dépassée : "+t.text);changed=true}});return changed}
 function renderProgression(){renderHero()}
 function dayHasCompletion(day){
  return data.habits.some(h=>Array.isArray(h.logs)&&h.logs.includes(day))||data.tasks.some(t=>t.done&&t.completedAt&&localDay(new Date(t.completedAt))===day);
 }
 function getCurrentStreak(){
  let cursor=localDay(),count=0;
- if(!dayHasCompletion(cursor)){const y=new Date();y.setDate(y.getDate()-1);cursor=localDay(y);if(!dayHasCompletion(cursor))return 0}
- while(dayHasCompletion(cursor)&&count<3660){count++;const d=new Date(cursor+"T12:00:00");d.setDate(d.getDate()-1);cursor=localDay(d)}
+ if(!dayHasCompletion(cursor)){const y=new Date(cursor+"T12:00:00Z");y.setUTCDate(y.getUTCDate()-1);cursor=parisCalendarDay(y);if(!dayHasCompletion(cursor))return 0}
+ while(dayHasCompletion(cursor)&&count<3660){count++;const d=new Date(cursor+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);cursor=parisCalendarDay(d)}
  return count;
 }
 function renderHero(){
@@ -2587,11 +2664,9 @@ function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onch
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false,difficulty:2,deadline:null}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budget=Number($("goalBudget").value)||0;if(budget>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,target:budget,current:0,deadline:goal.deadline,goalId:goal.id};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
 $("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
 function render(){
-applyMissedDeadlines();
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
-data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
 renderProgression();
 if(currentPage==="home"){
 const openTasks=data.tasks.filter(t=>!t.done).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
@@ -2604,11 +2679,11 @@ document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [
 document.querySelectorAll("[data-home-step-edit]").forEach(b=>b.onclick=()=>{const [gi,si]=b.dataset.homeStepEdit.split(":").map(Number);inesEditGoalStep(data.goals,gi,si)});
 }
 if(currentPage==="work"){
-const filter=$("taskFilter")?.value||"open";const today=new Date().toISOString().slice(0,10);let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
+const filter=$("taskFilter")?.value||"open";const today=parisCalendarDay();let visibleTasks=data.tasks.filter(t=>filter==="all"?true:filter==="done"?t.done:filter==="overdue"?!t.done&&t.deadline&&t.deadline<today:!t.done);visibleTasks.sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});$("tasks").innerHTML=visibleTasks.map(taskHTML).join("")||'<p class="muted">Aucune action dans cette vue.</p>';bindTasks();
 
 }
 if(currentPage==="work"){
- const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);g.progress=progress;const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
+ const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
 document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId);const target=Number(prompt("Budget total nécessaire (€) :",current?current.target:""));if(!Number.isFinite(target)||target<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,target,current:0,deadline:g.deadline,goalId:g.id};data.finance.savings.unshift(s);g.savingId=s.id}else{s.target=target;s.name="Budget — "+g.name;s.deadline=g.deadline}save();render()});
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
@@ -2818,16 +2893,26 @@ $("plannerApply").onclick=()=>{
 
 
 /* User-configurable daily sleep and nutrition routines */
-if(!data.healthRoutines||typeof data.healthRoutines!=="object")data.healthRoutines={};
-if(!data.healthRoutines.sleep||typeof data.healthRoutines.sleep!=="object")data.healthRoutines.sleep={targetHours:8};
+if(!data.healthRoutines||typeof data.healthRoutines!=="object"||Array.isArray(data.healthRoutines)){data.healthRoutines={};startupMigrationChanged=true}
+if(!data.healthRoutines.sleep||typeof data.healthRoutines.sleep!=="object"||Array.isArray(data.healthRoutines.sleep)){data.healthRoutines.sleep={targetHours:8};startupMigrationChanged=true}
 const configuredSleepTarget=Number(data.healthRoutines.sleep.targetHours);
-data.healthRoutines.sleep.targetHours=Number.isFinite(configuredSleepTarget)&&configuredSleepTarget>0?Math.min(12,configuredSleepTarget):8;
-if(!data.healthRoutines.food||typeof data.healthRoutines.food!=="object")data.healthRoutines.food={homeMealsTarget:null,fruitVegTarget:null,waterLitersTarget:null};
-if(!data.healthRoutineLogs||typeof data.healthRoutineLogs!=="object"||Array.isArray(data.healthRoutineLogs))data.healthRoutineLogs={};
+const normalizedSleepTarget=Number.isFinite(configuredSleepTarget)&&configuredSleepTarget>0?Math.min(12,configuredSleepTarget):8;
+if(data.healthRoutines.sleep.targetHours!==normalizedSleepTarget){data.healthRoutines.sleep.targetHours=normalizedSleepTarget;startupMigrationChanged=true}
+if(!data.healthRoutines.food||typeof data.healthRoutines.food!=="object"||Array.isArray(data.healthRoutines.food)){data.healthRoutines.food={homeMealsTarget:null,fruitVegTarget:null,waterLitersTarget:null};startupMigrationChanged=true}
+if(!data.healthRoutineLogs||typeof data.healthRoutineLogs!=="object"||Array.isArray(data.healthRoutineLogs)){data.healthRoutineLogs={};startupMigrationChanged=true}
 let sleepDraftHours=null,sleepDraftDay="";
-let sleepChartYear=new Date().getFullYear();
+let sleepChartYear=Number(routineToday().slice(0,4));
 function routineToday(){return parisCalendarDay(new Date())}
-function routineLog(day=routineToday()){if(!data.healthRoutineLogs[day])data.healthRoutineLogs[day]={sleep:{hours:null,bedtime:"",wakeTime:"",validated:false},food:{homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false},xpAwards:[]};const l=data.healthRoutineLogs[day];if(!l.sleep)l.sleep={hours:null,bedtime:"",wakeTime:"",validated:false};if(typeof l.sleep.validated!=="boolean")l.sleep.validated=l.sleep.hours!==null||!!(l.sleep.bedtime&&l.sleep.wakeTime);if(!l.food)l.food={homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false};if(!Array.isArray(l.xpAwards))l.xpAwards=[];return l}
+function routineLog(day=routineToday(),create=true){
+ const existing=data.healthRoutineLogs[day];
+ const l=existing?(create?existing:{...existing,sleep:existing.sleep?{...existing.sleep}:null,food:existing.food?{...existing.food}:null,xpAwards:Array.isArray(existing.xpAwards)?[...existing.xpAwards]:[]}):{sleep:{hours:null,bedtime:"",wakeTime:"",validated:false},food:{homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false},xpAwards:[]};
+ if(create&&!existing)data.healthRoutineLogs[day]=l;
+ if(!l.sleep)l.sleep={hours:null,bedtime:"",wakeTime:"",validated:false};
+ if(typeof l.sleep.validated!=="boolean")l.sleep.validated=l.sleep.hours!==null||!!(l.sleep.bedtime&&l.sleep.wakeTime);
+ if(!l.food)l.food={homeMeals:0,fruitVeg:0,waterLiters:0,balanced:false};
+ if(!Array.isArray(l.xpAwards))l.xpAwards=[];
+ return l;
+}
 function routineSleepHours(log){const a=log.sleep.bedtime,b=log.sleep.wakeTime;if(a&&b){const [ah,am]=a.split(":").map(Number),[bh,bm]=b.split(":").map(Number);let mins=bh*60+bm-(ah*60+am);if(mins<=0)mins+=1440;return mins/60}const n=Number(log.sleep.hours);return Number.isFinite(n)&&log.sleep.hours!==null?n:null}
 function routineSleepIsValidated(log){if(!log||!log.sleep)return false;if(typeof log.sleep.validated==="boolean")return log.sleep.validated;return log.sleep.hours!==null&&log.sleep.hours!==undefined||!!(log.sleep.bedtime&&log.sleep.wakeTime)}
 function routineSleepPercent(log){if(!log.sleep.validated)return null;const target=Number(data.healthRoutines.sleep.targetHours),actual=routineSleepHours(log);return target>0&&actual!==null?Math.max(0,Math.min(100,Math.round(actual/target*100))):null}
@@ -2839,22 +2924,22 @@ function routineApplySleepXP(log,actual,target,day){if(!Number.isFinite(actual)|
 function routineSetRing(id,pct){const ring=$(id);if(!ring)return;const circumference=2*Math.PI*49;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(circumference*(1-(pct===null?0:pct/100)));ring.classList.toggle("routine-ring-pending",pct===null)}
 function formatSleepHours(hours){return Number(hours).toLocaleString("fr-FR",{minimumFractionDigits:Number(hours)%1?1:0,maximumFractionDigits:1})+" h"}
 function renderSleepAnnualChart(){
- const yearSelect=$("sleepAnnualYear"),years=new Set([new Date().getFullYear()]);
+ const yearSelect=$("sleepAnnualYear"),years=new Set([Number(routineToday().slice(0,4))]);
  Object.keys(data.healthRoutineLogs).forEach(day=>{if(/^\d{4}-\d{2}-\d{2}$/.test(day)){const y=Number(day.slice(0,4));if(routineSleepIsValidated(data.healthRoutineLogs[day])&&routineSleepHours(data.healthRoutineLogs[day])!==null)years.add(y)}});
  const sortedYears=[...years].sort((a,b)=>b-a);if(!sortedYears.includes(sleepChartYear))sleepChartYear=sortedYears[0];
  yearSelect.innerHTML=sortedYears.map(y=>'<option value="'+y+'">'+y+'</option>').join("");yearSelect.value=String(sleepChartYear);
- const start=new Date(sleepChartYear,0,1,12),end=new Date(sleepChartYear+1,0,1,12),days=Math.round((end-start)/86400000),today=routineToday(),goal=Number(data.healthRoutines.sleep.targetHours)||8;
+ const start=new Date(Date.UTC(sleepChartYear,0,1,12)),end=new Date(Date.UTC(sleepChartYear+1,0,1,12)),days=Math.round((end-start)/86400000),today=routineToday(),goal=Number(data.healthRoutines.sleep.targetHours)||8;
  const records=[];let total=0,count=0;
- for(let i=0;i<days;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=parisCalendarDay(d),log=data.healthRoutineLogs[key],hours=routineSleepIsValidated(log)?routineSleepHours(log):null;const valid=Number.isFinite(hours)&&hours!==null&&hours>=0&&hours<=24?hours:null;if(valid!==null){total+=valid;count++}records.push({key,hours:valid})}
+ for(let i=0;i<days;i++){const d=new Date(start);d.setUTCDate(start.getUTCDate()+i);const key=parisCalendarDay(d),log=data.healthRoutineLogs[key],hours=routineSleepIsValidated(log)?routineSleepHours(log):null;const valid=Number.isFinite(hours)&&hours!==null&&hours>=0&&hours<=24?hours:null;if(valid!==null){total+=valid;count++}records.push({key,hours:valid})}
  $("sleepAnnualAverage").textContent=count?formatSleepHours(total/count):"—";
  $("sleepAnnualCount").textContent=count?count+" nuit(s) enregistrée(s) sur "+days+" jours · Objectif actuel : "+formatSleepHours(goal):"Aucune nuit enregistrée pour cette année.";
  const goalY=142-(Math.min(12,goal)/16*132);
  $("sleepAnnualBars").innerHTML='<div class="sleep-chart-goal-line" style="top:'+goalY+'px" aria-hidden="true"></div>'+records.map(r=>{const h=r.hours===null?0:Math.max(2,Math.min(16,r.hours)/16*132);return '<div class="sleep-chart-day '+(r.hours===null?"empty ":"")+(r.key===today?"today":"")+'" title="'+r.key+' : '+(r.hours===null?"aucune saisie":formatSleepHours(r.hours))+'"><span style="height:'+h+'px"></span></div>'}).join("");
  const monthWidths=Array.from({length:12},(_,m)=>new Date(sleepChartYear,m+1,0).getDate());$("sleepAnnualMonths").style.width=(days*5+4)+"px";$("sleepAnnualMonths").innerHTML=monthWidths.map((n,m)=>'<span style="flex:'+n+'">'+new Date(sleepChartYear,m,1).toLocaleDateString("fr-FR",{month:"short"}).replace(".","")+'</span>').join("");
- const chartScroll=$("sleepChartScroll");if(chartScroll.dataset.positionedYear!==String(sleepChartYear)){const monthIndex=sleepChartYear===new Date().getFullYear()?new Date().getMonth():0;const daysBefore=monthWidths.slice(0,monthIndex).reduce((sum,n)=>sum+n,0);chartScroll.scrollLeft=daysBefore*5;chartScroll.dataset.positionedYear=String(sleepChartYear)}
+ const chartScroll=$("sleepChartScroll");if(chartScroll.dataset.positionedYear!==String(sleepChartYear)){const monthIndex=sleepChartYear===Number(routineToday().slice(0,4))?Number(routineToday().slice(5,7))-1:0;const daysBefore=monthWidths.slice(0,monthIndex).reduce((sum,n)=>sum+n,0);chartScroll.scrollLeft=daysBefore*5;chartScroll.dataset.positionedYear=String(sleepChartYear)}
 }
 function renderHealthRoutines(){
- const day=routineToday(),log=routineLog(day),sleepPct=routineSleepPercent(log),foodPct=routineFoodPercent(log),savedHours=routineSleepHours(log),sleepTarget=Number(data.healthRoutines.sleep.targetHours),food=data.healthRoutines.food;
+ const day=routineToday(),log=routineLog(day,false),sleepPct=routineSleepPercent(log),foodPct=routineFoodPercent(log),savedHours=routineSleepHours(log),sleepTarget=Number(data.healthRoutines.sleep.targetHours),food=data.healthRoutines.food;
  if(sleepDraftDay!==day||sleepDraftHours===null){sleepDraftDay=day;sleepDraftHours=savedHours??sleepTarget}
  $("sleepRoutineValue").textContent=formatSleepHours(sleepDraftHours);
  $("sleepRoutinePercent").textContent=log.sleep.validated?"Enregistré":"À enregistrer";
@@ -2884,8 +2969,8 @@ $("foodRoutineBalanced").onchange=e=>{const log=routineLog();log.food.balanced=e
 $("sleepAnnualYear").onchange=e=>{sleepChartYear=Number(e.target.value)||new Date().getFullYear();renderSleepAnnualChart()};
 function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
 
-if(!Array.isArray(data.healthGoals))data.healthGoals=[];
-if(!Array.isArray(data.healthTrackers))data.healthTrackers=[];
+if(!Array.isArray(data.healthGoals)){data.healthGoals=[];startupMigrationChanged=true}
+if(!Array.isArray(data.healthTrackers)){data.healthTrackers=[];startupMigrationChanged=true}
 function healthGoalProgress(g){const target=Number(g.target),current=Number(g.current);if(g.target===null||g.current===null||!Number.isFinite(target)||!Number.isFinite(current)||target<=0)return null;return Math.max(0,Math.min(100,Math.round(current/target*100)))}
 function renderHealthGoals(){
  $("healthGoalList").innerHTML=data.healthGoals.map((g,i)=>{const pct=healthGoalProgress(g);return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.category||"Personnalisé")+(g.unit?" · "+safe(g.unit):"")+'</small>'+(pct===null?"":'<b>'+pct+' %</b>')+'</div>'+(g.description?'<p class="muted">'+safe(g.description)+'</p>':"")+'<div class="health-goal-values"><span>Départ : '+(g.start??"—")+'</span><span>Actuel : '+(g.current??"—")+'</span><span>Cible : '+(g.target??"—")+'</span></div>'+(pct===null?"":'<div class="health-goal-progress" role="progressbar" aria-label="Progression de l’objectif" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>')+'<small class="muted">'+(g.deadline?"Échéance : "+new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small><form class="health-log-form" data-health-goal-log="'+i+'"><input name="value" type="number" step="any" placeholder="Nouvelle mesure" required><button type="submit">Actualiser</button></form><div class="goal-actions"><button type="button" data-health-goal-history="'+i+'">Historique ('+(g.history||[]).length+')</button><button type="button" data-health-goal-edit="'+i+'">Modifier</button><button type="button" data-health-goal-delete="'+i+'">Supprimer</button></div></div>'}).join("")||'<p class="health-empty">Aucun objectif. Crée un objectif prédéfini ou entièrement personnalisé.</p>';
@@ -2928,7 +3013,7 @@ $("healthImport").onchange=async e=>{
  e.target.value="";
 };
 
-$("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
+$("export").onclick=()=>{const backup={app:"INES-OS",schemaVersion:1,exportedAt:new Date().toISOString(),data};const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ines-os-backup-"+parisCalendarDay()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$("backupStatus").textContent="Sauvegarde créée : "+new Date().toLocaleString("fr-FR");};
 setTimeout(telegramSync,2500);setInterval(telegramSync,30000);
 $("telegramGenerateCode").onclick=async()=>{
  const button=$("telegramGenerateCode"),status=$("telegramLinkStatus");
@@ -2948,8 +3033,74 @@ $("telegramGenerateCode").onclick=async()=>{
  }catch(error){status.textContent="Erreur : "+error.message}
  finally{button.disabled=false}
 };
-$("backupImport").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const status=$("backupStatus");try{if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");const parsed=JSON.parse(await file.text());const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");for(const key of ["tasks","goals","notes","health"]){if(payload[key]!==undefined&&!Array.isArray(payload[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");}const restored={tasks:Array.isArray(payload.tasks)?payload.tasks:[],goals:Array.isArray(payload.goals)?payload.goals:[],completedGoals:Array.isArray(payload.completedGoals)?payload.completedGoals:[],habits:Array.isArray(payload.habits)?payload.habits:[],progression:payload.progression&&typeof payload.progression==="object"?payload.progression:{xp:0,cycleStart:new Date().toISOString().slice(0,10)},finance:payload.finance&&typeof payload.finance==="object"?payload.finance:{transactions:Array.isArray(payload.finance?.transactions)?payload.finance.transactions:[],savings:Array.isArray(payload.finance?.savings)?payload.finance.savings:[],completedSavings:Array.isArray(payload.finance?.completedSavings)?payload.finance.completedSavings:[]},notes:Array.isArray(payload.notes)?payload.notes:[],health:Array.isArray(payload.health)?payload.health:[],healthGoals:Array.isArray(payload.healthGoals)?payload.healthGoals:[],healthTrackers:Array.isArray(payload.healthTrackers)?payload.healthTrackers:[]};if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;const previous=localStorage.getItem(KEY);try{localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";}catch(storageError){if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");}}catch(error){status.textContent="Restauration impossible : "+error.message;}finally{e.target.value="";}};
+function normalizeBackupPayload(payload){
+ if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");
+ const restored=JSON.parse(JSON.stringify(payload));
+ const arrayKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ for(const key of arrayKeys){
+  if(restored[key]===undefined)restored[key]=[];
+  else if(!Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
+ }
+ for(const key of ["progression","finance","healthRoutines","healthRoutineLogs"]){
+  if(restored[key]===undefined||restored[key]===null){
+   if(key==="progression")restored[key]={xp:0,cycleStart:parisCalendarDay(),events:[]};
+   else if(key==="finance")restored[key]={transactions:[],savings:[],completedSavings:[]};
+   else restored[key]={};
+  }else if(typeof restored[key]!=="object"||Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
+ }
+ for(const key of ["transactions","savings","completedSavings"]){
+  if(restored.finance[key]===undefined)restored.finance[key]=[];
+  else if(!Array.isArray(restored.finance[key]))throw new Error("Le contenu « finance."+key+" » est invalide. Aucune donnée n’a été modifiée.");
+ }
+ if(restored.progression.events===undefined)restored.progression.events=[];
+ else if(!Array.isArray(restored.progression.events))throw new Error("Le contenu « progression.events » est invalide. Aucune donnée n’a été modifiée.");
+ if(!Number.isFinite(restored.progression.xp))restored.progression.xp=0;
+ return restored;
+}
+$("exportCloudConflict").onclick=exportCloudConflict;
+if(storageGet(CLOUD_CONFLICT_KEY))$("exportCloudConflict").hidden=false;
+$("backupImport").onchange=async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ const status=$("backupStatus");
+ try{
+  if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");
+  const parsed=JSON.parse(await file.text());
+  const payload=parsed&&(parsed.app==="INES-OS"||parsed.app==="LifeOS")&&parsed.data?parsed.data:parsed;
+  const restored=normalizeBackupPayload(payload);
+  if(!confirm("Restaurer cette sauvegarde ? Les données actuellement présentes sur cet appareil seront remplacées. Exporte-les d’abord si tu veux les conserver."))return;
+  const previous=localStorage.getItem(KEY),previousData=data;
+  try{
+   localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();
+   status.textContent="Restauration réussie : "+restored.tasks.length+" action(s), "+restored.goals.length+" objectif(s), "+restored.notes.length+" entrée(s) de journal.";
+  }catch(storageError){
+   data=previousData;
+   if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);
+   throw new Error("Le stockage de l’appareil a refusé la restauration. Les données précédentes ont été conservées.");
+  }
+ }catch(error){status.textContent="Restauration impossible : "+error.message}
+ finally{e.target.value=""}
+};
+const recoveryButton=$("exportRecovery");
+if(storageRecoveryNotice){
+ $("backupStatus").textContent=storageRecoveryNotice;
+ if(recoveryButton){
+  recoveryButton.hidden=false;
+  recoveryButton.onclick=()=>{
+   let raw=storageRecoveryRaw;
+   try{raw=localStorage.getItem(STORAGE_RECOVERY_KEY)||raw}catch(_){}
+   if(raw===null){$("backupStatus").textContent="Aucune copie brute récupérable n’est disponible.";return}
+   const blob=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="ines-os-recovery-raw.json";document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+ }
+}
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
+let taskTimestampMigrationChanged=false;
+data.tasks.forEach(t=>{if(!t.createdAt){t.createdAt=Date.now();taskTimestampMigrationChanged=true}if(t.done&&!t.completedAt){t.completedAt=t.createdAt;taskTimestampMigrationChanged=true}});
+const deadlineMigrationChanged=applyMissedDeadlines();
+const savingsMigrationChanged=archiveCompletedSavings();
+if(startupMigrationChanged||taskTimestampMigrationChanged||deadlineMigrationChanged||savingsMigrationChanged)save();
 render();
 (function openTelegramItem(){
  const params=new URLSearchParams(location.search);
@@ -2972,18 +3123,19 @@ function savingXPForProgress(s){
  return Math.ceil(current/target*100);
 }
 function archiveCompletedSavings(){
+ let changed=false;
  const active=data.finance.savings;
  for(let i=active.length-1;i>=0;i--){
   const s=active[i];
   if(Number(s.target)>0&&Number(s.current)>=Number(s.target)){
    s.completedAt=s.completedAt||Date.now();
    data.finance.completedSavings.unshift(s);
-   active.splice(i,1);
+   active.splice(i,1);changed=true;
   }
  }
+ return changed;
 }
 function renderFinance(){
- archiveCompletedSavings();
  const active=data.finance.savings,completed=data.finance.completedSavings;
  const all=[...active,...completed];
  const target=all.reduce((sum,s)=>sum+Math.max(0,Number(s.target)||0),0);
@@ -3085,14 +3237,14 @@ $("savingForm").onsubmit=e=>{
 };
 
 
-function localDay(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return y+"-"+m+"-"+day}
+function localDay(d=new Date()){return parisCalendarDay(d)}
 function parisCalendarDay(d=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
-function habitScheduledOn(habit,day){const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];return days.includes(new Date(day+"T12:00:00").getDay())}
+function habitScheduledOn(habit,day){const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];return days.includes(new Date(day+"T12:00:00Z").getUTCDay())}
 function toggleHabitCompletion(habit,checked,today){if(!habitScheduledOn(habit,today)&&checked)return;if(!Array.isArray(habit.logs))habit.logs=[];if(!Array.isArray(habit.xpAwardedDays))habit.xpAwardedDays=[];const at=habit.logs.indexOf(today),eventId="habit-"+habit.id+"-"+today;if(checked){if(at<0)habit.logs.push(today);addAttributeEvent(eventId,habit.area||habit.domain,2,"habit",today);if(!habit.xpAwardedDays.includes(today)){const reward=5;data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;habit.xpAwardedDays.push(today);logXP("gain",reward,"Habitude réalisée : "+habit.name)}}else if(at>=0){habit.logs.splice(at,1);data.attributeHistory=data.attributeHistory.filter(e=>e.id!==eventId);const awarded=habit.xpAwardedDays.indexOf(today);if(awarded>=0){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-5);habit.xpAwardedDays.splice(awarded,1);logXP("loss",5,"Habitude décochée : "+habit.name)}}save()}
 function renderHomeHabits(){
- data.habits.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
- const today=localDay(),scheduled=data.habits.map((habit,i)=>({habit,i})).filter(x=>habitScheduledOn(x.habit,today));
- $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,i})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
+ const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
+ const today=localDay(),scheduled=sortedHabits.filter(x=>habitScheduledOn(x.habit,today));
+ $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,index})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
  document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
 }
 function renderAttributeRadar(){
@@ -3105,25 +3257,25 @@ function renderAttributeRadar(){
  $("attributeDetails").innerHTML=domains.map((domain,i)=>'<div class="attribute-row"><div><span>'+domain+'</span><strong>'+values[i]+'</strong></div><div class="bar"><span style="width:'+values[i]+'%"></span></div><small>'+totals[i].toLocaleString("fr-FR")+' points cumulés</small></div>').join("");
 }
 function renderAnnualHabitStats(){
- const now=new Date(),year=now.getFullYear(),today=localDay(),yearStart=localDay(new Date(year,0,1));
- const months=Array.from({length:12},(_,i)=>({label:new Date(year,i,1).toLocaleDateString("fr-FR",{month:"short"}).replace(".",""),start:localDay(new Date(year,i,1)),end:localDay(new Date(year,i+1,0))}));
- const rates=months.map(m=>{if(m.start>today)return null;const end=m.end<today?m.end:today;let possible=0,done=0;data.habits.forEach(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart;const from=created>m.start?created:m.start;if(from>end)return;const n=Math.floor((new Date(end+"T12:00:00")-new Date(from+"T12:00:00"))/86400000)+1;possible+=n;done+=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=end).length});return possible?Math.round(done/possible*100):0});
+ const today=localDay(),year=Number(today.slice(0,4)),yearStart=year+"-01-01";
+ const months=Array.from({length:12},(_,i)=>({label:new Date(Date.UTC(year,i,1,12)).toLocaleDateString("fr-FR",{month:"short",timeZone:"Europe/Paris"}).replace(".",""),start:parisCalendarDay(new Date(Date.UTC(year,i,1,12))),end:parisCalendarDay(new Date(Date.UTC(year,i+1,0,12)))}));
+ const rates=months.map(m=>{if(m.start>today)return null;const end=m.end<today?m.end:today;let possible=0,done=0;data.habits.forEach(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart;const from=created>m.start?created:m.start;if(from>end)return;const n=Math.floor((new Date(end+"T12:00:00Z")-new Date(from+"T12:00:00Z"))/86400000)+1;possible+=n;done+=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=end).length});return possible?Math.round(done/possible*100):0});
  const valid=rates.filter(v=>v!==null),avg=valid.length?Math.round(valid.reduce((a,b)=>a+b,0)/valid.length):0;
  $("habitYearAverage").textContent=valid.length?avg+" % de moyenne":"—";
  $("habitYearSummary").textContent="";
  $("habitYearChart").innerHTML=rates.map(v=>'<div class="chart-col"><span style="height:'+(v===null?0:Math.max(3,v*1.18))+'px"><i>'+(v===null?"":v+"%")+'</i></span></div>').join("");
  $("habitYearLabels").innerHTML=months.map(m=>'<span>'+m.label+'</span>').join("");
- $("habitYearDetails").innerHTML=data.habits.map(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart,from=created>yearStart?created:yearStart,days=from<=today?Math.floor((new Date(today+"T12:00:00")-new Date(from+"T12:00:00"))/86400000)+1:0,done=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=today).length,rate=days?Math.round(done/days*100):0;return '<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div class="chart-head"><strong>'+safe(h.name)+'</strong><b>'+rate+'%</b></div><div class="bar"><span style="width:'+Math.min(100,rate)+'%"></span></div><small class="muted">'+done+' jour(s) réalisés sur '+days+' jour(s) possibles'+(h.time?' · '+safe(h.time):'')+'</small></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée.</p>';
+ $("habitYearDetails").innerHTML=data.habits.map(h=>{const created=h.createdAt?localDay(new Date(h.createdAt)):yearStart,from=created>yearStart?created:yearStart,days=from<=today?Math.floor((new Date(today+"T12:00:00Z")-new Date(from+"T12:00:00Z"))/86400000)+1:0,done=(Array.isArray(h.logs)?h.logs:[]).filter(d=>d>=from&&d<=today).length,rate=days?Math.round(done/days*100):0;return '<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div class="chart-head"><strong>'+safe(h.name)+'</strong><b>'+rate+'%</b></div><div class="bar"><span style="width:'+Math.min(100,rate)+'%"></span></div><small class="muted">'+done+' jour(s) réalisés sur '+days+' jour(s) possibles'+(h.time?' · '+safe(h.time):'')+'</small></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée.</p>';
 }
 function renderHabits(){
- data.habits.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
- const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return localDay(d)});
+ const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
+ const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date(today+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-6+i);return parisCalendarDay(d)});
  const totals=days.map(day=>data.habits.filter(h=>habitScheduledOn(h,day)&&(h.logs||[]).includes(day)).length);
  const max=Math.max(1,data.habits.length);
  $("habitChart").innerHTML=totals.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
- $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")+'</span>').join("");
+ $("habitChartLabels").innerHTML=days.map(day=>'<span>'+new Date(day+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"short",timeZone:"Europe/Paris"}).replace(".","")+'</span>').join("");
  $("habitWeekTotal").textContent=totals.reduce((a,b)=>a+b,0)+" / "+days.reduce((sum,day)=>sum+data.habits.filter(h=>habitScheduledOn(h,day)).length,0);
- $("habitList").innerHTML=data.habits.map((habit,i)=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+i+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+i+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+i+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
+ $("habitList").innerHTML=sortedHabits.map(({habit,index})=>{const logs=Array.isArray(habit.logs)?habit.logs:[],done=logs.includes(today),count=logs.filter(x=>x>=days[0]).length;return '<div id="habit-'+safe(habit.id)+'" class="habit-row"><label><input type="checkbox" data-habit-check="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'<small style="display:block;margin-top:4px">'+(habit.time?safe(habit.time)+' · ':'')+count+' réalisation(s) sur 7 jours</small></span></label><button class="delete" data-habit-edit="'+index+'" aria-label="Modifier l’habitude">✎</button><button class="delete" data-habit-delete="'+index+'" aria-label="Supprimer l’habitude">×</button></div>'}).join("")||'<p class="muted">Aucune habitude enregistrée. Ajoute ta première routine ci-dessus.</p>';
  document.querySelectorAll("[data-habit-check]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.habitCheck)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);renderProgression();renderHabits();renderHomeHabits()});
  document.querySelectorAll("[data-habit-edit]").forEach(btn=>btn.onclick=async()=>{
    const habit=data.habits[Number(btn.dataset.habitEdit)];if(!habit)return;

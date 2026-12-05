@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync("mobile-app/index.html", "utf8");
+const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*?\n\}/);
+assert.ok(match, "normalizeBackupPayload must exist in the application source");
+const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + match[0] + "; return normalizeBackupPayload;")();
+
+const complete = {
+  tasks: [{ id: "task-1" }],
+  goals: [],
+  healthRoutines: { sleep: { target: 8 } },
+  healthRoutineLogs: { "2026-12-04": ["sleep"] },
+  attributeHistory: [{ id: "attribute-1", points: 12 }],
+  attributeHistoryInitialized: true,
+  finance: { transactions: [{ id: "tx-1" }], savings: [], completedSavings: [] },
+  progression: { xp: 123, events: [{ id: "xp-1" }] },
+  futureModule: { retained: true }
+};
+const restored = normalizeBackupPayload(complete);
+for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "finance", "progression", "futureModule"]) {
+  assert.deepEqual(restored[key], complete[key], "field " + key + " must survive restoration");
+}
+assert.notEqual(restored, complete, "restoration must produce an independent object");
+assert.notEqual(restored.tasks, complete.tasks, "nested arrays must be cloned");
+
+const legacy = normalizeBackupPayload({ tasks: [{ id: "legacy" }], goals: [] });
+assert.deepEqual(legacy.tasks, [{ id: "legacy" }]);
+for (const key of ["completedGoals", "habits", "notes", "health", "healthGoals", "healthTrackers", "attributeHistory"]) {
+  assert.deepEqual(legacy[key], [], "legacy backup should default " + key);
+}
+assert.deepEqual(legacy.healthRoutines, {});
+assert.deepEqual(legacy.healthRoutineLogs, {});
+assert.deepEqual(legacy.finance, { transactions: [], savings: [], completedSavings: [] });
+assert.deepEqual(legacy.progression.events, []);
+assert.equal(legacy.progression.xp, 0);
+
+for (const invalid of [null, [], { tasks: "not-an-array" }, { attributeHistory: {} }, { finance: [] }, { finance: { transactions: {} } }, { progression: [] }, { progression: { events: {} } }, { healthRoutines: [] }, { healthRoutineLogs: [] }]) {
+  assert.throws(() => normalizeBackupPayload(invalid), "invalid backup structures must be rejected");
+}
+
+
+const worker = readFileSync("telegram-backend/src/index.js", "utf8");
+assert.match(worker, /baseUpdatedAt !== session\.updated_at/, "cloud writes must match the exact server revision observed by the client");
+assert.match(worker, /new Date\(Math\.max\(Date\.now\(\), Date\.parse\(session\.updated_at\) \+ 1\)\)/, "cloud revisions must be generated monotonically by the server");
+assert.match(html, /baseUpdatedAt:cloudRevisionAt/, "client writes must send the last confirmed cloud revision");
+assert.match(worker, /WHERE id = \? AND updated_at = \?/ , "cloud writes must compare-and-swap against the observed server revision");
+
+assert.match(html, /function preserveCloudConflict\(/, "local cloud-conflict snapshots must be preserved");
+assert.match(html, /function exportCloudConflict\(/, "preserved cloud-conflict snapshots must be exportable");
+assert.match(html, /const save=\(\)=>\s*\{[\s\S]*?catch\(error\)/, "local save failures must be handled");
+assert.doesNotMatch(html, /function render\(\)\s*\{\s*applyMissedDeadlines\(/, "deadline penalties must not run inside render");
+assert.doesNotMatch(html, /function renderFinance\(\)\s*\{\s*archiveCompletedSavings\(/, "completed savings must not be archived inside render");
+assert.match(html, /function localDay\(d=new Date\(\)\)\{return parisCalendarDay\(d\)\}/, "calendar day calculations must use Europe/Paris");
+assert.match(html, /new Date\(day\+"T12:00:00Z"\)\.getUTCDay\(\)/, "habit weekdays must not depend on device timezone");
+
+const dateHelpers = html.match(/function localDay\(d=new Date\(\)\)\{[^\n]+\}\nfunction parisCalendarDay\(d=new Date\(\)\)\{[^\n]+\}/);
+assert.ok(dateHelpers, "Paris calendar helpers must be available");
+const getParisDay = new Function(dateHelpers[0] + "; return localDay;")();
+assert.equal(getParisDay(new Date("2026-12-04T23:30:00.000Z")), "2026-12-05", "Paris midnight boundary must use the Paris calendar date");
+assert.equal(getParisDay(new Date("2026-12-05T00:30:00.000Z")), "2026-12-05", "UTC and Paris date boundary must not split one Paris day");
+
+
+const routineMatch = html.match(/function routineLog\(day=routineToday\(\),create=true\)\s*\{[\s\S]*?\n\}/);
+assert.ok(routineMatch, "health routine log accessor must exist");
+const routineFactory = new Function("data", "routineToday", routineMatch[0] + "; return routineLog;");
+const routineData = { healthRoutineLogs: {} };
+const routineLog = routineFactory(routineData, () => "2026-12-05");
+const displayLog = routineLog("2026-12-05", false);
+assert.deepEqual(routineData.healthRoutineLogs, {}, "displaying health routines must not create persistent daily logs");
+assert.deepEqual(displayLog.sleep, { hours: null, bedtime: "", wakeTime: "", validated: false });
+routineLog("2026-12-05", true);
+assert.ok(routineData.healthRoutineLogs["2026-12-05"], "explicit routine actions may create a daily log");
+assert.match(html, /const day=routineToday\(\),log=routineLog\(day,false\)/, "health routine rendering must use a non-mutating read");
+assert.match(html, /!Array\.isArray\(data\.tasks\)\|\|!Array\.isArray\(data\.goals\)\|\|!Array\.isArray\(data\.notes\)/, "invalid local state shapes must be preserved for recovery");
+
+
+const hasDataMatch = html.match(/function cloudStateHasData\(value\)\s*\{[\s\S]*?\n\}/);
+assert.ok(hasDataMatch, "cloud data detector must exist");
+const cloudStateHasData = new Function(hasDataMatch[0] + "; return cloudStateHasData;")();
+assert.equal(cloudStateHasData({ tasks: [], goals: [], notes: [], health: [] }), false, "empty local installations must not be treated as user data");
+assert.equal(cloudStateHasData({ tasks: [{ id: "local" }], goals: [] }), true, "existing local records must be recognized");
+assert.match(html, /if\(accountMode==="login"\)\s*\{[\s\S]*?await reconcileCloudSession\(\)/, "login must reconcile local and cloud state instead of blindly applying cloud data");
+assert.match(worker, /Array\.from\(password\)\.length < 12/, "new cloud accounts must require stronger passwords");
+assert.match(html, /accountMode==="register"&&Array\.from\(password\)\.length<12/, "registration UI must enforce the new password rule");
+assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy local data without a timestamp must not appear newer than cloud data by default");
+
+console.log("Data integrity tests passed: backup integrity, cloud revisions, local recovery, login reconciliation, render purity, and Paris calendar.");
