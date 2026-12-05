@@ -1,5 +1,4 @@
-const DAY_MS=86400000;
-function validDay(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))}
+function validDay(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const date=new Date(value+"T12:00:00Z");return !Number.isNaN(date.getTime())&&date.toISOString().slice(0,10)===value}
 function addDays(day,amount){if(!validDay(day))throw new TypeError("Invalid calendar day");const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+Number(amount||0));return d.toISOString().slice(0,10)}
 function weekday(day){return new Date(day+"T12:00:00Z").getUTCDay()}
 function weekStart(day){return addDays(day,-((weekday(day)+6)%7))}
@@ -15,11 +14,11 @@ function projectCalendar(data,from,to){
   list(goal.steps).forEach(step=>{if(step.deadline&&validDay(step.deadline)&&step.deadline>=from&&step.deadline<=to)items.push({id:"step:"+goal.id+":"+step.id,source:"step",sourceId:goal.id,stepId:step.id,type:"Étape",title:step.text,context:goal.name,startDate:step.deadline,endDate:step.deadline,time:step.time||null,done:!!step.done})});
  });
  list(data.habits).forEach(habit=>{
-  const days=list(habit.days).length?habit.days:[0,1,2,3,4,5,6];
+  const days=Array.isArray(habit.days)?habit.days:[0,1,2,3,4,5,6];
   daysBetween(from,to).forEach(day=>{if(days.includes(weekday(day)))items.push({id:"habit:"+habit.id+":"+day,source:"habit",sourceId:habit.id,type:"Habitude",title:habit.name,startDate:day,endDate:day,time:habit.time||null,done:list(habit.logs).includes(day),recurring:true})});
  });
  list(data.calendarEvents).forEach(event=>{
-  const start=validDay(event.startDate)?event.startDate:null,end=validDay(event.endDate)?event.endDate:start;
+  const start=validDay(event.startDate)?event.startDate:null,end=event.endDate==null||event.endDate===""?start:validDay(event.endDate)?event.endDate:null;
   if(start&&end&&start<=end&&overlaps(start,end,from,to))items.push({id:"event:"+event.id,source:"event",sourceId:event.id,type:"Événement",title:event.title,startDate:start,endDate:end,time:event.time||null,done:false,multiDay:start!==end});
  });
  return items.sort((a,b)=>a.startDate.localeCompare(b.startDate)||(a.time||"").localeCompare(b.time||"")||a.title.localeCompare(b.title,"fr"));
@@ -35,7 +34,7 @@ function organization(data,today){
  const overdue=entries.filter(x=>x.date&&x.date<today);
  const projectedUpcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>(x.source==="habit"||x.source==="event")&&!x.done).map(x=>({source:x.source,sourceId:x.sourceId,type:x.type,title:x.title,date:x.startDate,time:x.time||null}));
  const upcoming=entries.filter(x=>x.date&&x.date>=today).concat(projectedUpcoming).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
- const noDate=tasks.filter(t=>!t.deadline).map(t=>({source:"task",sourceId:t.id,type:"Action",title:t.text,date:null,time:t.time||null}));
+ const noDate=tasks.filter(t=>!t.deadline).map(t=>({source:"task",sourceId:t.id,type:"Action",title:t.text,date:null,time:t.time||null})).concat(goals.flatMap(g=>list(g.steps).filter(s=>!s.done&&!s.deadline).map(s=>({source:"step",sourceId:g.id,stepId:s.id,type:"Étape",title:s.text,context:g.name,date:null,time:s.time||null}))));
  const weekEnd=addDays(weekStart(today),6);
  const projectedToday=projectCalendar(data,today,today);
  const projectedWeek=projectCalendar(data,weekStart(today),weekEnd);
@@ -46,7 +45,7 @@ function organization(data,today){
 function buildWeeklyReport(data,start,today=start){
  const end=addDays(start,6);
  const tasks=list(data.tasks),habits=list(data.habits),goals=list(data.goals);
- const completedActions=tasks.filter(t=>{if(!t.done||!Number.isFinite(Number(t.completedAt))||t.abandonedAt)return false;const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(t.completedAt));return day>=start&&day<=end});
+ const completedActions=tasks.filter(t=>{if(!t.done||!Number.isFinite(Number(t.completedAt))||t.abandonedAt||Number(t.completedAt)===Number(t.createdAt))return false;const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(t.completedAt));return day>=start&&day<=end});
  const completedHabits=habits.flatMap(h=>list(h.logs).filter(day=>validDay(day)&&day>=start&&day<=end).map(day=>({habitId:h.id,name:h.name,day,time:h.time||null}))).sort((a,b)=>a.day.localeCompare(b.day)||(a.time||"").localeCompare(b.time||""));
  const pendingActions=tasks.filter(t=>!t.done&&!t.abandonedAt);
  const overdueActions=pendingActions.filter(t=>t.deadline&&t.deadline<today);
