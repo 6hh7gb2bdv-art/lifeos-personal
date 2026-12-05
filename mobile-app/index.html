@@ -3110,11 +3110,10 @@ async function refreshRestorePointUI(){
  status.hidden=!available;
  status.textContent=available?points.length+" point(s) de récupération conservé(s), maximum "+RESTORE_POINT_LIMIT+".":"";
 }
-async function createLocalRestorePoint(reason){
+async function createLocalRestorePoint(reason,snapshotOverride){
  const raw=storageGet(KEY);
- let snapshot;
- try{snapshot=raw===null?JSON.parse(JSON.stringify(data)):JSON.parse(raw)}
- catch(_){snapshot=JSON.parse(JSON.stringify(data))}
+ let snapshot=snapshotOverride;
+ if(snapshot===undefined){try{snapshot=raw===null?JSON.parse(JSON.stringify(data)):JSON.parse(raw)}catch(_){snapshot=JSON.parse(JSON.stringify(data))}}
  const point={id:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2),app:"INES-OS",schemaVersion:2,kind:"local-restore-point",reason,createdAt:new Date().toISOString(),data:JSON.parse(JSON.stringify(snapshot))};
  await storeLocalRestorePoint(point);
  await refreshRestorePointUI();
@@ -3137,10 +3136,11 @@ $("restoreRestorePoint").onclick=async()=>{
  const point=await selectedLocalRestorePoint();
  if(!point){$("backupStatus").textContent="Aucun point de restauration local disponible.";return}
  if(!confirm("Restaurer le point du "+new Date(point.createdAt).toLocaleString("fr-FR")+" ? Un nouveau point sera créé avec l’état actuel avant le retour arrière."))return;
- const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
+ let previous,previousData,previousTime;
  try{
   const restored=normalizeBackupPayload(point.data);
   await createLocalRestorePoint("avant retour arrière");
+  previous=localStorage.getItem(KEY);previousData=data;previousTime=localUpdatedAt;
   data=restored;
   if(!save())throw new Error("L’enregistrement local a échoué.");
   render();
