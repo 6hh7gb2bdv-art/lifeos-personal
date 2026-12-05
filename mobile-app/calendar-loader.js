@@ -1,0 +1,1 @@
+import("./calendar-core.mjs").then(core=>{window.INESCalendarCore=core;window.dispatchEvent(new Event("ines-calendar-ready"))}).catch(error=>{console.error("INES-OS calendar engine failed to load",error)});
