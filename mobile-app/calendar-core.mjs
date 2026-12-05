@@ -1,5 +1,5 @@
 const DAY_MS=86400000;
-function validDay(value){return typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))}
+function validDay(value){return typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))}
 function addDays(day,amount){if(!validDay(day))throw new TypeError("Invalid calendar day");const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+Number(amount||0));return d.toISOString().slice(0,10)}
 function weekday(day){return new Date(day+"T12:00:00Z").getUTCDay()}
 function weekStart(day){return addDays(day,-((weekday(day)+6)%7))}
@@ -33,7 +33,8 @@ function organization(data,today){
   ...goals.flatMap(g=>list(g.steps).filter(s=>!s.done).map(s=>({source:"step",sourceId:g.id,stepId:s.id,type:"Étape",title:s.text,context:g.name,date:s.deadline||null,time:s.time||null})))
  ];
  const overdue=entries.filter(x=>x.date&&x.date<today);
- const upcoming=entries.filter(x=>x.date&&x.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+ const projectedUpcoming=projectCalendar(data,today,addDays(today,14)).filter(x=>x.source==="habit"||x.source==="event").map(x=>({source:x.source,sourceId:x.sourceId,type:x.type,title:x.title,date:x.startDate,time:x.time||null}));
+ const upcoming=entries.filter(x=>x.date&&x.date>=today).concat(projectedUpcoming).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||"").localeCompare(b.time||""));
  const noDate=tasks.filter(t=>!t.deadline).map(t=>({source:"task",sourceId:t.id,type:"Action",title:t.text,date:null,time:t.time||null}));
  const weekEnd=addDays(weekStart(today),6);
  const projectedToday=projectCalendar(data,today,today);
