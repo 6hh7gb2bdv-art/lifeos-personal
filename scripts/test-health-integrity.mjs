@@ -12,6 +12,7 @@ const health = new Function("data", "logXP", helperMatch[0] + `
     normalizeHealthRecords,
     normalizeHealthData,
     healthGoalDirection,
+    healthGoalDirectionMatches,
     healthGoalIsAchieved,
     healthGoalProgress,
     healthGoalAppliedXP,
@@ -58,6 +59,9 @@ assert.equal(health.healthGoalIsAchieved({ direction: "decrease", current: 70, t
 assert.equal(health.healthGoalIsAchieved({ direction: "decrease", current: 71, target: 70 }), false);
 assert.equal(health.healthGoalIsAchieved({ direction: "increase", current: 20, target: 20 }), true);
 assert.equal(health.healthGoalIsAchieved({ direction: "increase", current: 19, target: 20 }), false);
+assert.equal(health.healthGoalDirectionMatches({ direction: "decrease", start: 100, target: 70 }), true);
+assert.equal(health.healthGoalDirectionMatches({ direction: "decrease", start: 70, target: 100 }), false);
+assert.equal(health.healthGoalIsAchieved({ direction: "decrease", start: 70, current: 60, target: 100 }), false, "an inconsistent direction must not complete a goal");
 assert.equal(health.healthGoalIsAchieved({ direction: "increase", current: null, target: 20 }), false);
 
 const goal = { name: "Course", direction: "increase", start: 0, current: 10, target: 10 };
