@@ -39,6 +39,7 @@ test("weekly report uses recorded completion timestamps and habit logs without m
  assert.equal(report.overdueActions.length,1);
  assert.equal(report.unfinishedSteps.length,1);
  assert.equal(report.activeGoals.length,1);
+ assert.ok(!report.upcoming.some(x=>x.source==="task"&&x.sourceId==="c"),"completed actions must not appear in upcoming priorities");
  assert.equal(JSON.stringify(data),before);
 });
 test("postponing or clearing a deadline does not award XP or mark an action complete",()=>{
