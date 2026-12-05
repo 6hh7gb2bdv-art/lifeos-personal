@@ -2196,6 +2196,14 @@ function applyTelegramItems(items){
    if(Boolean(task.done)!==done){task.done=done;changed=true}
    if(done&&item.payload?.completedAt&&task.completedAt!==item.payload.completedAt){task.completedAt=item.payload.completedAt;changed=true}
    if(!done&&task.completedAt){task.completedAt=null;changed=true}
+   const hasAbandonment=Object.prototype.hasOwnProperty.call(item.payload||{},"abandonedAt");
+   const remoteAbandonedAt=item.payload?.abandonedAt;
+   if(item.status==="CANCELLED"||remoteAbandonedAt){
+    const abandonedAt=Number(remoteAbandonedAt)||Date.parse(item.updatedAt)||1;
+    if(Number(task.abandonedAt)!==abandonedAt){task.abandonedAt=abandonedAt;changed=true}
+   }else if(hasAbandonment&&task.abandonedAt){
+    delete task.abandonedAt;changed=true;
+   }
   }else if(item.type==="habit"){
    const day=String(item.payload?.day||"");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))continue;
@@ -2286,7 +2294,7 @@ const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.calendarEvents,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
@@ -2344,7 +2352,7 @@ async function accountRequest(path,options={}){
 }
 function cloudStateHasData(value){
  if(!value||typeof value!=="object"||Array.isArray(value))return false;
- const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ const arrays=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","attributeHistory"];
  if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
  if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
  const sleepTarget=Number(value.healthRoutines?.sleep?.targetHours);
@@ -2377,6 +2385,7 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.goals))state.goals=[];
  if(!Array.isArray(state.completedGoals))state.completedGoals=[];
  if(!Array.isArray(state.habits))state.habits=[];
+ if(!Array.isArray(state.calendarEvents))state.calendarEvents=[];
  if(!Array.isArray(state.notes))state.notes=[];
  if(!Array.isArray(state.health))state.health=[];
  if(!Array.isArray(state.healthGoals))state.healthGoals=[];
@@ -2771,10 +2780,10 @@ async function inesEditRecord(title,fields,options={}){
    }
    controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
   });
-  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px",marginTop:"18px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",justifyContent:"stretch",alignItems:"stretch",gap:"10px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});}
+  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px",marginTop:"18px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",flexWrap:"wrap",justifyContent:"flex-end",alignItems:"stretch",gap:"10px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});}
   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
-  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","none","important");b.style.setProperty("width","100%","important");b.style.setProperty("min-width","0","important");b.style.setProperty("max-width","100%","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
+  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","1 1 140px","important");b.style.setProperty("width","auto","important");b.style.setProperty("min-width","0","important");b.style.setProperty("max-width","100%","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("margin","0","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
   Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
   actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
@@ -3676,7 +3685,7 @@ $("telegramGenerateCode").onclick=async()=>{
 function normalizeBackupPayload(payload){
  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Ce fichier ne contient pas une sauvegarde INES-OS valide.");
  const restored=JSON.parse(JSON.stringify(payload));
- const arrayKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
+ const arrayKeys=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","attributeHistory"];
  for(const key of arrayKeys){
   if(restored[key]===undefined)restored[key]=[];
   else if(!Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
@@ -3720,7 +3729,7 @@ async function readBackupEnvelope(parsed){
    if(actual!==parsed.integrity.digest)throw new Error("Échec du contrôle d’intégrité : le fichier a pu être modifié ou endommagé.");
   }
  }else{
-  const legacyKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
+  const legacyKeys=["tasks","goals","completedGoals","habits","calendarEvents","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
   if(!legacyKeys.some(key=>Object.prototype.hasOwnProperty.call(parsed,key)))throw new Error("Ce fichier ne contient pas de données de sauvegarde INES-OS reconnues.");
  }
  return {data:normalizeBackupPayload(payload),version,exportedAt};
