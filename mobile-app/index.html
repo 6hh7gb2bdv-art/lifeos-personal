@@ -3244,7 +3244,7 @@ function renderAnnualHabitStats(){
 }
 function renderHabits(){
  const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
- const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date();d.setUTCHours(12,0,0,0);d.setUTCDate(d.getUTCDate()-6+i);return parisCalendarDay(d)});
+ const today=localDay(),days=Array.from({length:7},(_,i)=>{const d=new Date(today+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-6+i);return parisCalendarDay(d)});
  const totals=days.map(day=>data.habits.filter(h=>habitScheduledOn(h,day)&&(h.logs||[]).includes(day)).length);
  const max=Math.max(1,data.habits.length);
  $("habitChart").innerHTML=totals.map(n=>'<div class="chart-col"><span style="height:'+Math.max(3,n/max*88)+'px"><i>'+n+'</i></span></div>').join("");
