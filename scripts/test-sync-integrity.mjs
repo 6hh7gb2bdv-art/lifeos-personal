@@ -37,7 +37,7 @@ const app = readFileSync("mobile-app/index.html", "utf8");
 assert.match(worker, /SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = \? AND id = \?/);
 assert.match(worker, /AND revision = \?/ , "updates must use compare-and-swap on the expected item revision");
 assert.match(worker, /INSERT OR IGNORE INTO sync_items/, "new sync items must not overwrite an existing identifier");
-assert.match(worker, /revision: Number\\(row\\.revision\\)/, "GET must expose the authoritative item revision");
+assert.match(worker, /revision: Number\(row\.revision\)/, "GET must expose the authoritative item revision");
 assert.match(worker, /conflict: true, conflicts, applied, items/, "conflicts must return canonical remote state and partial successes");
 assert.match(worker, /INSERT INTO item_events/, "successful changes must be recorded in the item event log");
 assert.match(app, /TELEGRAM_SYNC_REVISIONS_KEY/, "the PWA must persist per-item acknowledged revisions");
