@@ -88,12 +88,11 @@ assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy lo
 
 const readEnvelopeMatch = html.match(/async function readBackupEnvelope\(parsed\)\s*\{[\s\S]*?\n\}/);
 assert.ok(readEnvelopeMatch, "versioned backup envelope reader must exist");
-const tamperedData = { tasks: [] };
 const envelopeFactory = new Function(
   "backupDigest", "normalizeBackupPayload",
   readEnvelopeMatch[0] + "; return readBackupEnvelope;"
 );
-const readBackupEnvelope = envelopeFactory(async value => value === tamperedData ? "wrong" : "valid-digest", value => value);
+const readBackupEnvelope = envelopeFactory(async () => "valid-digest", value => value);
 const validEnvelope = { app: "INES-OS", schemaVersion: 2, exportedAt: "2026-12-05T00:00:00.000Z", integrity: { algorithm: "SHA-256", digest: "valid-digest" }, data: { tasks: [] } };
 assert.deepEqual((await readBackupEnvelope(validEnvelope)).data, validEnvelope.data, "verified v2 backups should be accepted");
 await assert.rejects(() => readBackupEnvelope({ ...validEnvelope, schemaVersion: 3 }), /non prise en charge/, "future schema versions must be rejected");
