@@ -2177,6 +2177,9 @@ async function telegramSync(){
    if(!remote){outgoing.push({...local,baseRevision:0});continue}
    const known=Object.prototype.hasOwnProperty.call(revisions,local.id)?Number(revisions[local.id]):null;
    if(known===null){
+    const localComparable={id:local.id,type:local.type,status:local.status,scheduledAt:local.scheduledAt||null,payload:local.payload};
+    const remoteComparable={id:remote.id,type:remote.type,status:remote.status,scheduledAt:remote.scheduledAt||null,payload:remote.payload};
+    if(telegramStableJSON(localComparable)!==telegramStableJSON(remoteComparable))conflicted.push(remote);
     remoteToApply.push(remote);
     continue;
    }
@@ -3830,7 +3833,8 @@ function renderHabits(){
  document.querySelectorAll("[data-habit-delete]").forEach(btn=>btn.onclick=()=>{const i=Number(btn.dataset.habitDelete);if(confirm("Supprimer cette habitude et son historique ?")){data.habits.splice(i,1);save();renderHabits()}});
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;const selectedDays=[...document.querySelectorAll('input[name="habitDay"]:checked')].map(x=>Number(x.value));if(!selectedDays.length){alert("Sélectionne au moins un jour.");return}data.habits.unshift({id:Date.now()+Math.random(),name,area:$("habitArea").value,time:$("habitTime").value||null,days:selectedDays,createdAt:Date.now(),logs:[],xpAwardedDays:[]});$("habitName").value="";$("habitTime").value="";save();renderHabits();renderHomeHabits();renderAnnualHabitStats()};
-initAccountUI();restoreAccountSession();
+initAccountUI();restoreAccountSession();if(storageGet(TELEGRAM_ACCOUNT_KEY))telegramSync();
+window.addEventListener("online",()=>telegramSync());
 $("resetSession").onclick=async()=>{
  if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
  if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
