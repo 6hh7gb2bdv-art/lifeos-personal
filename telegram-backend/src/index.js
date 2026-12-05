@@ -489,8 +489,9 @@ async function handleAccountAPI(request, env, headers, url) {
       if (existing) return accountError("Pseudo déjà pris", 409, headers);
 
       const dataJSON = serializeAccountData(body.data || {}, username);
-      const updatedAt = accountTimestamp(body.updatedAt);
-      if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
+      const clientUpdatedAt = accountTimestamp(body.updatedAt);
+      if (!clientUpdatedAt) return accountError("Horodatage local invalide.", 400, headers);
+      const updatedAt = new Date().toISOString();
       const userId = randomToken(16);
       const salt = randomToken(16);
       const passwordHash = await deriveAccountPasswordHash(password, salt);
@@ -554,16 +555,18 @@ async function handleAccountAPI(request, env, headers, url) {
       }
 
       const dataJSON = serializeAccountData(body.data, session.username);
-      const updatedAt = accountTimestamp(body.updatedAt);
-      if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
-
-      if (updatedAt <= session.updated_at) {
+      const clientUpdatedAt = accountTimestamp(body.updatedAt);
+      if (!clientUpdatedAt) return accountError("Horodatage local invalide.", 400, headers);
+      const hasBaseRevision = Object.prototype.hasOwnProperty.call(body, "baseUpdatedAt");
+      const baseUpdatedAt = hasBaseRevision ? accountTimestamp(body.baseUpdatedAt) : session.updated_at;
+      if (!baseUpdatedAt || baseUpdatedAt !== session.updated_at || (!hasBaseRevision && clientUpdatedAt <= session.updated_at)) {
         await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
         let cloudData;
         try { cloudData = JSON.parse(session.data_json || "{}"); } catch { cloudData = {}; }
         return reply({ ok: false, conflict: true, data: cloudData, updatedAt: session.updated_at, expiresAt }, 409, headers);
       }
 
+      const updatedAt = new Date(Math.max(Date.now(), Date.parse(session.updated_at) + 1)).toISOString();
       const written = await db.batch([
         db.prepare("UPDATE users SET data_json = ?, updated_at = ? WHERE id = ? AND updated_at = ?")
           .bind(dataJSON, updatedAt, session.user_id, session.updated_at),
