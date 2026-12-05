@@ -2280,6 +2280,7 @@ async function pushLocalCloudState(){
   if(response.status===409&&result.conflict){
    if(localUpdatedAt===snapshotTime){
     preserveCloudConflict(snapshot,snapshotTime,result.updatedAt);
+    await createLocalRestorePoint("avant remplacement par version cloud");
     applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit résolu côté cloud. Une copie locale est exportable.");
    }else{
@@ -2336,6 +2337,7 @@ async function reconcileCloudSession(){
    shouldPush=true;
   }else if(remoteHasData&&localHasData&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
+   await createLocalRestorePoint("avant remplacement par version cloud");
    applyCloudSnapshot(result.data,result.updatedAt);
    accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
   }else if(!remoteHasData||localTime>remoteTime){
@@ -2344,6 +2346,7 @@ async function reconcileCloudSession(){
    const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
    if(localJSON!==remoteJSON){
     preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
+    await createLocalRestorePoint("avant remplacement par version cloud");
     applyCloudSnapshot(result.data,result.updatedAt);
     accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
    }else accountSetStatus("Synchronisé");
@@ -3138,11 +3141,13 @@ $("restoreRestorePoint").onclick=async()=>{
  try{
   const restored=normalizeBackupPayload(point.data);
   await createLocalRestorePoint("avant retour arrière");
-  localStorage.setItem(KEY,JSON.stringify(restored));data=restored;markLocalMutation();render();
+  data=restored;
+  if(!save())throw new Error("L’enregistrement local a échoué.");
+  render();
   $("backupStatus").textContent="Point de restauration appliqué. L’état précédent reste conservé dans l’historique.";
  }catch(error){
   data=previousData;localUpdatedAt=previousTime;
-  try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous)}catch(_){}
+  try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
   $("backupStatus").textContent="Retour arrière impossible : "+error.message;
  }
 };
@@ -3465,11 +3470,11 @@ function renderHabits(){
 }
 $("habitForm").onsubmit=e=>{e.preventDefault();const name=$("habitName").value.trim();if(!name)return;const selectedDays=[...document.querySelectorAll('input[name="habitDay"]:checked')].map(x=>Number(x.value));if(!selectedDays.length){alert("Sélectionne au moins un jour.");return}data.habits.unshift({id:Date.now()+Math.random(),name,area:$("habitArea").value,time:$("habitTime").value||null,days:selectedDays,createdAt:Date.now(),logs:[],xpAwardedDays:[]});$("habitName").value="";$("habitTime").value="";save();renderHabits();renderHomeHabits();renderAnnualHabitStats()};
 initAccountUI();restoreAccountSession();
-$("resetSession").onclick=()=>{
+$("resetSession").onclick=async()=>{
  if(!confirm("Réinitialiser toutes les données INES-OS sur cet appareil ? Un point de restauration automatique sera créé avant l’opération."))return;
  if(prompt("Pour confirmer, écris RESET")!=="RESET")return;
  const previousData=data,previousTime=localUpdatedAt;
- try{createLocalRestorePoint("avant réinitialisation")}
+ try{await createLocalRestorePoint("avant réinitialisation")}
  catch(error){$("resetStatus").textContent="Réinitialisation annulée : le point de restauration n’a pas pu être créé ("+error.message+").";return}
  const fresh={tasks:[],goals:[],completedGoals:[],habits:[],notes:[],health:[],healthGoals:[],healthTrackers:[],healthRoutines:{},healthRoutineLogs:{},attributeHistory:[],attributeHistoryInitialized:true,finance:{transactions:[],savings:[],completedSavings:[]},progression:{xp:0,cycleStart:localDay(),events:[]}};
  data=fresh;
