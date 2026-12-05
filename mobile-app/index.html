@@ -3067,12 +3067,12 @@ async function listLocalRestorePoints(){
   });
   db.close();
   const legacy=storageGet(LOCAL_RESTORE_POINT_KEY);
-  if(legacy){try{const point=JSON.parse(legacy);if(!points.some(x=>x.id===point.id))points.push(point)}catch(_){}}
+  if(legacy){try{const parsed=JSON.parse(legacy),legacyPoints=Array.isArray(parsed)?parsed:[parsed];legacyPoints.forEach(point=>{if(point&&point.id&&!points.some(x=>x.id===point.id))points.push(point)})}catch(_){}}
   return sortRestorePoints(points).slice(0,RESTORE_POINT_LIMIT);
  }catch(error){
   const raw=storageGet(LOCAL_RESTORE_POINT_KEY);
   if(!raw)return [];
-  try{return [JSON.parse(raw)]}catch(_){return []}
+  try{const parsed=JSON.parse(raw);return sortRestorePoints(Array.isArray(parsed)?parsed:[parsed]).slice(0,RESTORE_POINT_LIMIT)}catch(_){return []}
  }
 }
 async function storeLocalRestorePoint(point){
@@ -3093,8 +3093,10 @@ async function storeLocalRestorePoint(point){
   });
   db.close();
  }catch(error){
-  try{localStorage.setItem(LOCAL_RESTORE_POINT_KEY,JSON.stringify(point))}
-  catch(storageError){throw new Error("Impossible de créer un point de récupération local : "+(storageError.message||error.message))}
+  try{
+   const raw=storageGet(LOCAL_RESTORE_POINT_KEY),parsed=raw?JSON.parse(raw):[],points=Array.isArray(parsed)?parsed:(parsed&&parsed.id?[parsed]:[]);
+   points.unshift(point);localStorage.setItem(LOCAL_RESTORE_POINT_KEY,JSON.stringify(sortRestorePoints(points).slice(0,RESTORE_POINT_LIMIT)));
+  }catch(storageError){throw new Error("Impossible de créer un point de récupération local : "+(storageError.message||error.message))}
  }
 }
 async function refreshRestorePointUI(){
