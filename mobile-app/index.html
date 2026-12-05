@@ -2036,6 +2036,7 @@ if(!data.finance||typeof data.finance!=="object"||Array.isArray(data.finance)){d
 if(!Array.isArray(data.finance.transactions)){data.finance.transactions=[];startupMigrationChanged=true}
 if(!Array.isArray(data.finance.savings)){data.finance.savings=[];startupMigrationChanged=true}
 if(!Array.isArray(data.finance.completedSavings)){data.finance.completedSavings=[];startupMigrationChanged=true}
+if(normalizeFinanceData(data.finance))startupMigrationChanged=true;
 if(!data.progression||typeof data.progression!=="object"||Array.isArray(data.progression)){data.progression={xp:0,cycleStart:parisCalendarDay()};startupMigrationChanged=true}
 if(!Array.isArray(data.progression.events)){data.progression.events=[];startupMigrationChanged=true}
 if(!Number.isFinite(data.progression.xp)){data.progression.xp=0;startupMigrationChanged=true}
@@ -2242,6 +2243,7 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.finance.transactions))state.finance.transactions=[];
  if(!Array.isArray(state.finance.savings))state.finance.savings=[];
  if(!Array.isArray(state.finance.completedSavings))state.finance.completedSavings=[];
+ normalizeFinanceData(state.finance);
  if(!state.progression||typeof state.progression!=="object")state.progression={xp:0,cycleStart:parisCalendarDay(),events:[]};
  if(!Number.isFinite(state.progression.xp))state.progression.xp=0;
  if(!Array.isArray(state.progression.events))state.progression.events=[];
@@ -2447,7 +2449,6 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 const save=()=>{
  if(storageWriteBlocked){alert("Écriture bloquée pour préserver les données locales brutes. Exporte les données récupérées ou vérifie le stockage du navigateur avant de continuer.");return false}
  try{
-  archiveCompletedSavings();
   localStorage.setItem(KEY,JSON.stringify(data));
   markLocalMutation();
   clearTimeout(telegramSyncTimer);telegramSyncTimer=setTimeout(telegramSync,1200);
@@ -2697,7 +2698,7 @@ const filter=$("taskFilter")?.value||"open";const today=parisCalendarDay();let v
 }
 if(currentPage==="work"){
  const shownGoals=goalView==="active"?data.goals:data.completedGoals;$("goalList").innerHTML=shownGoals.map((g,i)=>{const steps=Array.isArray(g.steps)?g.steps:[];const progress=steps.length?Math.round(steps.filter(s=>s.done).length/steps.length*100):(Number(g.progress)||0);const deadline=g.deadline?new Date(g.deadline+"T12:00:00").toLocaleDateString("fr-FR"):"Aucune échéance";return '<div class="card goal"><strong>'+safe(g.name)+'</strong><div class="goal-meta"><small>'+safe(g.area||"Personnel")+' · Échéance : '+deadline+'</small><b>'+progress+'%</b></div><div class="bar"><span style="width:'+progress+'%"></span></div>'+(g.deadline?'<div style="margin-top:12px"><div class="deadline-head"><span class="stat">TEMPS RESTANT</span><span class="deadline-time">'+deadlineMetrics(g.createdAt,g.deadline).label+'</span></div>'+deadlineBar(g.createdAt,g.deadline)+'</div>':'')+(steps.length?'<div class="goal-steps">'+steps.map((s,j)=>'<div class="milestone '+(s.done?'done':'')+'"><label class="milestone-main"><input type="checkbox" data-step="'+i+':'+j+'" '+(s.done?'checked':'')+'><span>'+safe(s.text)+'<small style="display:block;margin-top:4px;color:var(--muted);font-size:10px">Difficulté '+(Math.max(1,Math.min(5,Number(s.difficulty)||2)))+'/5 · '+(s.minutes||30)+' min · '+(s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Sans échéance")+(s.time?" · "+safe(s.time):"")+'</small></span></label><div class="milestone-actions"><button type="button" class="delete" data-step-edit="'+i+':'+j+'" aria-label="Modifier l’étape"><span aria-hidden="true">✎</span></button><button type="button" class="delete" data-step-del="'+i+':'+j+'" aria-label="Supprimer l’étape"><span aria-hidden="true">×</span></button></div></div>').join("")+'</div>':'<small>Objectif sans étapes mesurables.</small>')+'<div class="goal-actions">'+(goalView==="active"?'<button data-goal-budget="'+i+'">Associer un budget</button><button data-goal-complete="'+i+'">Marquer accompli</button><button data-goal-edit="'+i+'">Modifier</button><button data-step-add="'+i+'">Ajouter une étape</button><button data-goal-delete="'+i+'">Supprimer l’objectif</button>':'<button data-goal-restore="'+i+'">Réactiver</button><button data-goal-delete="'+i+'">Supprimer</button>')+'</div></div>'}).join("")||(goalView==="active"?'<p class="muted">Aucun objectif en cours.</p>':'<p class="muted">Aucun objectif accompli pour le moment.</p>');
-document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId);const target=Number(prompt("Budget total nécessaire (€) :",current?current.target:""));if(!Number.isFinite(target)||target<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,target,current:0,deadline:g.deadline,goalId:g.id};data.finance.savings.unshift(s);g.savingId=s.id}else{s.target=target;s.name="Budget — "+g.name;s.deadline=g.deadline}save();render()});
+document.querySelectorAll("[data-goal-budget]").forEach(b=>b.onclick=()=>{const g=data.goals[Number(b.dataset.goalBudget)];if(!g)return;const current=data.finance.savings.find(s=>s.id===g.savingId)||data.finance.completedSavings.find(s=>s.id===g.savingId);const targetCents=financeToCents(prompt("Budget total nécessaire (€) :",current?String(financeFromCents(savingTargetCents(current))):""));if(targetCents===null||targetCents<=0)return;let s=current;if(!s){s={id:Date.now()+Math.random(),name:"Budget — "+g.name,targetCents,currentCents:0,target:financeFromCents(targetCents),current:0,deadline:g.deadline,goalId:g.id,xpEntries:[]};data.finance.savings.unshift(s);g.savingId=s.id}else{setSavingAmounts(s,targetCents,savingCurrentCents(s));s.name="Budget — "+g.name;s.deadline=g.deadline;if(savingCurrentCents(s)>=targetCents)moveSavingToCompleted(s);else moveSavingToActive(s)}save();render()});
 document.querySelectorAll("[data-goal-complete]").forEach(b=>b.onclick=()=>completeGoal(Number(b.dataset.goalComplete)));document.querySelectorAll("[data-goal-restore]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.goalRestore),g=data.completedGoals.splice(i,1)[0];if(g){delete g.completedAt;data.goals.unshift(g);save();render()}});
 document.querySelectorAll("[data-step]").forEach(x=>x.onchange=()=>{const [i,j]=x.dataset.step.split(":").map(Number);const g=data.goals[i];if(g&&g.steps&&g.steps[j]){toggleGoalStep(g,g.steps[j],x.checked);save();render()}});
  document.querySelectorAll("[data-goal-edit]").forEach(b=>b.onclick=async()=>{
@@ -3215,6 +3216,7 @@ function normalizeBackupPayload(payload){
   if(restored.finance[key]===undefined)restored.finance[key]=[];
   else if(!Array.isArray(restored.finance[key]))throw new Error("Le contenu « finance."+key+" » est invalide. Aucune donnée n’a été modifiée.");
  }
+ normalizeFinanceData(restored.finance);
  if(restored.progression.events===undefined)restored.progression.events=[];
  else if(!Array.isArray(restored.progression.events))throw new Error("Le contenu « progression.events » est invalide. Aucune donnée n’a été modifiée.");
  if(restored.progression.xp===undefined)restored.progression.xp=0;
@@ -3308,22 +3310,93 @@ render();
  }));
 })();
  
-function money(n){return (Number(n)||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:2})}
+const FINANCE_MAX_CENTS=Number.MAX_SAFE_INTEGER;
+function financeToCents(value){
+ if(typeof value==="number"){
+  if(!Number.isFinite(value)||value<0||value>FINANCE_MAX_CENTS/100)return null;
+  const cents=Math.round((value+Number.EPSILON)*100);
+  return Number.isSafeInteger(cents)?cents:null;
+ }
+ const raw=String(value??"").trim().replace(",",".");
+ const match=raw.match(/^(\\d+)(?:\\.(\\d+))?$/);
+ if(!match)return null;
+ try{
+  const fraction=(match[2]||"")+"00";
+  let cents=BigInt(match[1])*100n+BigInt(fraction.slice(0,2));
+  if(fraction.length>2&&Number(fraction[2])>=5)cents+=1n;
+  return cents<=BigInt(FINANCE_MAX_CENTS)?Number(cents):null;
+ }catch(_){return null}
+}
+function financeFromCents(cents){return Number.isSafeInteger(cents)&&cents>=0?cents/100:0}
+function moneyCents(cents){
+ const value=financeFromCents(cents);
+ return new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+}
+function savingTargetCents(s){return Number.isSafeInteger(s?.targetCents)&&s.targetCents>=0?s.targetCents:(financeToCents(s?.target)??0)}
+function savingCurrentCents(s){return Number.isSafeInteger(s?.currentCents)&&s.currentCents>=0?s.currentCents:(financeToCents(s?.current)??0)}
+function setSavingAmounts(s,targetCents,currentCents){
+ if(!Number.isSafeInteger(targetCents)||targetCents<0||!Number.isSafeInteger(currentCents)||currentCents<0)throw new Error("Montant d’épargne invalide.");
+ s.targetCents=targetCents;s.currentCents=currentCents;
+ // Legacy euro mirrors remain for older clients and historical exports; runtime calculations use cents only.
+ s.target=financeFromCents(targetCents);s.current=financeFromCents(currentCents);
+}
+function normalizeFinanceData(finance){
+ if(!finance||typeof finance!=="object"||Array.isArray(finance))return false;
+ const before=JSON.stringify(finance);
+ if(!Array.isArray(finance.transactions))finance.transactions=[];
+ if(!Array.isArray(finance.savings))finance.savings=[];
+ if(!Array.isArray(finance.completedSavings))finance.completedSavings=[];
+ const seen=new Set();
+ [...finance.savings,...finance.completedSavings].forEach((s,index)=>{
+  if(!s||typeof s!=="object"||Array.isArray(s))return;
+  const target=Number.isSafeInteger(s.targetCents)&&s.targetCents>=0?s.targetCents:(financeToCents(s.target)??0);
+  const current=Number.isSafeInteger(s.currentCents)&&s.currentCents>=0?s.currentCents:(financeToCents(s.current)??0);
+  setSavingAmounts(s,target,current);
+  if(!Array.isArray(s.xpEntries))s.xpEntries=[];
+  s.xpEntries=s.xpEntries.map((entry,entryIndex)=>{
+   if(!entry||typeof entry!=="object"||Array.isArray(entry))entry={amount:0,xp:0};
+   const amountCents=Number.isSafeInteger(entry.amountCents)&&entry.amountCents>=0?entry.amountCents:(financeToCents(entry.amount)??0);
+   const xp=Number.isFinite(Number(entry.xp))?Math.max(0,Math.round(Number(entry.xp))):0;
+   const date=Number.isFinite(Number(entry.date))?Number(entry.date):0;
+   let id=entry.id==null||entry.id===""?"legacy-"+String(s.id??"saving")+"-"+index+"-"+entryIndex+"-"+date+"-"+amountCents+"-"+xp:String(entry.id);
+   if(seen.has(id))id=id+"-"+entryIndex;
+   seen.add(id);
+   return {...entry,id,amountCents,amount:financeFromCents(amountCents),xp,date,reversed:entry.reversed===true};
+  });
+ });
+ finance.dataVersion=1;
+ return before!==JSON.stringify(finance);
+}
 function savingXPForProgress(s){
- const target=Math.max(0,Number(s.target)||0);
+ const target=savingTargetCents(s);
  if(!target)return 0;
- const current=Math.min(target,Math.max(0,Number(s.current)||0));
+ const current=Math.min(target,savingCurrentCents(s));
  return Math.ceil(current/target*100);
+}
+function reverseSavingEntry(entry){
+ if(!entry||entry.reversed)return {amountCents:0,xp:0};
+ entry.reversed=true;
+ return {amountCents:Number.isSafeInteger(entry.amountCents)?Math.max(0,entry.amountCents):(financeToCents(entry.amount)??0),xp:Number.isFinite(Number(entry.xp))?Math.max(0,Math.round(Number(entry.xp))):0};
+}
+function activeSavingEntries(s){return Array.isArray(s?.xpEntries)?s.xpEntries.filter(entry=>entry&&entry.reversed!==true):[]}
+function moveSavingToCompleted(s){
+ const active=data.finance.savings,completed=data.finance.completedSavings;
+ const index=active.indexOf(s);if(index>=0)active.splice(index,1);
+ if(!completed.includes(s))completed.unshift(s);
+ s.completedAt=s.completedAt||Date.now();
+}
+function moveSavingToActive(s){
+ const active=data.finance.savings,completed=data.finance.completedSavings;
+ const index=completed.indexOf(s);if(index>=0)completed.splice(index,1);
+ if(!active.includes(s))active.unshift(s);
+ delete s.completedAt;
 }
 function archiveCompletedSavings(){
  let changed=false;
- const active=data.finance.savings;
- for(let i=active.length-1;i>=0;i--){
-  const s=active[i];
-  if(Number(s.target)>0&&Number(s.current)>=Number(s.target)){
-   s.completedAt=s.completedAt||Date.now();
-   data.finance.completedSavings.unshift(s);
-   active.splice(i,1);changed=true;
+ for(let i=data.finance.savings.length-1;i>=0;i--){
+  const s=data.finance.savings[i];
+  if(savingTargetCents(s)>0&&savingCurrentCents(s)>=savingTargetCents(s)){
+   moveSavingToCompleted(s);changed=true;
   }
  }
  return changed;
@@ -3331,13 +3404,13 @@ function archiveCompletedSavings(){
 function renderFinance(){
  const active=data.finance.savings,completed=data.finance.completedSavings;
  const all=[...active,...completed];
- const target=all.reduce((sum,s)=>sum+Math.max(0,Number(s.target)||0),0);
- const saved=all.reduce((sum,s)=>sum+Math.min(Math.max(0,Number(s.current)||0),Math.max(0,Number(s.target)||0)),0);
+ const target=all.reduce((sum,s)=>sum+savingTargetCents(s),0);
+ const saved=all.reduce((sum,s)=>sum+Math.min(savingCurrentCents(s),savingTargetCents(s)),0);
  const remaining=Math.max(0,target-saved);
  const progress=target>0?Math.round(saved/target*100):0;
- $("financeSaved").textContent=money(saved);
- $("financeTarget").textContent=money(target);
- $("financeRemaining").textContent=money(remaining);
+ $("financeSaved").textContent=moneyCents(saved);
+ $("financeTarget").textContent=moneyCents(target);
+ $("financeRemaining").textContent=moneyCents(remaining);
  $("financeProgress").textContent=progress+" %";
  const list=$("savingList");
  if(!document.getElementById("savingActiveTab")){
@@ -3351,81 +3424,82 @@ function renderFinance(){
  const shown=savingView==="active"?active:completed;
  list.innerHTML=shown.map((s,i)=>{
   const goal=s.goalId?[...data.goals,...data.completedGoals].find(g=>g.id===s.goalId):null;
-  const amount=Math.max(0,Number(s.current)||0),cap=Math.max(0,Number(s.target)||0);
+  const amount=savingCurrentCents(s),cap=savingTargetCents(s);
   const pct=cap>0?Math.min(100,Math.round(amount/cap*100)):0;
   const left=Math.max(0,cap-amount);
+  const hasUndo=activeSavingEntries(s).length>0;
   const actions=savingView==="active"
-   ?'<button data-saving-add="'+i+'">Actualiser l’épargne</button><button data-saving-undo="'+i+'" '+(!(Array.isArray(s.xpEntries)&&s.xpEntries.length)?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>'
-   :'<button data-saving-restore="'+i+'">Réactiver</button><button data-saving-undo="'+i+'" '+(!(Array.isArray(s.xpEntries)&&s.xpEntries.length)?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>';
-  return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+money(amount)+' épargnés sur '+money(cap)+'</small><small>'+money(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+(s.completedAt?'<small class="muted">Accompli le : '+new Date(s.completedAt).toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions">'+actions+'</div></div>';
+   ?'<button data-saving-add="'+i+'">Actualiser l’épargne</button><button data-saving-undo="'+i+'" '+(!hasUndo?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>'
+   :'<button data-saving-restore="'+i+'">Réactiver</button><button data-saving-undo="'+i+'" '+(!hasUndo?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>';
+  return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+moneyCents(amount)+' épargnés sur '+moneyCents(cap)+'</small><small>'+moneyCents(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+(s.completedAt?'<small class="muted">Accompli le : '+new Date(s.completedAt).toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions">'+actions+'</div></div>';
  }).join("")||(savingView==="active"?'<p class="muted">Aucun objectif d’épargne en cours.</p>':'<p class="muted">Aucun objectif d’épargne accompli pour le moment.</p>');
  document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{
   const s=active[Number(b.dataset.savingAdd)];if(!s)return;
-  const n=Number(prompt("Montant à ajouter à ton épargne (€) :",""));
-  if(!Number.isFinite(n)||n<=0)return;
-  const oldProgress=savingXPForProgress(s);
-  s.current=Number(s.current||0)+n;
+  const amountCents=financeToCents(prompt("Montant à ajouter à ton épargne (€) :",""));
+  if(amountCents===null||amountCents<=0)return;
+  const oldCurrent=savingCurrentCents(s),targetCents=savingTargetCents(s);
+  if(oldCurrent>FINANCE_MAX_CENTS-amountCents){alert("Ce montant dépasse la limite autorisée.");return}
+  const oldProgress=savingXPForProgress(s),newCurrent=oldCurrent+amountCents;
+  setSavingAmounts(s,targetCents,newCurrent);
   const reward=Math.max(0,savingXPForProgress(s)-oldProgress);
   if(!Array.isArray(s.xpEntries))s.xpEntries=[];
-  s.xpEntries.push({amount:n,xp:reward,date:Date.now()});
+  s.xpEntries.push({id:"saving-"+Date.now()+"-"+Math.random().toString(36).slice(2),amountCents,amount:financeFromCents(amountCents),xp:reward,date:Date.now(),reversed:false});
   if(reward>0){
    data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;
-   logXP("gain",reward,"Épargne ajoutée : "+money(n));
+   logXP("gain",reward,"Épargne ajoutée : "+moneyCents(amountCents));
   }
   archiveCompletedSavings();
   save();renderFinance();renderProgression();
  });
  document.querySelectorAll("[data-saving-undo]").forEach(b=>b.onclick=()=>{
-  const s=shown[Number(b.dataset.savingUndo)];if(!s||!Array.isArray(s.xpEntries)||!s.xpEntries.length)return;
-  const entry=s.xpEntries.pop();
-  s.current=Math.max(0,Number(s.current||0)-Number(entry.amount||0));
-  const refund=Number(entry.xp)||0;
-  if(refund){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Ajout d’épargne annulé : "+money(entry.amount))}
-  if(Number(s.current)<Number(s.target)){const doneIndex=completed.indexOf(s);if(doneIndex>=0){completed.splice(doneIndex,1);delete s.completedAt;active.unshift(s)}}
+  const s=shown[Number(b.dataset.savingUndo)];if(!s)return;
+  const entry=activeSavingEntries(s).slice(-1)[0];if(!entry)return;
+  const reversed=reverseSavingEntry(entry);
+  setSavingAmounts(s,savingTargetCents(s),Math.max(0,savingCurrentCents(s)-reversed.amountCents));
+  if(reversed.xp){
+   data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-reversed.xp);
+   logXP("loss",reversed.xp,"Ajout d’épargne annulé : "+moneyCents(reversed.amountCents));
+  }
+  if(savingCurrentCents(s)<savingTargetCents(s)&&data.finance.completedSavings.includes(s))moveSavingToActive(s);
   save();renderFinance();renderProgression();
  });
  document.querySelectorAll("[data-saving-restore]").forEach(b=>b.onclick=()=>{
   const s=completed[Number(b.dataset.savingRestore)];if(!s)return;
-  completed.splice(Number(b.dataset.savingRestore),1);delete s.completedAt;active.unshift(s);
+  moveSavingToActive(s);
   save();renderFinance();
  });
  document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=()=>{
   const s=shown[Number(b.dataset.savingEdit)];if(!s)return;
   const name=prompt("Nom de l’objectif :",s.name);if(name===null)return;
-  const newTarget=Number(prompt("Montant cible (€) :",String(s.target)));
-  if(!name.trim()||!Number.isFinite(newTarget)||newTarget<=0)return;
-  const current=Number(prompt("Montant déjà épargné (€) :",String(s.current||0)));
-  if(!Number.isFinite(current)||current<0)return;
-  s.name=name.trim();s.target=newTarget;s.current=current;
-  if(Number(s.current)>=Number(s.target)){
-   const idx=active.indexOf(s);if(idx>=0)active.splice(idx,1);
-   if(!completed.includes(s))completed.unshift(s);
-   s.completedAt=s.completedAt||Date.now();
-  }else{
-   const idx=completed.indexOf(s);if(idx>=0)completed.splice(idx,1);
-   if(!active.includes(s))active.unshift(s);
-   delete s.completedAt;
-  }
+  const newTargetCents=financeToCents(prompt("Montant cible (€) :",String(financeFromCents(savingTargetCents(s)))));
+  if(!name.trim()||newTargetCents===null||newTargetCents<=0){alert("Nom ou montant cible invalide.");return}
+  const currentCents=financeToCents(prompt("Montant déjà épargné (€) :",String(financeFromCents(savingCurrentCents(s)))));
+  if(currentCents===null){alert("Montant épargné invalide.");return}
+  s.name=name.trim();setSavingAmounts(s,newTargetCents,currentCents);
+  if(currentCents>=newTargetCents)moveSavingToCompleted(s);else moveSavingToActive(s);
   save();renderFinance();
  });
  document.querySelectorAll("[data-saving-delete]").forEach(b=>b.onclick=()=>{
   const s=shown[Number(b.dataset.savingDelete)];if(!s)return;
-  if(confirm("Supprimer cet objectif d’épargne ?")){
-   shown.splice(Number(b.dataset.savingDelete),1);save();renderFinance();
-  }
+  if(!confirm("Supprimer cet objectif d’épargne ? Les XP attribués à ses ajouts encore actifs seront annulés."))return;
+  let refund=0;
+  activeSavingEntries(s).forEach(entry=>{refund+=reverseSavingEntry(entry).xp});
+  if(refund>0){data.progression.xp=Math.max(0,(Number(data.progression.xp)||0)-refund);logXP("loss",refund,"Suppression d’un objectif d’épargne : "+s.name)}
+  shown.splice(Number(b.dataset.savingDelete),1);
+  save();renderFinance();renderProgression();
  });
 }
 $("savingForm").onsubmit=e=>{
  e.preventDefault();
  const name=$("savingName").value.trim();
- const target=Number($("savingTarget").value),current=Number($("savingCurrent").value);
- if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0)return;
- const saving={id:Date.now()+Math.random(),name,target,current,deadline:$("savingDeadline").value||null,xpEntries:[]};
- if(current>=target){saving.completedAt=Date.now();data.finance.completedSavings.unshift(saving)}
+ const targetCents=financeToCents($("savingTarget").value),currentCents=financeToCents($("savingCurrent").value);
+ if(!name||targetCents===null||targetCents<=0||currentCents===null){alert("Nom ou montant invalide.");return}
+ const saving={id:Date.now()+Math.random(),name,targetCents,currentCents,target:financeFromCents(targetCents),current:financeFromCents(currentCents),deadline:$("savingDeadline").value||null,xpEntries:[]};
+ if(currentCents>=targetCents){saving.completedAt=Date.now();data.finance.completedSavings.unshift(saving)}
  else data.finance.savings.unshift(saving);
  save();
  $("savingName").value="";$("savingTarget").value="";$("savingCurrent").value="0";$("savingDeadline").value="";
- savingView=current>=target?"completed":"active";
+ savingView=currentCents>=targetCents?"completed":"active";
  renderFinance();
 };
 
