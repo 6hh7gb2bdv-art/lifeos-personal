@@ -2378,7 +2378,8 @@ function initAccountUI(){
   const username=String($("accountUsername").value||"").normalize("NFKC").trim().replace(/\s+/gu," ").toLocaleLowerCase("fr-FR");
   const password=String($("accountPassword").value||"");
   if(Array.from(username).length<2){accountSetMessage("Pseudo trop court");return}
-  if(Array.from(password).length<4){accountSetMessage("4 caractères minimum requis");return}
+  if(accountMode==="register"&&Array.from(password).length<12){accountSetMessage("12 caractères minimum requis pour un nouveau compte");return}
+  if(accountMode==="login"&&!password){accountSetMessage("Saisis ton mot de passe");return}
   const submit=$("accountSubmit");submit.disabled=true;
   accountSetMessage("");accountSetStatus("Synchronisation...");
   try{
