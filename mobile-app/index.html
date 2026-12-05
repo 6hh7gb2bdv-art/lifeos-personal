@@ -1982,7 +1982,10 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <input class="import-file" id="backupImport" type="file" accept=".json,application/json">
 <div class="health-date" id="backupStatus" aria-live="polite">Aucune restauration effectuée.</div>
 <div class="health-date" id="backupPreview" hidden aria-live="polite"></div>
-<button type="button" class="secondary" id="exportRestorePoint" hidden>Exporter le dernier point de restauration</button>
+<div class="health-date" id="restorePointStatus" hidden aria-live="polite"></div>
+<select id="restorePointSelect" class="import-file" aria-label="Point de restauration local" hidden></select>
+<button type="button" class="secondary" id="exportRestorePoint" hidden>Exporter le point sélectionné</button>
+<button type="button" class="secondary" id="restoreRestorePoint" hidden>Restaurer le point sélectionné</button>
 <button type="button" class="secondary" id="exportRecovery" hidden>Exporter les données récupérées</button>
 <button type="button" class="secondary" id="exportCloudConflict" hidden>Exporter la copie locale en conflit</button>
 </div>
