@@ -49,7 +49,7 @@ assert.deepEqual(invalidState.notes, []);
 assert.match(html, /normalizeJournalData\(data\)/, "local startup must migrate journal entries");
 assert.match(html, /normalizeJournalData\(state\)/, "cloud normalization must migrate journal entries");
 assert.match(html, /normalizeJournalData\(restored\)/, "backup restoration must migrate journal entries");
-assert.match(html, /updatedAt:now/, "new journal entries must initialize updatedAt");
+assert.match(html, /updatedAt:timestamp/, "new journal entries must initialize updatedAt from the captured timestamp");
 assert.match(html, /n\.updatedAt=Date\.now\(\)/, "editing an entry must refresh updatedAt");
 assert.match(html, /data\.notes\.find\(entry=>entry&&typeof entry==="object"&&String\(entry\.id\)===b\.dataset\.noteEdit\)/, "editing must resolve by stable id");
 assert.match(html, /data\.notes\.findIndex\(entry=>entry&&typeof entry==="object"&&String\(entry\.id\)===b\.dataset\.noteDelete\)/, "deletion must resolve by stable id");
@@ -77,4 +77,4 @@ assert.equal(journal.addJournalEntry(failedState,"Nouvelle entrée",failedSave,4
 assert.deepEqual(failedState.notes,[{ id:"existing", body:"Entrée précédente" }],"a failed write must not leave an unsaved entry in the in-memory journal");
 assert.equal(journal.addJournalEntry(failedState,"   ",persist,5000,""),false,"empty journal entries must be ignored");
 
-console.log("Journal integrity tests passed: legacy IDs, duplicate IDs, updatedAt migration, idempotence and stable-ID actions.");
+console.log("Journal integrity tests passed: legacy IDs, duplicate IDs, updatedAt migration, idempotence, stable-ID actions, creation persistence and failed writes.");
