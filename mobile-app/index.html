@@ -3151,8 +3151,10 @@ $("restoreRestorePoint").onclick=async()=>{
   render();
   $("backupStatus").textContent="Point de restauration appliqué. L’état précédent reste conservé dans l’historique.";
  }catch(error){
-  data=previousData;localUpdatedAt=previousTime;
-  try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+  if(previousData!==undefined){
+   data=previousData;localUpdatedAt=previousTime;
+   try{if(previous===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previous);localStorage.setItem(LOCAL_UPDATED_AT_KEY,previousTime)}catch(_){}
+  }
   $("backupStatus").textContent="Retour arrière impossible : "+error.message;
  }
 };
