@@ -2707,6 +2707,8 @@ async function inesEditRecord(title,fields,options={}){
    else{control=document.createElement("input");control.type=field.type||"text"}
    if(field.type!=="days"){
     control.value=field.value==null?"":String(field.value);control.setAttribute("aria-label",field.label);
+    if(field.inputmode)control.setAttribute("inputmode",field.inputmode);
+    if(field.placeholder)control.placeholder=field.placeholder;
     Object.assign(control.style,{display:"block",width:"100%",minWidth:"0",maxWidth:"100%",height:"48px",boxSizing:"border-box",padding:"0 8px",borderRadius:"12px",border:"1px solid rgba(255,255,255,.09)",outline:"none",background:"#1b2945",color:"#f8fafc",fontSize:"16px",fontFamily:"-apple-system,BlinkMacSystemFont,sans-serif",colorScheme:"dark"});
     if(field.type==="date"||field.type==="time"){control.style.textAlign="center";control.style.webkitAppearance="none";control.style.appearance="none"}
     if(field.required)control.required=true;
@@ -2767,12 +2769,26 @@ function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onch
  if(!v)return;t.text=v.text.trim();t.area=v.area;t.priority=v.priority;t.deadline=v.deadline||null;t.time=v.time||null;t.difficulty=Number(v.difficulty);t.importance=Number(v.importance);t.minutes=Number(v.minutes);save();render();
 });}
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false,difficulty:2,deadline:null}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budgetCents=financeToCents($("goalBudget").value);if(budgetCents!==null&&budgetCents>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,targetCents:budgetCents,currentCents:0,target:financeFromCents(budgetCents),current:0,deadline:goal.deadline,goalId:goal.id,xpEntries:[]};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
+function addJournalEntry(state,body,saveEntry,now,dateText){
+ if(!state||typeof state!=="object"||!Array.isArray(state.notes)||typeof saveEntry!=="function")return false;
+ const content=String(body??"").trim();if(!content)return false;
+ const timestamp=Number.isFinite(Number(now))?Number(now):Date.now();
+ const entry={id:timestamp+Math.random(),body:content,date:String(dateText||new Date(timestamp).toLocaleString("fr-FR")),createdAt:timestamp,updatedAt:timestamp};
+ state.notes.unshift(entry);
+ if(saveEntry()!==true){
+  const index=state.notes.indexOf(entry);if(index>=0)state.notes.splice(index,1);
+  return false;
+ }
+ return true;
+}
 $("journalForm").onsubmit=e=>{
  e.preventDefault();
- const body=$("note").value.trim();if(!body)return;
+ const input=$("note"),body=input.value.trim();if(!body)return;
  const now=Date.now();
- data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:now,updatedAt:now});
- $("note").value="";save();render();
+ if(addJournalEntry(data,body,save,now,new Date(now).toLocaleString("fr-FR"))){
+  input.value="";
+  render();
+ }
 };
 function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
@@ -3706,24 +3722,28 @@ function renderFinance(){
    :'<button data-saving-restore="'+i+'">Réactiver</button><button data-saving-undo="'+i+'" '+(!hasUndo?'disabled':'')+'>Annuler dernier ajout</button><button data-saving-edit="'+i+'">Modifier</button><button data-saving-delete="'+i+'">Supprimer</button>';
   return '<div class="card goal"><div class="goal-meta"><strong>'+safe(s.name)+'</strong><b>'+pct+'%</b></div>'+(goal?'<small class="muted">Objectif INES-OS : '+safe(goal.name)+'</small>':'')+'<div class="bar"><span style="width:'+pct+'%"></span></div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px"><small>'+moneyCents(amount)+' épargnés sur '+moneyCents(cap)+'</small><small>'+moneyCents(left)+' restants</small></div>'+(s.deadline?'<small class="muted">Date cible : '+new Date(s.deadline+"T12:00:00").toLocaleDateString("fr-FR")+'</small>':'')+(s.completedAt?'<small class="muted">Accompli le : '+new Date(s.completedAt).toLocaleDateString("fr-FR")+'</small>':'')+'<div class="goal-actions">'+actions+'</div></div>';
  }).join("")||(savingView==="active"?'<p class="muted">Aucun objectif d’épargne en cours.</p>':'<p class="muted">Aucun objectif d’épargne accompli pour le moment.</p>');
- document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=()=>{
-  const s=active[Number(b.dataset.savingAdd)];if(!s)return;
-  const amountCents=financeToCents(prompt("Montant à ajouter à ton épargne (€) :",""));
-  if(amountCents===null||amountCents<=0)return;
-  const oldCurrent=savingCurrentCents(s),targetCents=savingTargetCents(s);
-  if(oldCurrent>financeMaxCents()-amountCents){alert("Ce montant dépasse la limite autorisée.");return}
-  const oldProgress=savingXPForProgress(s),newCurrent=oldCurrent+amountCents;
-  setSavingAmounts(s,targetCents,newCurrent);
-  const reward=Math.max(0,savingXPForProgress(s)-oldProgress);
-  if(!Array.isArray(s.xpEntries))s.xpEntries=[];
-  s.xpEntries.push({id:"saving-"+Date.now()+"-"+Math.random().toString(36).slice(2),amountCents,amount:financeFromCents(amountCents),xp:reward,date:Date.now(),reversed:false});
-  if(reward>0){
-   data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;
-   logXP("gain",reward,"Épargne ajoutée : "+moneyCents(amountCents));
-  }
-  archiveCompletedSavings();
-  save();renderFinance();renderProgression();
- });
+ document.querySelectorAll("[data-saving-add]").forEach(b=>b.onclick=async()=>{
+   const s=active[Number(b.dataset.savingAdd)];if(!s)return;
+   const values=await inesEditRecord("Ajouter à l’épargne",[
+    {name:"amount",label:"Montant à ajouter (€)",type:"text",inputmode:"decimal",placeholder:"Ex. : 100,00",value:"",required:true,full:true}
+   ],{compactActions:true});
+   if(!values)return;
+   const amountCents=financeToCents(values.amount);
+   if(amountCents===null||amountCents<=0){alert("Saisis un montant supérieur à 0 €.");return}
+   const oldCurrent=savingCurrentCents(s),targetCents=savingTargetCents(s);
+   if(oldCurrent>financeMaxCents()-amountCents){alert("Ce montant dépasse la limite autorisée.");return}
+   const oldProgress=savingXPForProgress(s),newCurrent=oldCurrent+amountCents;
+   setSavingAmounts(s,targetCents,newCurrent);
+   const reward=Math.max(0,savingXPForProgress(s)-oldProgress);
+   if(!Array.isArray(s.xpEntries))s.xpEntries=[];
+   s.xpEntries.push({id:"saving-"+Date.now()+"-"+Math.random().toString(36).slice(2),amountCents,amount:financeFromCents(amountCents),xp:reward,date:Date.now(),reversed:false});
+   if(reward>0){
+    data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;
+    logXP("gain",reward,"Épargne ajoutée : "+moneyCents(amountCents));
+   }
+   archiveCompletedSavings();
+   save();renderFinance();renderProgression();
+  });
  document.querySelectorAll("[data-saving-undo]").forEach(b=>b.onclick=()=>{
   const s=shown[Number(b.dataset.savingUndo)];if(!s)return;
   const entry=activeSavingEntries(s).slice(-1)[0];if(!entry)return;
@@ -3741,17 +3761,20 @@ function renderFinance(){
   moveSavingToActive(s);
   save();renderFinance();
  });
- document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=()=>{
-  const s=shown[Number(b.dataset.savingEdit)];if(!s)return;
-  const name=prompt("Nom de l’objectif :",s.name);if(name===null)return;
-  const newTargetCents=financeToCents(prompt("Montant cible (€) :",String(financeFromCents(savingTargetCents(s)))));
-  if(!name.trim()||newTargetCents===null||newTargetCents<=0){alert("Nom ou montant cible invalide.");return}
-  const currentCents=financeToCents(prompt("Montant déjà épargné (€) :",String(financeFromCents(savingCurrentCents(s)))));
-  if(currentCents===null){alert("Montant épargné invalide.");return}
-  s.name=name.trim();setSavingAmounts(s,newTargetCents,currentCents);
-  if(currentCents>=newTargetCents)moveSavingToCompleted(s);else moveSavingToActive(s);
-  save();renderFinance();
- });
+ document.querySelectorAll("[data-saving-edit]").forEach(b=>b.onclick=async()=>{
+   const s=shown[Number(b.dataset.savingEdit)];if(!s)return;
+   const values=await inesEditRecord("Modifier l’épargne",[
+    {name:"name",label:"Nom de l’objectif",type:"text",value:s.name,required:true,full:true},
+    {name:"target",label:"Montant cible (€)",type:"text",inputmode:"decimal",placeholder:"Ex. : 15000",value:String(financeFromCents(savingTargetCents(s))),required:true,full:true},
+    {name:"current",label:"Déjà épargné (€)",type:"text",inputmode:"decimal",placeholder:"Ex. : 500",value:String(financeFromCents(savingCurrentCents(s))),required:true,full:true}
+   ],{compactActions:true});
+   if(!values)return;
+   const name=values.name.trim(),newTargetCents=financeToCents(values.target),currentCents=financeToCents(values.current);
+   if(!name||newTargetCents===null||newTargetCents<=0||currentCents===null){alert("Nom ou montant cible invalide.");return}
+   s.name=name;setSavingAmounts(s,newTargetCents,currentCents);
+   if(currentCents>=newTargetCents)moveSavingToCompleted(s);else moveSavingToActive(s);
+   save();renderFinance();
+  });
  document.querySelectorAll("[data-saving-delete]").forEach(b=>b.onclick=()=>{
   const s=shown[Number(b.dataset.savingDelete)];if(!s)return;
   if(!confirm("Supprimer cet objectif d’épargne ? Les XP attribués à ses ajouts encore actifs seront annulés."))return;
