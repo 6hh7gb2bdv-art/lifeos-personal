@@ -46,7 +46,7 @@ assert.match(worker, /WHERE id = \? AND updated_at = \?/ , "cloud writes must co
 
 assert.match(html, /function preserveCloudConflict\(/, "local cloud-conflict snapshots must be preserved");
 assert.match(html, /function exportCloudConflict\(/, "preserved cloud-conflict snapshots must be exportable");
-assert.match(html, /function save\(\)=>\s*\{[\s\S]*?catch\(error\)/, "local save failures must be handled");
+assert.match(html, /const save=\(\)=>\s*\{[\s\S]*?catch\(error\)/, "local save failures must be handled");
 assert.doesNotMatch(html, /function render\(\)\s*\{\s*applyMissedDeadlines\(/, "deadline penalties must not run inside render");
 assert.doesNotMatch(html, /function renderFinance\(\)\s*\{\s*archiveCompletedSavings\(/, "completed savings must not be archived inside render");
 assert.match(html, /function localDay\(d=new Date\(\)\)\{return parisCalendarDay\(d\)\}/, "calendar day calculations must use Europe/Paris");
