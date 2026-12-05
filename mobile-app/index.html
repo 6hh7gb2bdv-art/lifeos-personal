@@ -3196,7 +3196,9 @@ function normalizeBackupPayload(payload){
  }
  if(restored.progression.events===undefined)restored.progression.events=[];
  else if(!Array.isArray(restored.progression.events))throw new Error("Le contenu « progression.events » est invalide. Aucune donnée n’a été modifiée.");
- if(!Number.isFinite(restored.progression.xp))restored.progression.xp=0;
+ if(restored.progression.xp===undefined)restored.progression.xp=0;
+ else if(!Number.isFinite(restored.progression.xp))throw new Error("La progression XP est invalide. Aucune donnée n’a été modifiée.");
+ if(restored.attributeHistoryInitialized!==undefined&&typeof restored.attributeHistoryInitialized!=="boolean")throw new Error("Le marqueur d’historique des attributs est invalide.");
  return restored;
 }
 $("exportCloudConflict").onclick=exportCloudConflict;
@@ -3211,11 +3213,14 @@ async function readBackupEnvelope(parsed){
   if(!Object.prototype.hasOwnProperty.call(parsed,"data"))throw new Error("Le contenu de la sauvegarde est absent.");
   payload=parsed.data;exportedAt=parsed.exportedAt||null;
   if(version>=2){
-   if(!parsed.integrity||parsed.integrity.algorithm!=="SHA-256"||typeof parsed.integrity.digest!=="string")throw new Error("L’empreinte d’intégrité de cette sauvegarde est absente ou invalide.");
+   if(!parsed.integrity||parsed.integrity.algorithm!=="SHA-256"||typeof parsed.integrity.digest!=="string"||! /^[a-f0-9]{64}$/i.test(parsed.integrity.digest))throw new Error("L’empreinte d’intégrité de cette sauvegarde est absente ou invalide.");
    const actual=await backupDigest(payload);
    if(!actual)throw new Error("Ce navigateur ne permet pas de vérifier l’intégrité SHA-256.");
    if(actual!==parsed.integrity.digest)throw new Error("Échec du contrôle d’intégrité : le fichier a pu être modifié ou endommagé.");
   }
+ }else{
+  const legacyKeys=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","healthRoutines","healthRoutineLogs","attributeHistory","finance","progression"];
+  if(!legacyKeys.some(key=>Object.prototype.hasOwnProperty.call(parsed,key)))throw new Error("Ce fichier ne contient pas de données de sauvegarde INES-OS reconnues.");
  }
  return {data:normalizeBackupPayload(payload),version,exportedAt};
 }
@@ -3226,12 +3231,12 @@ $("backupImport").onchange=async e=>{
   if(file.size>5*1024*1024)throw new Error("Le fichier dépasse la limite de 5 Mo.");
   const parsed=JSON.parse(await file.text());
   const backup=await readBackupEnvelope(parsed),restored=backup.data;
-  const summary="Version "+(backup.version||"historique")+" · "+restored.tasks.length+" action(s) · "+restored.goals.length+" objectif(s) · "+restored.habits.length+" habitude(s) · "+restored.notes.length+" entrée(s) de journal · "+restored.health.length+" mesure(s) santé · "+Object.keys(restored.healthRoutineLogs).length+" jour(s) de routines · "+restored.progression.events.length+" événement(s) XP";
+  const summary="Version "+(backup.version||"historique")+" · "+restored.tasks.length+" action(s) · "+restored.goals.length+" objectif(s) · "+restored.habits.length+" habitude(s) · "+restored.notes.length+" entrée(s) de journal · "+restored.health.length+" mesure(s) santé · "+Object.keys(restored.healthRoutineLogs).length+" jour(s) de routines · "+restored.progression.events.length+" événement(s) XP · "+restored.finance.savings.length+" épargne(s) active(s) · "+restored.finance.completedSavings.length+" épargne(s) accomplie(s) · "+restored.attributeHistory.length+" événement(s) d’attribut";
   preview.hidden=false;preview.textContent="Aperçu du fichier : "+summary+(backup.exportedAt?" · exporté le "+new Date(backup.exportedAt).toLocaleString("fr-FR"):"");
   status.textContent="Fichier vérifié. Confirme la restauration après lecture de l’aperçu.";
   if(!confirm("Aperçu de la sauvegarde\n\n"+summary+"\n\nLa restauration remplacera les données locales. Un point de restauration automatique sera créé avant l’opération. Continuer ?"))return;
   const previous=localStorage.getItem(KEY),previousData=data,previousTime=localUpdatedAt;
-  createLocalRestorePoint("avant restauration JSON");
+  await createLocalRestorePoint("avant restauration JSON");
   try{
    data=restored;
    if(!save())throw new Error("L’enregistrement local a échoué.");
