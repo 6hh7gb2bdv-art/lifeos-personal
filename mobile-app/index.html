@@ -3020,7 +3020,7 @@ function normalizeHealthData(state){
  });
  return changed;
 }
-function healthNumber(v){const n=Number(v);return Number.isFinite(n)?n:null}
+function healthNumber(v){if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null}
 function healthGoalDirection(g){return g?.direction==="decrease"?"decrease":"increase"}
 function healthGoalIsAchieved(g){
  const target=healthNumber(g?.target),current=healthNumber(g?.current);
