@@ -85,3 +85,27 @@ test("multi-day event moves as one source record",()=>{
  assert.equal(event.startDate,"2026-12-08");assert.equal(event.endDate,"2026-12-10");
  assert.equal(c.moveEvent(event,"2026-12-10","2026-12-08"),false);
 });
+
+test("Paris calendar days are derived independently of browser locale formatting",()=>{
+ assert.equal(c.parisDay(Date.parse("2026-12-05T22:59:59Z")),"2026-12-05");
+ assert.equal(c.parisDay(Date.parse("2026-12-05T23:00:00Z")),"2026-12-06");
+ assert.equal(c.parisDay(Date.parse("2026-03-29T01:00:00Z")),"2026-03-29","DST transition must not shift the Paris calendar date");
+ assert.equal(c.parisDay(null),null);
+});
+test("weekly completion attribution respects the Europe/Paris Monday boundary",()=>{
+ const source={tasks:[
+  {id:"before",text:"Dimanche soir",done:true,createdAt:1,completedAt:Date.parse("2026-12-06T22:59:59Z")},
+  {id:"after",text:"Lundi minuit",done:true,createdAt:2,completedAt:Date.parse("2026-12-06T23:00:00Z")}
+ ],habits:[],goals:[],calendarEvents:[]};
+ const report=c.buildWeeklyReport(source,"2026-12-07","2026-12-07");
+ assert.deepEqual(report.completedActions.map(task=>task.id),["after"]);
+});
+test("weekly preparation prioritizes high-priority actions before earlier normal-priority dates",()=>{
+ const source={tasks:[
+  {id:"normal",text:"Normal demain",done:false,priority:"normal",deadline:"2026-12-06"},
+  {id:"high",text:"Prioritaire plus tard",done:false,priority:"high",deadline:"2026-12-12"},
+  {id:"low",text:"Faible",done:false,priority:"low",deadline:"2026-12-07"}
+ ],habits:[],goals:[],calendarEvents:[]};
+ const report=c.buildWeeklyReport(source,"2026-12-05","2026-12-05");
+ assert.deepEqual(report.upcoming.map(item=>item.sourceId),["high","normal","low"]);
+});
