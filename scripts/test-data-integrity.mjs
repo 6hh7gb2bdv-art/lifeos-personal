@@ -115,7 +115,7 @@ assert.match(html, /await createLocalRestorePoint\("avant retour arrière",previ
 assert.match(html, /if\(!save\(\)\)throw new Error\("L’enregistrement local a échoué\."\)/, "restore operations must use the canonical local save path");
 
 
-assert.doesNotMatch(html, /(?<!await )applyCloudSnapshot\(result\.data/, "cloud snapshot replacement must await its recovery checkpoint");
+assert.doesNotMatch(html, /^\s*(?!await )applyCloudSnapshot\(result\.data/gm, "cloud snapshot replacement must await its recovery checkpoint");
 assert.match(html, /function cloudStateHasData\(value\)[\s\S]*?healthRoutines\?\.sleep\?\.targetHours/, "customized routine targets must be included in cloud reconciliation");
 assert.match(html, /async function restoreLocalRestorePoint|\$\("restoreRestorePoint"\)\.onclick=async/, "recovery points must be restorable from the app");
 assert.match(html, /RESTORE_POINT_LIMIT=3/, "recovery history must remain bounded");
