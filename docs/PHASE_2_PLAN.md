@@ -2,8 +2,8 @@
 
 ## Avancement
 - **Finances : intégré dans `main`** via PR #36, commit `447dc824eb04bccddc0759731d9196bc9b1f38f7`.
-- **Santé : en cours** sur `feature/phase-2-health-integrity`. La première implémentation couvre la déduplication des imports, la direction des objectifs et la réconciliation XP.
-- **Journal : non commencé**. Il reste bloqué jusqu’à validation de Santé.
+- **Santé : implémentation validée par l’utilisateur, CI verte** sur `feature/phase-2-health-integrity` (PR #37, brouillon, non fusionnée). La validation Safari iOS/PWA reste à confirmer dans le cycle de vérification avant intégration.
+- **Journal : en cours** sur `feature/phase-2-journal-integrity`, branche empilée au-dessus de Santé. Migration des identifiants, horodatage `updatedAt` et actions par ID stable.
 - Chaque lot reste isolé sur sa branche ; aucun merge sans revue, CI verte et validation explicite.
 
 
@@ -58,9 +58,11 @@ Branche isolée Santé : `feature/phase-2-health-integrity`.
    - Tester les imports identiques/partiels, les mesures distinctes le même jour, les objectifs croissants/décroissants, les corrections rétroactives, les suppressions et l'idempotence.
 
 3. **Journal — traçabilité**
-   - Normaliser les identifiants historiques sans changer les textes.
-   - Ajouter `updatedAt` et le mettre à jour à chaque édition.
-   - Résoudre les actions par identifiant stable.
+   - Normaliser les identifiants historiques absents ou dupliqués de façon déterministe, en préservant les identifiants valides et en réservant ceux présents plus loin dans la liste.
+   - Ajouter `updatedAt` aux entrées historiques (valeur initiale issue de `createdAt`, ou de la date disponible si nécessaire) et le rafraîchir à chaque édition.
+   - Résoudre édition et suppression par identifiant stable, jamais par position dans le tableau ou dans une liste triée.
+   - Appliquer la migration au démarrage local, aux instantanés cloud et aux restaurations JSON.
+   - Préserver le texte, la date d’origine et `createdAt`.
    - Ne pas introduire de recherche ou de système de brouillons dans ce lot sans nécessité démontrée.
 
 ## Garde-fous et tests requis
