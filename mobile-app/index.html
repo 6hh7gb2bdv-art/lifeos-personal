@@ -3059,7 +3059,9 @@ if(storageRecoveryNotice){
 }
 $("activeGoalsTab").onclick=()=>{goalView="active";$("activeGoalsTab").classList.add("active");$("completedGoalsTab").classList.remove("active");render()};$("completedGoalsTab").onclick=()=>{goalView="completed";$("completedGoalsTab").classList.add("active");$("activeGoalsTab").classList.remove("active");render()};
 data.tasks.forEach(t=>{if(!t.createdAt)t.createdAt=Date.now();if(t.done&&!t.completedAt)t.completedAt=t.createdAt});
-if(applyMissedDeadlines()||archiveCompletedSavings())save();
+const deadlineMigrationChanged=applyMissedDeadlines();
+const savingsMigrationChanged=archiveCompletedSavings();
+if(deadlineMigrationChanged||savingsMigrationChanged)save();
 render();
 (function openTelegramItem(){
  const params=new URLSearchParams(location.search);
