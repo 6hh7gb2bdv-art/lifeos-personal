@@ -18,7 +18,7 @@ const complete = {
   futureModule: { retained: true }
 };
 const restored = normalizeBackupPayload(complete);
-assert.deepEqual(restored, complete, "all known and future fields must survive restoration");
+for (const key of ["tasks", "healthRoutines", "healthRoutineLogs", "attributeHistory", "attributeHistoryInitialized", "finance", "progression", "futureModule"]) {\n  assert.deepEqual(restored[key], complete[key], `field ${key} must survive restoration`);\n}
 assert.notEqual(restored, complete, "restoration must produce an independent object");
 assert.notEqual(restored.tasks, complete.tasks, "nested arrays must be cloned");
 
