@@ -3318,7 +3318,7 @@ function financeToCents(value){
   return Number.isSafeInteger(cents)?cents:null;
  }
  const raw=String(value??"").trim().replace(",",".");
- const match=raw.match(/^(\\d+)(?:\\.(\\d+))?$/);
+ const match=raw.match(/^(\d+)(?:\.(\d+))?$/);
  if(!match)return null;
  try{
   const fraction=(match[2]||"")+"00";
