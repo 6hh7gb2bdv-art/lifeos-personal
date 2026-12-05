@@ -2248,7 +2248,7 @@ async function applyCloudSnapshot(cloudData,updatedAt){
  const nextData=normalizeCloudState(cloudData),snapshotTime=localUpdatedAt,localSnapshot=JSON.parse(JSON.stringify(data));
  if(cloudStateHasData(localSnapshot)&&JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
   await createLocalRestorePoint("avant remplacement par le cloud",localSnapshot);
-  if(localUpdatedAt!==snapshotTime)throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
+  if(localUpdatedAt!==snapshotTime||JSON.stringify(data)!==JSON.stringify(localSnapshot))throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
  }
  localStorage.setItem(KEY,JSON.stringify(nextData));
  data=nextData;
