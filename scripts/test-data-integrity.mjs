@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync("mobile-app/index.html", "utf8");
 const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*?\n\}/);
 assert.ok(match, "normalizeBackupPayload must exist in the application source");
-const normalizeBackupPayload = new Function(match[0] + "; return normalizeBackupPayload;")();
+const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + match[0] + "; return normalizeBackupPayload;")();
 
 const complete = {
   tasks: [{ id: "task-1" }],
