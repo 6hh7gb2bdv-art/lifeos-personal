@@ -2028,6 +2028,7 @@ try{
  }else{storageWriteBlocked=true;storageRecoveryNotice="Le stockage local est inaccessible. Vérifie les réglages du navigateur avant de continuer."}
 }
 let startupMigrationChanged=false;
+if(normalizeJournalData(data))startupMigrationChanged=true;
 if(!Array.isArray(data.health)){data.health=[];startupMigrationChanged=true}
 if(normalizeHealthData(data))startupMigrationChanged=true;
 if(!Array.isArray(data.completedGoals)){data.completedGoals=[];startupMigrationChanged=true}
@@ -2239,6 +2240,7 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.healthGoals))state.healthGoals=[];
  if(!Array.isArray(state.healthTrackers))state.healthTrackers=[];
  normalizeHealthData(state);
+ normalizeJournalData(state);
  if(!state.healthRoutines||typeof state.healthRoutines!=="object")state.healthRoutines={};
  if(!state.healthRoutineLogs||typeof state.healthRoutineLogs!=="object"||Array.isArray(state.healthRoutineLogs))state.healthRoutineLogs={};
  if(!Array.isArray(state.attributeHistory))state.attributeHistory=[];
@@ -2679,7 +2681,13 @@ function bindTasks(){document.querySelectorAll("[data-check]").forEach(x=>x.onch
  if(!v)return;t.text=v.text.trim();t.area=v.area;t.priority=v.priority;t.deadline=v.deadline||null;t.time=v.time||null;t.difficulty=Number(v.difficulty);t.importance=Number(v.importance);t.minutes=Number(v.minutes);save();render();
 });}
 $("goalForm").onsubmit=e=>{e.preventDefault();let name=$("goalInput").value.trim();if(!name)return;const steps=$("goalSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).map((text,i)=>({id:Date.now()+i+Math.random(),text,done:false,difficulty:2,deadline:null}));const goal={id:Date.now()+Math.random(),name,area:$("area").value,deadline:$("goalDeadline").value||null,steps,progress:0,createdAt:Date.now()};const budgetCents=financeToCents($("goalBudget").value);if(budgetCents!==null&&budgetCents>0){const saving={id:Date.now()+Math.random(),name:"Budget — "+name,targetCents:budgetCents,currentCents:0,target:financeFromCents(budgetCents),current:0,deadline:goal.deadline,goalId:goal.id,xpEntries:[]};data.finance.savings.unshift(saving);goal.savingId=saving.id;}data.goals.unshift(goal);$("goalInput").value="";$("goalDeadline").value="";$("goalBudget").value="";$("goalSteps").value="";save();render()};
-$("journalForm").onsubmit=e=>{e.preventDefault();let body=$("note").value.trim();if(!body)return;data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:Date.now()});$("note").value="";save();render()};
+$("journalForm").onsubmit=e=>{
+ e.preventDefault();
+ const body=$("note").value.trim();if(!body)return;
+ const now=Date.now();
+ data.notes.unshift({id:Date.now()+Math.random(),body,date:new Date().toLocaleString("fr-FR"),createdAt:now,updatedAt:now});
+ $("note").value="";save();render();
+};
 function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
@@ -2739,7 +2747,18 @@ document.querySelectorAll("[data-goal-delete]").forEach(b=>b.onclick=()=>{const 
 if(currentPage==="health")renderHealth();
 if(currentPage==="finance")renderFinance();
 if(currentPage==="journal"){
-$("notes").innerHTML=data.notes.map((n,i)=>({n,i})).sort((a,b)=>(Number(b.n.createdAt)||0)-(Number(a.n.createdAt)||0)).map(({n,i})=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body)+'</p><div class="goal-actions"><button type="button" data-note-edit="'+i+'" aria-label="Modifier cette entrée" title="Modifier">✎</button><button type="button" data-note-delete="'+i+'" aria-label="Supprimer cette entrée" title="Supprimer">×</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{const n=data.notes[Number(b.dataset.noteEdit)];if(!n)return;const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;if(!body.trim()){alert("Une entrée ne peut pas être vide.");return}n.body=body.trim();save();render()});document.querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.noteDelete);if(!data.notes[i])return;if(confirm("Supprimer définitivement cette entrée du journal ?")){data.notes.splice(i,1);save();render()}});
+const entries=data.notes.filter(n=>n&&typeof n==="object"&&!Array.isArray(n)).slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+ $("notes").innerHTML=entries.map(n=>'<div class="card goal"><small>'+safe(n.date||"Date inconnue")+'</small><p class="entry">'+safe(n.body||"")+'</p><div class="goal-actions"><button type="button" data-note-edit="'+safe(String(n.id))+'" aria-label="Modifier cette entrée" title="Modifier">✎</button><button type="button" data-note-delete="'+safe(String(n.id))+'" aria-label="Supprimer cette entrée" title="Supprimer">×</button></div></div>').join("")||'<p class="muted">Aucune entrée dans le journal.</p>';
+ document.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=()=>{
+  const n=data.notes.find(entry=>entry&&typeof entry==="object"&&String(entry.id)===b.dataset.noteEdit);if(!n)return;
+  const body=prompt("Modifier cette entrée :",n.body);if(body===null)return;
+  if(!body.trim()){alert("Une entrée ne peut pas être vide.");return}
+  n.body=body.trim();n.updatedAt=Date.now();save();render();
+ });
+ document.querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=()=>{
+  const index=data.notes.findIndex(entry=>entry&&typeof entry==="object"&&String(entry.id)===b.dataset.noteDelete);if(index<0)return;
+  if(confirm("Supprimer définitivement cette entrée du journal ?")){data.notes.splice(index,1);save();render()}
+ });
 }
 }
 
@@ -2984,6 +3003,30 @@ $("sleepRoutineValidate").onclick=()=>{const day=routineToday(),log=routineLog(d
 document.querySelectorAll("[data-food-action]").forEach(b=>{let pressTimer=null,suppressClick=false,longPressFired=false;const adjustFood=(direction)=>{const log=routineLog(),key=b.dataset.foodAction,step=key==="waterLiters"?.25:1,field=key==="homeMeals"?"homeMealsTarget":key==="fruitVeg"?"fruitVegTarget":"waterLitersTarget",cap=direction>0?(Number(data.healthRoutines.food[field])||Infinity):Infinity;log.food[key]=direction>0?Math.min(cap,Math.round(((Number(log.food[key])||0)+step)*100)/100):Math.max(0,Math.round(((Number(log.food[key])||0)-step)*100)/100);routineApplyFoodXP(log);save();renderHealthRoutines();renderProgression()};b.onclick=()=>{if(suppressClick){suppressClick=false;return}adjustFood(1)};b.oncontextmenu=e=>{e.preventDefault();if(longPressFired)return;if(pressTimer){clearTimeout(pressTimer);pressTimer=null}adjustFood(-1)};b.onpointerdown=()=>{longPressFired=false;pressTimer=setTimeout(()=>{longPressFired=true;suppressClick=true;adjustFood(-1);pressTimer=null},650)};["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}))});
 $("foodRoutineBalanced").onchange=e=>{const log=routineLog();log.food.balanced=e.target.checked;routineApplyFoodXP(log);save();renderHealthRoutines();renderProgression()};
 $("sleepAnnualYear").onchange=e=>{sleepChartYear=Number(e.target.value)||new Date().getFullYear();renderSleepAnnualChart()};
+function normalizeJournalData(state){
+ if(!state||typeof state!=="object"||Array.isArray(state))return false;
+ let changed=false;
+ if(!Array.isArray(state.notes)){state.notes=[];return true}
+ const reserved=new Set(state.notes.filter(note=>note&&typeof note==="object"&&!Array.isArray(note)&&note.id!==null&&note.id!==undefined&&String(note.id).trim()).map(note=>String(note.id).trim()));
+ const used=new Set();
+ state.notes.forEach((note,index)=>{
+  if(!note||typeof note!=="object"||Array.isArray(note))return;
+  const currentId=note.id===null||note.id===undefined?"":String(note.id).trim();
+  if(!currentId||used.has(currentId)){
+   let candidate="legacy-note-"+index,suffix=0;
+   while(used.has(candidate)||reserved.has(candidate))candidate="legacy-note-"+index+"-"+(++suffix);
+   note.id=candidate;changed=true;
+  }
+  used.add(String(note.id));
+  if(typeof note.updatedAt!=="number"||!Number.isFinite(note.updatedAt)){
+   const createdAt=Number(note.createdAt),parsedDate=Date.parse(note.date||"");
+   note.updatedAt=Number.isFinite(createdAt)&&createdAt>0?createdAt:(Number.isFinite(parsedDate)?parsedDate:0);
+   changed=true;
+  }
+ });
+ return changed;
+}
+
 function healthStableValue(value){
  if(Array.isArray(value))return value.map(healthStableValue);
  if(value&&typeof value==="object"){
@@ -3347,6 +3390,7 @@ function normalizeBackupPayload(payload){
   if(restored[key]===undefined)restored[key]=[];
   else if(!Array.isArray(restored[key]))throw new Error("Le contenu « "+key+" » est invalide. Aucune donnée n’a été modifiée.");
  }
+ normalizeJournalData(restored);
  normalizeHealthData(restored);
  for(const key of ["progression","finance","healthRoutines","healthRoutineLogs"]){
   if(restored[key]===undefined||restored[key]===null){
