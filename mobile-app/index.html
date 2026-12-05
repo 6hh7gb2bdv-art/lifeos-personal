@@ -2140,7 +2140,7 @@ const ACCOUNT_USERNAME_KEY="ines-os-user-username-v1";
 const LOCAL_UPDATED_AT_KEY="ines-os-local-updated-at-v1";
 const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
-const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0;
+const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||Number(data.healthRoutines?.sleep?.targetHours)!==8||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
@@ -2201,6 +2201,9 @@ function cloudStateHasData(value){
  const arrays=["tasks","goals","completedGoals","habits","notes","health","healthGoals","healthTrackers","attributeHistory"];
  if(arrays.some(key=>Array.isArray(value[key])&&value[key].length>0))return true;
  if(Object.keys(value.healthRoutineLogs||{}).length>0)return true;
+ const sleepTarget=Number(value.healthRoutines?.sleep?.targetHours);
+ if(Number.isFinite(sleepTarget)&&sleepTarget!==8)return true;
+ if(Object.values(value.healthRoutines?.food||{}).some(target=>Number(target)>0))return true;
  const finance=value.finance||{};
  if(["transactions","savings","completedSavings"].some(key=>Array.isArray(finance[key])&&finance[key].length>0))return true;
  return Number(value.progression?.xp)>0||(value.progression?.events||[]).length>0;
