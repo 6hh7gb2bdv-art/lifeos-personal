@@ -32,3 +32,5 @@ jobs:
         run: node scripts/test-health-integrity.mjs
       - name: Test journal integrity helpers
         run: node scripts/test-journal-integrity.mjs
+      - name: Test bidirectional sync integrity
+        run: node scripts/test-sync-integrity.mjs
