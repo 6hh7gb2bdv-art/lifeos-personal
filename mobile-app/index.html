@@ -2181,7 +2181,9 @@ async function telegramSync(){
     continue;
    }
    if(known!==Number(remote.revision)){
-    if(telegramStableJSON({...local,baseRevision:undefined})!==telegramStableJSON({id:remote.id,type:remote.type,status:remote.status,scheduledAt:remote.scheduledAt||null,payload:remote.payload})){
+    const localComparable={id:local.id,type:local.type,status:local.status,scheduledAt:local.scheduledAt||null,payload:local.payload};
+    const remoteComparable={id:remote.id,type:remote.type,status:remote.status,scheduledAt:remote.scheduledAt||null,payload:remote.payload};
+    if(telegramStableJSON(localComparable)!==telegramStableJSON(remoteComparable)){
      conflicted.push(remote);
      remoteToApply.push(remote);
     }
