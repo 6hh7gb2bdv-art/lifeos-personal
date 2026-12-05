@@ -7,7 +7,18 @@ assert.match(html, /abandonedAt:t\.abandonedAt\|\|null/, "task abandonment must 
 assert.match(html, /status:t\.abandonedAt\?"CANCELLED"/, "abandoned tasks must not be sent as pending tasks");
 assert.match(html, /Object\.prototype\.hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
 assert.match(html, /const nextDeadline=input\.value\|\|null/, "calendar must allow clearing a source deadline");
-assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)\)"/, "compact editor actions must use a bounded two-column grid");
+assert.match(html, /display:"flex",flexWrap:"wrap",justifyContent:"flex-end"/, "compact editor actions must wrap and remain inside the dialog");
+assert.match(html, /setProperty\("flex","1 1 140px","important"\)/, "compact action buttons must share the available row width without fixed overflow");
+assert.match(html, /setProperty\("width","auto","important"\)/, "compact action buttons must not force a full parent width");
+
+assert.match(html, /const hasLocalRecords=\[[^\]]*data\.calendarEvents/, "calendar events must count as local account data");
+assert.match(html, /const arrays=\["tasks","goals","completedGoals","habits","calendarEvents"/, "cloud snapshots must recognize calendar events");
+assert.match(html, /if\(!Array\.isArray\(state\.calendarEvents\)\)state\.calendarEvents=\[\]/, "cloud snapshots must normalize the calendar event collection");
+assert.match(html, /const arrayKeys=\["tasks","goals","completedGoals","habits","calendarEvents"/, "backup restoration must validate and retain calendar events");
+assert.match(html, /const legacyKeys=\["tasks","goals","completedGoals","habits","calendarEvents"/, "event-only legacy backups must be recognized");
+assert.match(html, /const hasAbandonment=Object\.prototype\.hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
+assert.match(html, /task\.abandonedAt=abandonedAt/, "a remotely abandoned task must remain abandoned in local data");
+assert.match(html, /delete task\.abandonedAt/, "an explicit remote un-abandon marker must clear the local abandonment marker");
 const data={
  tasks:[
   {id:"a",text:"Action datée",deadline:"2026-12-01",time:"09:00",done:false},
