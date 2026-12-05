@@ -2132,7 +2132,7 @@ function telegramStableJSON(value){
 function applyTelegramItems(items){
  let changed=false;
  for(const item of items||[]){
-  if(!item||!item.id)continue;
+  if(!item||!item.id||item.status==="CANCELLED")continue;
   if(item.type==="task"){
    const task=data.tasks.find(entry=>String(entry.id)===String(item.id));
    if(!task)continue;
