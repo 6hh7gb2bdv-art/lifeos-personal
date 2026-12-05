@@ -1723,11 +1723,41 @@ nav button{flex:1 1 0!important;min-width:0!important}
 @media(min-width:431px){main{padding-left:19px!important;padding-right:19px!important}}
 
 
+
+/* UX correction — compact calendar cells and a direct Mon espace shortcut */
+.space-shortcut{
+ width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+ display:grid!important;place-items:center!important;padding:0!important;
+ border:1px solid var(--tab-border)!important;border-radius:50%!important;
+ background:var(--tab-soft)!important;color:var(--tab-accent)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 rgba(0,0,0,.45)!important;
+ font-size:25px!important;line-height:1!important;touch-action:manipulation;
+}
+.space-shortcut span{display:block;transform:translateY(-1px)}
+.space-preferences{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
+.space-preferences>div{min-width:0}.space-preferences .muted{margin:4px 0 0;font-size:11px}
+.space-preferences #sfxToggle{flex:0 0 auto;border-radius:999px;padding:10px 13px;min-width:74px}
+.calendar-grid .calendar-cell{
+ width:100%!important;height:auto!important;min-width:0!important;min-height:52px!important;
+ aspect-ratio:auto!important;padding:6px 3px!important;margin:0!important;
+ border:0!important;border-radius:8px!important;background:transparent!important;
+ box-shadow:none!important;outline:0!important;text-align:left!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+}
+.calendar-grid .calendar-cell.selected{
+ border:0!important;border-radius:8px!important;background:rgba(99,200,216,.11)!important;
+ box-shadow:none!important;color:var(--text-primary)!important;
+}
+.calendar-grid .calendar-cell.today .calendar-day-number{color:var(--tab-accent)!important;font-weight:850!important}
+.calendar-grid .calendar-cell.outside{opacity:.32!important}
+.calendar-grid .calendar-cell:focus-visible{outline:2px solid var(--tab-accent)!important;outline-offset:1px;border-radius:8px!important}
+.calendar-grid{gap:2px!important}
+@media(max-width:390px){.calendar-grid .calendar-cell{min-height:48px!important;padding:5px 2px!important}.calendar-grid .calendar-day-number{font-size:11px!important}.calendar-grid .calendar-dots{margin-top:6px!important}}
 </style>
 </head>
 <body data-page="home">
 <main>
-<header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="header-controls"><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div></header>
+<header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="header-controls"><button id="spaceShortcut" class="space-shortcut" type="button" aria-label="Ouvrir Mon espace" title="Mon espace"><span aria-hidden="true">◌</span></button></div></header>
 
 <section class="view active" id="home">
 <div class="progress-hero">
@@ -1941,6 +1971,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <section class="view" id="space">
 <h1 class="page-title">Mon <em>espace.</em></h1>
+<div class="card space-preferences"><div><strong>Préférences</strong><p class="muted">Réglages des effets sonores et retours tactiles.</p></div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div>
 <div class="section"><div class="eyebrow">PLANIFICATION ASSISTÉE</div><h2>Construire un projet avec l’IA</h2></div>
 <div class="card planner-card">
  <p class="muted">Décris ce que tu veux accomplir. INES-OS prépare un prompt contextualisé à copier dans ChatGPT. ChatGPT te questionnera, construira le plan et produira un JSON importable. Aucune API IA n’est utilisée.</p>
@@ -2620,6 +2651,7 @@ const save=()=>{
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
+$("spaceShortcut").onclick=()=>page("space");
 function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,time:details.time||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false});save();render()}
 function addAttributeEvent(id,domain,points,source,date=Date.now()){if(!domain||domain==="Personnel"||data.attributeHistory.some(e=>e.id===id))return;data.attributeHistory.push({id,domain,points:Math.max(0,Number(points)||0),source,date})}
 function awardTask(t){if(!t||t.xpAwarded)return;const reward=taskXP(t);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;t.xpAwarded=true;t.xpAwardedAmount=reward;addAttributeEvent("task-"+t.id,t.area,8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,"task",t.completedAt||Date.now());logXP("gain",reward,"Action terminée : "+t.text)}
