@@ -2465,8 +2465,8 @@ function dayHasCompletion(day){
 }
 function getCurrentStreak(){
  let cursor=localDay(),count=0;
- if(!dayHasCompletion(cursor)){const y=new Date();y.setDate(y.getDate()-1);cursor=localDay(y);if(!dayHasCompletion(cursor))return 0}
- while(dayHasCompletion(cursor)&&count<3660){count++;const d=new Date(cursor+"T12:00:00");d.setDate(d.getDate()-1);cursor=localDay(d)}
+ if(!dayHasCompletion(cursor)){const y=new Date(cursor+"T12:00:00Z");y.setUTCDate(y.getUTCDate()-1);cursor=parisCalendarDay(y);if(!dayHasCompletion(cursor))return 0}
+ while(dayHasCompletion(cursor)&&count<3660){count++;const d=new Date(cursor+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);cursor=parisCalendarDay(d)}
  return count;
 }
 function renderHero(){
