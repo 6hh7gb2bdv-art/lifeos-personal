@@ -557,7 +557,7 @@ async function handleAccountAPI(request, env, headers, url) {
       const updatedAt = accountTimestamp(body.updatedAt);
       if (!updatedAt) return accountError("Horodatage local invalide.", 400, headers);
 
-      if (updatedAt < session.updated_at) {
+      if (updatedAt <= session.updated_at) {
         await db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token).run();
         let cloudData;
         try { cloudData = JSON.parse(session.data_json || "{}"); } catch { cloudData = {}; }
@@ -565,8 +565,8 @@ async function handleAccountAPI(request, env, headers, url) {
       }
 
       const written = await db.batch([
-        db.prepare("UPDATE users SET data_json = ?, updated_at = ? WHERE id = ? AND updated_at <= ?")
-          .bind(dataJSON, updatedAt, session.user_id, updatedAt),
+        db.prepare("UPDATE users SET data_json = ?, updated_at = ? WHERE id = ? AND updated_at = ?")
+          .bind(dataJSON, updatedAt, session.user_id, session.updated_at),
         db.prepare("UPDATE sessions SET expires_at = ? WHERE token = ?").bind(expiresAt, token)
       ]);
       const changes = written[0]?.meta?.changes;
