@@ -8,7 +8,9 @@ const financeHelpers = html.match(/function financeMaxCents\(\)\{[\s\S]*?(?=func
 assert.ok(financeHelpers, "integer-cent finance helpers must exist");
 const healthHelpers = html.match(/function healthStableValue\(value\)[\s\S]*?(?=function renderHealthGoals\(\)\s*\{)/);
 assert.ok(healthHelpers, "health integrity helpers must exist");
-const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + financeHelpers[0] + ";" + healthHelpers[0] + ";" + match[0] + "; return normalizeBackupPayload;")();
+const journalHelpers = html.match(/function normalizeJournalData\(state\)[\s\S]*?(?=function healthStableValue\(value\)\s*\{)/);
+assert.ok(journalHelpers, "journal integrity helpers must exist");
+const normalizeBackupPayload = new Function("function parisCalendarDay(){return '2026-12-05'};" + financeHelpers[0] + ";" + healthHelpers[0] + ";" + journalHelpers[0] + ";" + match[0] + "; return normalizeBackupPayload;")();
 
 const complete = {
   tasks: [{ id: "task-1" }],
