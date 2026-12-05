@@ -4,7 +4,8 @@ const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./calendar-core.mjs"
 ];
 
 self.addEventListener("install", event => {
