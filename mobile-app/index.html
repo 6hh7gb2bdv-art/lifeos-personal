@@ -3022,6 +3022,11 @@ function normalizeHealthData(state){
 }
 function healthNumber(v){if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null}
 function healthGoalDirection(g){return g?.direction==="decrease"?"decrease":"increase"}
+function healthGoalDirectionMatches(g){
+ const start=healthNumber(g?.start),target=healthNumber(g?.target);
+ if(start===null||target===null||start===target)return true;
+ return healthGoalDirection(g)==="decrease"?target<start:target>start;
+}
 function healthGoalIsAchieved(g){
  const target=healthNumber(g?.target),current=healthNumber(g?.current);
  if(target===null||current===null)return false;
@@ -3099,9 +3104,11 @@ function renderHealthGoals(){
   if(target.cancelled||Number.isNaN(target.value))return;
   const current=healthPromptNumber("Valeur actuelle (laisser vide pour aucune) :",g.current);
   if(current.cancelled||Number.isNaN(current.value))return;
+  const nextDirection=["decrease","diminuer","baisse"].includes(normalizedDirection)?"decrease":"increase";
+  if(start.value!==null&&target.value!==null&&start.value!==target.value&&((nextDirection==="increase"&&target.value<start.value)||(nextDirection==="decrease"&&target.value>start.value))){alert("La cible doit être supérieure au départ pour une progression croissante, ou inférieure pour une progression décroissante.");return}
   const previousCurrent=g.current;
   g.name=n.trim();g.description=d.trim();
-  g.direction=["decrease","diminuer","baisse"].includes(normalizedDirection)?"decrease":"increase";
+  g.direction=nextDirection;
   g.start=start.value;g.target=target.value;g.current=current.value;
   if(g.current!==previousCurrent&&g.current!==null){if(!Array.isArray(g.history))g.history=[];g.history.push({value:g.current,date:Date.now(),source:"manual-edit"})}
   healthGoalReconcileXP(g,"Révision de l’objectif Santé : "+g.name);
@@ -3128,7 +3135,7 @@ $("healthGoalForm").onsubmit=e=>{
  const start=$("healthGoalStart").value===""?null:Number($("healthGoalStart").value),target=$("healthGoalTarget").value===""?null:Number($("healthGoalTarget").value);
  if((start!==null&&!Number.isFinite(start))||(target!==null&&!Number.isFinite(target))){alert("Les valeurs initiale et cible doivent être numériques.");return}
  const direction=$("healthGoalDirection").value==="decrease"?"decrease":"increase";
- if(start!==null&&target!==null&&start!==target&&((direction==="increase"&&target<start)||(direction==="decrease"&&target>start))){if(!confirm("La cible est opposée à la direction choisie. Conserver cette configuration ?"))return}
+ if(start!==null&&target!==null&&start!==target&&((direction==="increase"&&target<start)||(direction==="decrease"&&target>start))){alert("La cible doit être supérieure au départ pour une progression croissante, ou inférieure pour une progression décroissante.");return}
  data.healthGoals.unshift({id:Date.now()+Math.random(),name,category:$("healthGoalCategory").value,unit:$("healthGoalUnit").value.trim(),direction,start,target,current:start,deadline:$("healthGoalDeadline").value||null,description:$("healthGoalDescription").value.trim(),createdAt:Date.now(),history:start===null?[]:[{value:start,date:Date.now(),source:"baseline"}]});
  e.target.reset();save();renderHealthGoals();
 };
