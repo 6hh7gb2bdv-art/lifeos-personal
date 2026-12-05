@@ -1733,7 +1733,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 0 rgba(0,0,0,.45)!important;
  font-size:25px!important;line-height:1!important;touch-action:manipulation;
 }
-.space-shortcut span{display:block;transform:translateY(-1px)}
+.space-shortcut span{display:block;transform:translateY(-2px);line-height:1}
 .space-preferences{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px}
 .space-preferences>div{min-width:0}.space-preferences .muted{margin:4px 0 0;font-size:11px}
 .space-preferences #sfxToggle{flex:0 0 auto;border-radius:999px;padding:10px 13px;min-width:74px}
@@ -1752,6 +1752,10 @@ nav button{flex:1 1 0!important;min-width:0!important}
 .calendar-grid .calendar-cell.outside{opacity:.32!important}
 .calendar-grid .calendar-cell:focus-visible{outline:2px solid var(--tab-accent)!important;outline-offset:1px;border-radius:8px!important}
 .calendar-grid{gap:2px!important}
+.calendar-grid .calendar-cell,.calendar-grid .calendar-cell.selected{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:8px!important}
+.calendar-grid .calendar-cell::before,.calendar-grid .calendar-cell::after{content:none!important;display:none!important}
+.calendar-grid .calendar-dots{display:flex!important;flex-wrap:wrap!important;gap:3px!important;min-height:5px!important}
+.calendar-grid .calendar-dot{display:block!important;width:5px!important;height:5px!important;min-width:5px!important;min-height:5px!important;border-radius:50%!important;flex:0 0 5px!important}
 @media(max-width:390px){.calendar-grid .calendar-cell{min-height:48px!important;padding:5px 2px!important}.calendar-grid .calendar-day-number{font-size:11px!important}.calendar-grid .calendar-dots{margin-top:6px!important}}
 </style>
 </head>
@@ -1833,7 +1837,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
  <div class="calendar-switch"><button type="button" class="active" id="calendarTab">Calendrier</button><button type="button" id="weeklyResetTab">Weekly Reset</button></div>
  <div id="calendarPanel" class="calendar-panel">
   <div class="calendar-toolbar"><button type="button" id="calendarPrev" aria-label="Période précédente">‹</button><strong id="calendarPeriodLabel"></strong><button type="button" id="calendarNext" aria-label="Période suivante">›</button></div>
-  <div class="calendar-switch"><button type="button" id="calendarWeekMode">Semaine</button><button type="button" class="active" id="calendarMonthMode">Mois</button></div>
+  <div class="calendar-switch"><button type="button" class="active" id="calendarWeekMode">Semaine</button><button type="button" id="calendarMonthMode">Mois</button></div>
   <div class="calendar-scope" id="calendarScope">
    <button type="button" class="active" data-calendar-scope="calendar">Calendrier</button>
    <button type="button" data-calendar-scope="today">Aujourd’hui</button>
@@ -1971,7 +1975,6 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <section class="view" id="space">
 <h1 class="page-title">Mon <em>espace.</em></h1>
-<div class="card space-preferences"><div><strong>Préférences</strong><p class="muted">Réglages des effets sonores et retours tactiles.</p></div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div>
 <div class="section"><div class="eyebrow">PLANIFICATION ASSISTÉE</div><h2>Construire un projet avec l’IA</h2></div>
 <div class="card planner-card">
  <p class="muted">Décris ce que tu veux accomplir. INES-OS prépare un prompt contextualisé à copier dans ChatGPT. ChatGPT te questionnera, construira le plan et produira un JSON importable. Aucune API IA n’est utilisée.</p>
@@ -2082,6 +2085,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <strong>Où sont stockées tes données ?</strong>
 <p class="muted">Sans compte connecté, INES-OS conserve les données dans le stockage local de ce navigateur. Avec un compte connecté, une copie complète est synchronisée dans le cloud par instantanés horodatés ; les modifications ne sont pas fusionnées champ par champ. Le stockage local reste la copie de travail de l’appareil. Conserve une sauvegarde JSON indépendante avant de changer de navigateur, d’effacer les données de Safari ou de changer d’iPhone.</p>
 </div>
+<div class="card space-preferences" style="margin-top:12px"><div><strong>Préférences</strong><p class="muted">Réglages des effets sonores et retours tactiles.</p></div><button id="sfxToggle" class="sfx-toggle" type="button" aria-pressed="true" aria-label="Désactiver les effets sonores">SFX ON</button></div>
 </section>
 </main>
 
@@ -2090,7 +2094,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <button data-page="calendar" aria-label="Calendrier"><b>▦</b></button>
 <button data-page="work" aria-label="Actions"><b>☷</b></button>
 <button data-page="journal" aria-label="Journal"><b>▤</b></button>
-<button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button><button data-page="space" aria-label="Espace"><b>◌</b></button>
+<button data-page="health" aria-label="Santé"><b>♡</b></button><button data-page="finance" aria-label="Finance"><b>€</b></button>
 </nav>
 
 <script src="./calendar-loader.js" defer></script>
@@ -2893,7 +2897,7 @@ $("journalForm").onsubmit=e=>{
  }
 };
 
-let calendarMode="month",calendarSubView="calendar",calendarScope="calendar",calendarCursor=localDay(),calendarSelectedDate=localDay(),weeklyCursor=localDay();
+let calendarMode="week",calendarSubView="calendar",calendarScope="calendar",calendarCursor=localDay(),calendarSelectedDate=localDay(),weeklyCursor=localDay();
 function calendarCore(){return window.INESCalendarCore||null}
 function calendarEntryMarkup(item,withMove=true){
  const dateLabel=item.startDate?(item.startDate===item.endDate?new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"Du "+new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR")+" au "+new Date(item.endDate+"T12:00:00Z").toLocaleDateString("fr-FR")):"Sans échéance";
@@ -2938,6 +2942,13 @@ function bindCalendarMoves(){
 function renderCalendarList(items,title,withMove=true){
  return '<div class="calendar-list-section"><h3>'+safe(title)+' · '+items.length+'</h3>'+(items.length?items.map(item=>calendarEntryMarkup(item,withMove)).join(""):'<div class="calendar-empty">Aucun élément dans cette catégorie.</div>')+'</div>';
 }
+function calendarDotColor(item){
+ const area=String(item.area||"").toLocaleLowerCase("fr-FR");
+ const colors={"personnel":"#00D4FF","santé":"#36D6A0","travail":"#38BDF8","création":"#F08BB4","relations":"#A99BFF","finances":"#F5B84B","apprentissage":"#B49AFF"};
+ if(colors[area])return colors[area];
+ const sourceColors={goal:"#F5B84B",step:"#F08BB4",habit:"#36D6A0",event:"#A99BFF",task:"#00D4FF"};
+ return sourceColors[item.source]||"#00D4FF";
+}
 function renderCalendarGrid(){
  const core=calendarCore();if(!core)return;
  const cursor=calendarCursor,base=calendarMode==="week"?core.weekStart(cursor):core.weekStart(cursor.slice(0,7)+"-01");
@@ -2952,7 +2963,7 @@ function renderCalendarGrid(){
  const cells=rangeDays.map(day=>{
   const dayItems=items.filter(item=>item.startDate<=day&&item.endDate>=day);
   const outside=day.slice(0,7)!==cursor.slice(0,7)&&calendarMode==="month";
-  return '<button type="button" class="calendar-cell '+(outside?"outside ":"")+(day===calendarSelectedDate?"selected ":"")+(day===localDay()?"today":"")+'" data-calendar-day="'+day+'"><span class="calendar-day-number">'+Number(day.slice(8,10))+'</span><span class="calendar-dots">'+dayItems.slice(0,7).map(item=>'<i class="calendar-dot '+(item.source==="goal"?"goal":item.source==="habit"?"habit":item.source==="event"?"event":item.source==="step"?"step":"")+'"></i>').join("")+'</span></button>';
+  return '<button type="button" class="calendar-cell '+(outside?"outside ":"")+(day===calendarSelectedDate?"selected ":"")+(day===localDay()?"today":"")+'" data-calendar-day="'+day+'"><span class="calendar-day-number">'+Number(day.slice(8,10))+'</span><span class="calendar-dots">'+dayItems.slice(0,7).map(item=>'<i class="calendar-dot" style="background:'+calendarDotColor(item)+'" aria-hidden="true"></i>').join("")+'</span></button>';
  }).join("");
  $("calendarGrid").innerHTML=header+cells+'</div>';
  $("calendarSelected").innerHTML=renderCalendarList(items.filter(item=>item.startDate<=calendarSelectedDate&&item.endDate>=calendarSelectedDate),"Le "+new Date(calendarSelectedDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
