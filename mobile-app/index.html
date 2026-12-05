@@ -2176,7 +2176,7 @@ const TELEGRAM_ACCOUNT_KEY="ines-os-telegram-account-v1";
 const TELEGRAM_SYNC_REVISIONS_KEY=KEY+"-telegram-sync-revisions-v1";
 function telegramItems(){
  const today=parisCalendarDay();
- const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null}}));
+ const tasks=data.tasks.map(t=>({id:String(t.id),type:"task",status:t.abandonedAt?"CANCELLED":t.done?"DONE":"PENDING",scheduledAt:t.deadline||null,payload:{text:t.text,area:t.area||"Personnel",priority:t.priority||"normal",difficulty:t.difficulty||2,importance:t.importance||2,minutes:t.minutes||30,deadline:t.deadline||null,completedAt:t.completedAt||null,abandonedAt:t.abandonedAt||null}}));
  const habits=data.habits.map(h=>{const id="habit-"+String(h.id)+"-"+today;return {id,type:"habit",status:Array.isArray(h.logs)&&h.logs.includes(today)?"DONE":"PENDING",scheduledAt:h.time?today+"T"+h.time+":00":today+"T09:00:00",payload:{name:h.name,area:h.area||h.domain||"Personnel",time:h.time||null,day:today}}});
  return tasks.concat(habits);
 }
@@ -2188,7 +2188,7 @@ function telegramStableJSON(value){
 function applyTelegramItems(items){
  let changed=false;
  for(const item of items||[]){
-  if(!item||!item.id||item.status==="CANCELLED")continue;
+  if(!item||!item.id||(item.status==="CANCELLED"&&item.type!=="task"))continue;
   if(item.type==="task"){
    const task=data.tasks.find(entry=>String(entry.id)===String(item.id));
    if(!task)continue;
@@ -2771,10 +2771,10 @@ async function inesEditRecord(title,fields,options={}){
    }
    controls[field.name]=control;wrap.append(caption,control);form.append(wrap);
   });
-  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginTop:"18px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"wrap",gap:"10px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});}
+  const actions=document.createElement("div");Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px",marginTop:"18px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});if(options.compactActions){panel.dataset.editorVariant="compact-goal";Object.assign(actions.style,{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",justifyContent:"stretch",alignItems:"stretch",gap:"10px",gridColumn:"1 / -1",width:"100%",minWidth:"0",boxSizing:"border-box"});}
   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Annuler";
   const submit=document.createElement("button");submit.type="submit";submit.textContent="Enregistrer";
-  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","0 1 auto","important");b.style.setProperty("width","auto","important");b.style.setProperty("min-width","0","important");b.style.setProperty("max-width","100%","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
+  [cancel,submit].forEach(b=>Object.assign(b.style,{minWidth:"0",minHeight:"48px",boxSizing:"border-box",borderRadius:"13px",padding:"10px",fontSize:"15px",fontWeight:"700",fontFamily:"inherit",border:"1px solid rgba(255,255,255,.13)",background:"#1b2945",color:"#f8fafc"}));if(options.compactActions){[cancel,submit].forEach(b=>{b.style.setProperty("flex","none","important");b.style.setProperty("width","100%","important");b.style.setProperty("min-width","0","important");b.style.setProperty("max-width","100%","important");b.style.setProperty("min-height","44px","important");b.style.setProperty("height","44px","important");b.style.setProperty("padding","0 16px","important");b.style.setProperty("white-space","nowrap","important");b.style.setProperty("word-break","keep-all","important");b.style.setProperty("font-size","14px","important");b.style.setProperty("line-height","1","important");b.style.setProperty("border-radius","22px","important");});}
   Object.assign(submit.style,{background:"rgba(0,210,255,.13)",borderColor:"rgba(0,210,255,.42)",color:"#55d5f5"});
   actions.append(cancel,submit);form.append(actions);panel.append(heading,form);overlay.append(panel);document.body.append(overlay);
   let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.remove();resolve(value)};
@@ -2858,7 +2858,7 @@ function calendarEntryMarkup(item,withMove=true){
  const dateLabel=item.startDate?(item.startDate===item.endDate?new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"Du "+new Date(item.startDate+"T12:00:00Z").toLocaleDateString("fr-FR")+" au "+new Date(item.endDate+"T12:00:00Z").toLocaleDateString("fr-FR")):"Sans échéance";
  const meta=[item.type,item.time||null,dateLabel,item.context||null,item.done?"Réalisé":null,item.abandoned?"Abandonnée":null].filter(Boolean).join(" · ");
  let control="";
- if(withMove&&["task","goal","step"].includes(item.source))control='<div class="calendar-entry-controls"><label class="stat">Déplacer l’échéance</label><input type="date" data-calendar-move="'+safe(item.source)+'|'+safe(String(item.sourceId))+'|'+safe(String(item.stepId??""))+'" value="'+safe(item.startDate||"")+'" aria-label="Nouvelle échéance"></div>';
+ if(withMove&&!item.done&&["task","goal","step"].includes(item.source))control='<div class="calendar-entry-controls"><label class="stat">Déplacer l’échéance</label><input type="date" data-calendar-move="'+safe(item.source)+'|'+safe(String(item.sourceId))+'|'+safe(String(item.stepId??""))+'" value="'+safe(item.startDate||"")+'" aria-label="Nouvelle échéance"></div>';
  if(item.source==="event")control='<div class="calendar-entry-controls"><button type="button" class="calendar-action" data-calendar-event-edit="'+safe(String(item.sourceId))+'">Modifier l’événement</button></div>';
  if(item.source==="habit")control='<div class="calendar-entry-meta">Récurrent · selon les jours définis dans Routine</div>';
  return '<div class="calendar-entry"><div class="calendar-item-head"><span class="calendar-entry-title">'+safe(item.title)+'</span><span class="stat">'+(item.done?"Fait":"")+'</span></div><div class="calendar-entry-meta">'+safe(meta)+'</div>'+control+'</div>';
@@ -2873,10 +2873,12 @@ function calendarSource(source,id,stepId){
 function bindCalendarMoves(){
  document.querySelectorAll("[data-calendar-move]").forEach(input=>input.onchange=()=>{
   const [source,id,stepId]=input.dataset.calendarMove.split("|"),item=calendarSource(source,id,stepId);
-  if(!item||!input.value)return;
-  if(source==="task"){if(item.done||item.abandonedAt)return;item.deadline=input.value}
-  else if(source==="goal"){if(item.completedAt)return;item.deadline=input.value}
-  else if(source==="step"){if(item.done)return;item.deadline=input.value}
+  if(!item)return;
+  const nextDeadline=input.value||null;
+  if(nextDeadline&&!calendarCore().validDay(nextDeadline))return;
+  if(source==="task"){if(item.done||item.abandonedAt)return;item.deadline=nextDeadline}
+  else if(source==="goal"){if(item.completedAt)return;item.deadline=nextDeadline}
+  else if(source==="step"){if(item.done)return;item.deadline=nextDeadline}
   save();renderCalendarPage();
  });
  document.querySelectorAll("[data-calendar-event-edit]").forEach(button=>button.onclick=async()=>{
