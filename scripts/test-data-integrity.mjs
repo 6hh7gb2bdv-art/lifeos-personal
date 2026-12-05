@@ -39,4 +39,23 @@ for (const invalid of [null, [], { tasks: "not-an-array" }, { attributeHistory: 
   assert.throws(() => normalizeBackupPayload(invalid), "invalid backup structures must be rejected");
 }
 
-console.log("Data integrity tests passed: backup preservation, legacy defaults, and invalid-shape rejection.");
+
+const worker = readFileSync("telegram-backend/src/index.js", "utf8");
+assert.match(worker, /if \(updatedAt <= session\.updated_at\)/, "cloud writes with stale or equal timestamps must be rejected");
+assert.match(worker, /WHERE id = \? AND updated_at = \?/ , "cloud writes must compare-and-swap against the observed server revision");
+
+assert.match(html, /function preserveCloudConflict\(/, "local cloud-conflict snapshots must be preserved");
+assert.match(html, /function exportCloudConflict\(/, "preserved cloud-conflict snapshots must be exportable");
+assert.match(html, /function save\(\)=>\s*\{[\s\S]*?catch\(error\)/, "local save failures must be handled");
+assert.doesNotMatch(html, /function render\(\)\s*\{\s*applyMissedDeadlines\(/, "deadline penalties must not run inside render");
+assert.doesNotMatch(html, /function renderFinance\(\)\s*\{\s*archiveCompletedSavings\(/, "completed savings must not be archived inside render");
+assert.match(html, /function localDay\(d=new Date\(\)\)\{return parisCalendarDay\(d\)\}/, "calendar day calculations must use Europe/Paris");
+assert.match(html, /new Date\(day\+"T12:00:00Z"\)\.getUTCDay\(\)/, "habit weekdays must not depend on device timezone");
+
+const dateHelpers = html.match(/function localDay\(d=new Date\(\)\)\{[^\n]+\}\nfunction parisCalendarDay\(d=new Date\(\)\)\{[^\n]+\}/);
+assert.ok(dateHelpers, "Paris calendar helpers must be available");
+const getParisDay = new Function(dateHelpers[0] + "; return localDay;")();
+assert.equal(getParisDay(new Date("2026-12-04T23:30:00.000Z")), "2026-12-05", "Paris midnight boundary must use the Paris calendar date");
+assert.equal(getParisDay(new Date("2026-12-05T00:30:00.000Z")), "2026-12-05", "UTC and Paris date boundary must not split one Paris day");
+
+console.log("Data integrity tests passed: backups, cloud CAS, local writes, render purity, and Paris calendar.");
