@@ -2,7 +2,7 @@ assert.match(html, /abandonedAt:t\.abandonedAt\|\|null/, "task abandonment must 
 assert.match(html, /status:t\.abandonedAt\?"CANCELLED"/, "abandoned tasks must not be sent as pending tasks");
 assert.match(html, /hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
 assert.match(html, /const nextDeadline=input\.value\|\|null/, "calendar must allow clearing a source deadline");
-assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)"\)/, "compact editor actions must use a bounded two-column grid");
+assert.match(html, /gridTemplateColumns:"repeat\(2,minmax\(0,1fr\)\)"/, "compact editor actions must use a bounded two-column grid");
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as c from "../mobile-app/calendar-core.mjs";
