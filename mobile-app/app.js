@@ -929,13 +929,13 @@ window.addEventListener("ines-calendar-ready",()=>{if(currentPage==="calendar")r
 
 function isHomeTaskVisibleToday(task,today){
  if(!task||task.done||task.abandonedAt)return false;
- const deadline=typeof task.deadline==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(task.deadline)?task.deadline:null;
+ const deadline=typeof task.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(task.deadline)?task.deadline:null;
  return !deadline||deadline<=today;
 }
 function isHomeGoalStepVisibleToday(goal,step,today){
  if(!goal||!step||step.done)return false;
- const stepDeadline=typeof step.deadline==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(step.deadline)?step.deadline:null;
- const goalDeadline=typeof goal.deadline==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(goal.deadline)?goal.deadline:null;
+ const stepDeadline=typeof step.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(step.deadline)?step.deadline:null;
+ const goalDeadline=typeof goal.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(goal.deadline)?goal.deadline:null;
  const deadline=stepDeadline||goalDeadline;
  return !!deadline&&deadline<=today;
 }
@@ -1740,7 +1740,7 @@ render();
  const params=new URLSearchParams(location.search);
  const taskId=params.get("openTask"),habitValue=params.get("openHabit");
  if(!taskId&&!habitValue)return;
- const habitId=habitValue?habitValue.replace(/^habit-/,"").replace(/-\\d{4}-\\d{2}-\\d{2}$/,""):null;
+ const habitId=habitValue?habitValue.replace(/^habit-/,"").replace(/-\d{4}-\d{2}-\d{2}$/,""):null;
  const targetPage="work";
  if(currentPage!==targetPage)page(targetPage);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
