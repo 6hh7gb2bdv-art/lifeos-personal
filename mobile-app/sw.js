@@ -1,4 +1,4 @@
-const CACHE = "ines-os-cloud-account-v5";
+const CACHE = "ines-os-cloud-account-v6";
 
 const FILES = [
   "./",

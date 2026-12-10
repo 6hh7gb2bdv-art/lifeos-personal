@@ -927,6 +927,18 @@ $("weeklyNext").onclick=()=>{const core=calendarCore();weeklyCursor=core.addDays
 $("calendarEventForm").onsubmit=e=>{e.preventDefault();const title=$("calendarEventTitle").value.trim(),startDate=$("calendarEventStart").value,endDate=$("calendarEventEnd").value||startDate,time=$("calendarEventTime").value||null;if(!title||!calendarCore()?.validDay(startDate)||!calendarCore()?.validDay(endDate)||endDate<startDate){alert("Vérifie le titre et les dates de l’événement.");return}if(!Array.isArray(data.calendarEvents))data.calendarEvents=[];data.calendarEvents.unshift({id:Date.now()+Math.random(),title,startDate,endDate,time,createdAt:Date.now()});save();$("calendarEventTitle").value="";$("calendarEventStart").value="";$("calendarEventEnd").value="";$("calendarEventTime").value="";calendarSelectedDate=startDate;calendarCursor=startDate;calendarScope="calendar";calendarSubView="calendar";renderCalendarPage()};
 window.addEventListener("ines-calendar-ready",()=>{if(currentPage==="calendar")renderCalendarPage()});
 
+function isHomeTaskVisibleToday(task,today){
+ if(!task||task.done||task.abandonedAt)return false;
+ const deadline=typeof task.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(task.deadline)?task.deadline:null;
+ return !deadline||deadline<=today;
+}
+function isHomeGoalStepVisibleToday(goal,step,today){
+ if(!goal||!step||step.done)return false;
+ const stepDeadline=typeof step.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(step.deadline)?step.deadline:null;
+ const goalDeadline=typeof goal.deadline==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(goal.deadline)?goal.deadline:null;
+ const deadline=stepDeadline||goalDeadline;
+ return !!deadline&&deadline<=today;
+}
 function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
@@ -934,10 +946,10 @@ if(currentPage==="calendar")renderCalendarPage();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
 renderProgression();
 if(currentPage==="home"){
-const openTasks=data.tasks.filter(t=>!t.done&&!t.abandonedAt).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
-const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>!x.s.done));
+const today=parisCalendarDay();const openTasks=data.tasks.filter(t=>isHomeTaskVisibleToday(t,today)).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
+const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>isHomeGoalStepVisibleToday(x.g,x.s,today)));
 const taskMarkup=openTasks.map(taskHTML).join("");
-const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const remaining=s.deadline?deadlineMetrics(s.createdAt||g.createdAt,s.deadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div><button class="delete" type="button" data-home-step-edit="'+gi+':'+si+'" aria-label="Modifier l’étape">✎</button></div>'}).join("");
+const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const stepDeadline=s.deadline||g.deadline;const remaining=stepDeadline?deadlineMetrics(s.createdAt||g.createdAt,stepDeadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div><button class="delete" type="button" data-home-step-edit="'+gi+':'+si+'" aria-label="Modifier l’étape">✎</button></div>'}).join("");
 $("homeTasks").innerHTML=(taskMarkup+milestoneMarkup)?'<div class="home-priority-scroll" aria-label="Toutes les actions et étapes à réaliser">'+taskMarkup+milestoneMarkup+'</div>':'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
 bindTasks();
 document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){toggleGoalStep(g,g.steps[si],x.checked);save();render()}});
@@ -1728,7 +1740,7 @@ render();
  const params=new URLSearchParams(location.search);
  const taskId=params.get("openTask"),habitValue=params.get("openHabit");
  if(!taskId&&!habitValue)return;
- const habitId=habitValue?habitValue.replace(/^habit-/,"").replace(/-\\d{4}-\\d{2}-\\d{2}$/,""):null;
+ const habitId=habitValue?habitValue.replace(/^habit-/,"").replace(/-\d{4}-\d{2}-\d{2}$/,""):null;
  const targetPage="work";
  if(currentPage!==targetPage)page(targetPage);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
