@@ -10,12 +10,11 @@ function extractFunction(name){
  return match[0];
 }
 const sandbox={};
-runInNewContext(
- extractFunction("isHomeTaskVisibleToday")+"\\n"+
- extractFunction("isHomeGoalStepVisibleToday")+"\\n"+
- "globalThis.taskVisible=isHomeTaskVisibleToday;globalThis.stepVisible=isHomeGoalStepVisibleToday;",
- sandbox
-);
+runInNewContext([
+ extractFunction("isHomeTaskVisibleToday"),
+ extractFunction("isHomeGoalStepVisibleToday"),
+ "globalThis.taskVisible=isHomeTaskVisibleToday;globalThis.stepVisible=isHomeGoalStepVisibleToday;"
+].join(String.fromCharCode(10)),sandbox);
 const {taskVisible,stepVisible}=sandbox;
 
 test("les actions sans échéance restent visibles comme actions non planifiées",()=>{
