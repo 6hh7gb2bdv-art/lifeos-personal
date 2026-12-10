@@ -33,7 +33,7 @@ assert.equal(syncItemDiffers(current, { type: "task", status: "DONE", payloadJSO
 
 
 const worker = readFileSync("telegram-backend/src/index.js", "utf8");
-const app = readFileSync("mobile-app/index.html", "utf8");
+const app = readFileSync("mobile-app/index.html", "utf8") + "\n" + readFileSync("mobile-app/app.js", "utf8");
 assert.match(worker, /SELECT id, item_type, payload_json, status, scheduled_at, revision, updated_at FROM sync_items WHERE account_id = \? AND id = \?/);
 assert.match(worker, /AND revision = \?/ , "updates must use compare-and-swap on the expected item revision");
 assert.match(worker, /INSERT OR IGNORE INTO sync_items/, "new sync items must not overwrite an existing identifier");

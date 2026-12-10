@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync("mobile-app/index.html", "utf8");
+const html = readFileSync("mobile-app/index.html", "utf8") + "\n" + readFileSync("mobile-app/app.js", "utf8");
 const match = html.match(/function normalizeJournalData\(state\)[\s\S]*?(?=function healthStableValue\(value\)\s*\{)/);
 assert.ok(match, "journal migration helper must exist");
 

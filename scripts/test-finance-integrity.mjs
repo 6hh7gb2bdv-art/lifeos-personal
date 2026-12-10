@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync("mobile-app/index.html", "utf8");
+const html = readFileSync("mobile-app/index.html", "utf8") + "\n" + readFileSync("mobile-app/app.js", "utf8");
 const helperMatch = html.match(/function financeMaxCents\(\)\{[\s\S]*?(?=function renderFinance\(\)\s*\{)/);
 assert.ok(helperMatch, "integer-cent finance helpers must exist");
 
