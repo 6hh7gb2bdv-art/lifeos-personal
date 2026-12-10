@@ -1,8 +1,9 @@
-const CACHE = "ines-os-cloud-account-v4";
+const CACHE = "ines-os-cloud-account-v5";
 
 const FILES = [
   "./",
   "./index.html",
+  "./app.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./calendar-core.mjs",
