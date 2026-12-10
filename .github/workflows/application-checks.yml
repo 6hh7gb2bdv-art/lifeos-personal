@@ -22,6 +22,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Check application inline scripts
         run: node scripts/check-inline-scripts.mjs
+      - name: Check deferred application entrypoint syntax
+        run: node --check mobile-app/app.js
       - name: Check Cloudflare Worker syntax
         run: node --check telegram-backend/src/index.js
       - name: Check calendar loader syntax

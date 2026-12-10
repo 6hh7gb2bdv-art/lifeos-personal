@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const html = readFileSync("mobile-app/index.html", "utf8");
+const html = readFileSync("mobile-app/index.html", "utf8") + "\n" + readFileSync("mobile-app/app.js", "utf8");
 const match = html.match(/function normalizeBackupPayload\(payload\)\s*\{[\s\S]*?\n\}/);
 assert.ok(match, "normalizeBackupPayload must exist in the application source");
 const financeHelpers = html.match(/function financeMaxCents\(\)\{[\s\S]*?(?=function renderFinance\(\)\s*\{)/);

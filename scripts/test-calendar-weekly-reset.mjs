@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as c from "../mobile-app/calendar-core.mjs";
 import { readFileSync } from "node:fs";
-const html=readFileSync(new URL("../mobile-app/index.html",import.meta.url),"utf8");
+const html=readFileSync(new URL("../mobile-app/index.html",import.meta.url),"utf8")+"\n"+readFileSync(new URL("../mobile-app/app.js",import.meta.url),"utf8");
 assert.match(html, /abandonedAt:t\.abandonedAt\|\|null/, "task abandonment must be serialized for bidirectional synchronization");
 assert.match(html, /status:t\.abandonedAt\?"CANCELLED"/, "abandoned tasks must not be sent as pending tasks");
 assert.match(html, /Object\.prototype\.hasOwnProperty\.call\(item\.payload\|\|\{\},"abandonedAt"\)/, "incoming task abandonment metadata must be reconciled");
