@@ -1298,7 +1298,9 @@ function plannerValidateImport(value){
  if(totalCount>PLANNER_SCHEMA_V1.maxTotalItems)throw new Error("Le plan dépasse la limite globale de "+PLANNER_SCHEMA_V1.maxTotalItems+" éléments.");
  return {payload:normalized,warnings};
 }
-function plannerBuildImport(payload,currentState,now=Date.now(),random=Math.random){
+function plannerBuildImport(payload,currentState,now,random){
+ now=now===undefined?Date.now():now;
+ random=typeof random==="function"?random:Math.random;
  const current=currentState&&typeof currentState==="object"?currentState:{};
  const collections=["goals","tasks","habits","healthGoals","healthTrackers"];
  const usedIds=new Set();
