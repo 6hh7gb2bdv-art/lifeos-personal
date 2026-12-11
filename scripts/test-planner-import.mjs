@@ -130,6 +130,9 @@ test("les valeurs mesurables acceptent les nombres finis et refusent les chaîne
 test("les wrappers et collections de premier niveau sont vérifiés",()=>{
  assert.equal(validatePayload({inesOsImport:basePayload()}).payload.format,"INES-OS-PLANNER");
  assert.throws(()=>validatePayload({...basePayload(),extra:true}),/premier niveau/);
- assert.throws(()=>validatePayload(basePayload({tasks:{text:"Action"}})),/conversion en tableau/===false);
+ const converted=validatePayload(basePayload({tasks:{text:"Action"}}));
+ assert.equal(converted.payload.tasks.length,1);
+ assert.ok(converted.warnings.some(w=>w.includes("conversion en tableau")));
+ assert.throws(()=>validatePayload(basePayload({tasks:"Action"})),/doit être un tableau/);
 });
 console.log("Planner import tests: parsing non destructif, contrat v1, validation et compatibilité.");
