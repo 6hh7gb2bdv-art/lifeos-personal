@@ -200,7 +200,7 @@ test("un échec de sauvegarde restaure les données, le stockage et l’horodata
 
 test("un état candidat non sérialisable est rejeté avant toute mutation",()=>{
  const initial={tasks:[]},memory=memoryIO(initial),candidate={};candidate.self=candidate;
- assert.throws(()=>sandbox.persist(candidate,memory.io),/sérialisés|sérialisable/);
+ assert.throws(()=>sandbox.persist(candidate,memory.io),/ne peuvent pas être enregistrées/);
  assert.equal(memory.state.data,initial);
  assert.equal(memory.storage.data,JSON.stringify(initial));
 });
