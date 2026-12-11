@@ -1125,25 +1125,178 @@ function plannerParseJSON(raw){
  return parsed;
 }
 function plannerValidateImport(value){
- const p=value.format==="INES-OS-PLANNER"?value:(value.inesOsImport||value);
- if(p.format!=="INES-OS-PLANNER"||p.schemaVersion!==1||p.operation!=="append")throw new Error("Format INES-OS-PLANNER version 1 attendu.");
- const allowedTop=["schemaVersion","format","operation","project","goals","tasks","habits","healthGoals","healthTrackers"];
- Object.keys(p).forEach(k=>{if(!allowedTop.includes(k))throw new Error("Propriété non autorisée : "+k+".")});
- if(!p.project||typeof p.project!=="object"||Array.isArray(p.project)||typeof p.project.title!=="string"||!p.project.title.trim())throw new Error("project.title doit être un titre non vide.");
- if(Object.keys(p.project).some(k=>k!=="title"))throw new Error("Seule la propriété project.title est autorisée.");
- const arrays=["goals","tasks","habits","healthGoals","healthTrackers"];
- arrays.forEach(k=>{if(!Array.isArray(p[k]))throw new Error("La propriété "+k+" doit être un tableau, même vide.")});
- const domains=["Personnel","Santé","Travail","Création","Relations","Finances","Apprentissage"];
- const dateOK=v=>v===null||v===undefined||/^\d{4}-\d{2}-\d{2}$/.test(v);
- const timeOK=v=>v===null||v===undefined||/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
- const textOK=(v,label)=>{if(typeof v!=="string"||!v.trim()||v.length>500)throw new Error(label+" : texte manquant ou trop long.")};
- const checkTask=(t,label)=>{if(!t||typeof t!=="object")throw new Error(label+" invalide.");textOK(t.text,label);if(t.area&&!domains.includes(t.area))throw new Error(label+" : domaine non reconnu.");if(t.priority&&!["high","normal","low"].includes(t.priority))throw new Error(label+" : priorité invalide.");if(!dateOK(t.deadline)||!timeOK(t.time))throw new Error(label+" : date ou heure invalide.");if(t.minutes!==undefined&&(!Number.isFinite(Number(t.minutes))||Number(t.minutes)<=0))throw new Error(label+" : durée invalide.");};
- p.goals.forEach((g,i)=>{textOK(g?.name,"Objectif "+(i+1));if(g.area&&!domains.includes(g.area))throw new Error("Domaine invalide pour l’objectif "+(i+1)+".");if(!dateOK(g.deadline))throw new Error("Date invalide pour l’objectif "+(i+1)+".");if(!Array.isArray(g.steps))throw new Error("Les étapes de chaque objectif doivent être un tableau.");g.steps.forEach((s,j)=>checkTask(s,"Étape "+(j+1)+" de l’objectif "+(i+1)))});
- p.tasks.forEach((t,i)=>checkTask(t,"Action "+(i+1)));
- p.habits.forEach((h,i)=>{textOK(h?.name,"Habitude "+(i+1));if(h.area&&!domains.includes(h.area))throw new Error("Domaine invalide pour l’habitude "+(i+1)+".");if(!timeOK(h.time))throw new Error("Heure invalide pour l’habitude "+(i+1)+".");if(!Array.isArray(h.days)||!h.days.length||h.days.some(d=>!Number.isInteger(d)||d<0||d>6))throw new Error("Jours invalides pour l’habitude "+(i+1)+".")});
- p.healthGoals.forEach((g,i)=>{textOK(g?.name,"Objectif mesurable "+(i+1));["start","current","target"].forEach(k=>{if(g[k]!==null&&g[k]!==undefined&&!Number.isFinite(Number(g[k])))throw new Error("Valeur "+k+" invalide pour l’objectif mesurable "+(i+1)+".")});if(!dateOK(g.deadline))throw new Error("Date invalide pour l’objectif mesurable "+(i+1)+".")});
- p.healthTrackers.forEach((t,i)=>{textOK(t?.name,"Indicateur "+(i+1));if(!["number","duration","scale","text"].includes(t.type))throw new Error("Type invalide pour l’indicateur "+(i+1)+".")});
- return p;
+ const warnings=[];
+ const isRecord=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
+ if(!isRecord(value))throw new Error("Le JSON doit contenir un objet.");
+ let source=value;
+ if(Object.prototype.hasOwnProperty.call(value,"inesOsImport")){
+  if(Object.keys(value).length!==1)throw new Error("L’enveloppe inesOsImport ne peut contenir aucune autre propriété.");
+  source=value.inesOsImport;
+ }
+ if(!isRecord(source))throw new Error("L’objet INES-OS-PLANNER est absent ou invalide.");
+ const p=JSON.parse(JSON.stringify(source));
+ if(p.format!==PLANNER_SCHEMA_V1.format||p.schemaVersion!==PLANNER_SCHEMA_V1.version||p.operation!==PLANNER_SCHEMA_V1.operation)throw new Error("Format INES-OS-PLANNER version 1 attendu.");
+ const allowedTop=["schemaVersion","format","operation","project",...PLANNER_SCHEMA_V1.collections];
+ Object.keys(p).forEach(key=>{if(!allowedTop.includes(key))throw new Error("Propriété de premier niveau non autorisée : "+key+".")});
+ const checkFields=(record,allowed,label)=>{
+  if(!isRecord(record))throw new Error(label+" doit être un objet.");
+  Object.keys(record).forEach(key=>{if(!allowed.includes(key))throw new Error(label+" : propriété non autorisée « "+key+" ».")});
+ };
+ const textValue=(value,label,max=500)=>{
+  if(typeof value!=="string"||!value.trim()||value.length>max)throw new Error(label+" : texte manquant ou trop long.");
+  return value.trim();
+ };
+ const nullableText=(value,label,max=2000)=>{
+  if(value===undefined||value===null)return null;
+  if(typeof value!=="string"||value.length>max)throw new Error(label+" : texte invalide ou trop long.");
+  return value;
+ };
+ const dateValue=(value,label)=>{
+  if(value===undefined||value===null)return null;
+  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new Error(label+" : date au format YYYY-MM-DD attendue.");
+  const parts=value.split("-").map(Number),date=new Date(0);
+  date.setUTCHours(0,0,0,0);date.setUTCFullYear(parts[0],parts[1]-1,parts[2]);
+  if(date.getUTCFullYear()!==parts[0]||date.getUTCMonth()!==parts[1]-1||date.getUTCDate()!==parts[2])throw new Error(label+" : cette date n’existe pas au calendrier.");
+  return value;
+ };
+ const timeValue=(value,label)=>{
+  if(value===undefined||value===null)return null;
+  if(typeof value!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(value))throw new Error(label+" : heure HH:MM invalide.");
+  return value;
+ };
+ const numberValue=(value,label)=>{
+  if(value===undefined||value===null)return null;
+  let number=value;
+  if(typeof number==="string"&&/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(number.trim())){
+   number=Number(number);
+   warnings.push(label+" converti depuis une chaîne numérique.");
+  }
+  if(typeof number!=="number"||!Number.isFinite(number))throw new Error(label+" : nombre fini attendu.");
+  return number;
+ };
+ const domainValue=(value,label)=>{
+  if(value===undefined||value===null||value===""){
+   warnings.push(label+" non renseigné : domaine Personnel appliqué.");
+   return "Personnel";
+  }
+  if(typeof value!=="string"||!PLANNER_SCHEMA_V1.domains.includes(value))throw new Error(label+" : domaine INES-OS non reconnu.");
+  return value;
+ };
+ const priorityValue=(value,label)=>{
+  if(value===undefined||value===null||value===""){
+   warnings.push(label+" non renseignée : priorité normale appliquée.");
+   return "normal";
+  }
+  if(typeof value!=="string"||!PLANNER_SCHEMA_V1.priorities.includes(value))throw new Error(label+" : priorité invalide.");
+  return value;
+ };
+ const calibratedInteger=(value,label,allowed,defaultValue)=>{
+  if(value===undefined||value===null){
+   warnings.push(label+" non renseigné : valeur par défaut "+defaultValue+" appliquée.");
+   return defaultValue;
+  }
+  let number=value;
+  if(typeof number==="string"&&/^\d+$/.test(number.trim())){
+   number=Number(number);
+   warnings.push(label+" converti depuis une chaîne numérique.");
+  }
+  if(typeof number!=="number"||!Number.isInteger(number)||!allowed.includes(number))throw new Error(label+" : entier autorisé attendu ("+allowed.join(", ")+").");
+  return number;
+ };
+ const minuteValue=(value,label)=>{
+  if(value===undefined||value===null){
+   warnings.push(label+" non renseignée : 30 minutes appliquées.");
+   return 30;
+  }
+  let number=value;
+  if(typeof number==="string"&&/^\d+$/.test(number.trim())){
+   number=Number(number);
+   warnings.push(label+" convertie depuis une chaîne numérique.");
+  }
+  if(typeof number!=="number"||!Number.isInteger(number)||number<PLANNER_SCHEMA_V1.minuteMin||number>PLANNER_SCHEMA_V1.minuteMax)throw new Error(label+" : entier compris entre 1 et 1440 attendu.");
+  if(!PLANNER_SCHEMA_V1.minutePresets.includes(number))warnings.push(label+" ("+number+" min) ne correspond pas à un choix rapide de l’interface ; la valeur exacte est conservée.");
+  return number;
+ };
+ const normalizeCollection=(value,label)=>{
+  if(Array.isArray(value))return value;
+  if(isRecord(value)){
+   warnings.push(label+" était un objet isolé : conversion en tableau compatible.");
+   return [value];
+  }
+  throw new Error(label+" doit être un tableau.");
+ };
+ const normalizeTask=(task,label,kind="task")=>{
+  checkFields(task,PLANNER_SCHEMA_V1.fields[kind],label);
+  const normalized={
+   text:textValue(task.text,label),
+   area:domainValue(task.area,label+" — domaine"),
+   priority:priorityValue(task.priority,label+" — priorité"),
+   deadline:dateValue(task.deadline,label+" — échéance"),
+   time:timeValue(task.time,label+" — heure"),
+   difficulty:calibratedInteger(task.difficulty,label+" — difficulté",PLANNER_SCHEMA_V1.difficulties,2),
+   importance:calibratedInteger(task.importance,label+" — importance",PLANNER_SCHEMA_V1.importances,2),
+   minutes:minuteValue(task.minutes,label+" — durée")
+  };
+  return normalized;
+ };
+ if(!isRecord(p.project))throw new Error("project doit être un objet.");
+ checkFields(p.project,PLANNER_SCHEMA_V1.fields.project,"project");
+ const normalized={schemaVersion:1,format:PLANNER_SCHEMA_V1.format,operation:PLANNER_SCHEMA_V1.operation,project:{title:textValue(p.project.title,"project.title",1200)}};
+ PLANNER_SCHEMA_V1.collections.forEach(key=>{
+  if(!Object.prototype.hasOwnProperty.call(p,key))throw new Error("La collection "+key+" est obligatoire, même lorsqu’elle est vide.");
+  normalized[key]=normalizeCollection(p[key],key);
+  if(normalized[key].length>PLANNER_SCHEMA_V1.maxCollectionItems)throw new Error(key+" dépasse la limite de "+PLANNER_SCHEMA_V1.maxCollectionItems+" éléments.");
+ });
+ normalized.goals=normalized.goals.map((goal,index)=>{
+  const label="Objectif "+(index+1);
+  checkFields(goal,PLANNER_SCHEMA_V1.fields.goal,label);
+  if(!Object.prototype.hasOwnProperty.call(goal,"steps"))throw new Error(label+" : collection steps obligatoire.");
+  let steps=normalizeCollection(goal.steps,label+" — étapes");
+  if(steps.length>PLANNER_SCHEMA_V1.maxCollectionItems)throw new Error(label+" : trop d’étapes.");
+  return {name:textValue(goal.name,label),area:domainValue(goal.area,label+" — domaine"),deadline:dateValue(goal.deadline,label+" — échéance"),steps:steps.map((step,j)=>normalizeTask(step,label+" — étape "+(j+1),"step"))};
+ });
+ normalized.tasks=normalized.tasks.map((task,index)=>normalizeTask(task,"Action "+(index+1),"task"));
+ normalized.habits=normalized.habits.map((habit,index)=>{
+  const label="Habitude "+(index+1);
+  checkFields(habit,PLANNER_SCHEMA_V1.fields.habit,label);
+  let days=habit.days;
+  if(Number.isInteger(days)){
+   days=[days];warnings.push(label+" — jour unique converti en tableau.");
+  }
+  if(!Array.isArray(days)||!days.length)throw new Error(label+" : tableau de jours non vide attendu.");
+  days=days.map(day=>{
+   if(typeof day==="string"&&/^\d+$/.test(day.trim())){warnings.push(label+" — jour converti depuis une chaîne numérique.");day=Number(day)}
+   if(!Number.isInteger(day)||day<0||day>6)throw new Error(label+" : les jours doivent être des entiers de 0 à 6.");
+   return day;
+  });
+  const uniqueDays=[...new Set(days)];
+  if(uniqueDays.length!==days.length)warnings.push(label+" : les jours répétés ont été dédupliqués.");
+  return {name:textValue(habit.name,label),area:domainValue(habit.area,label+" — domaine"),time:timeValue(habit.time,label+" — heure"),days:uniqueDays};
+ });
+ normalized.healthGoals=normalized.healthGoals.map((goal,index)=>{
+  const label="Objectif mesurable "+(index+1);
+  checkFields(goal,PLANNER_SCHEMA_V1.fields.healthGoal,label);
+  return {
+   name:textValue(goal.name,label),
+   category:nullableText(goal.category,label+" — catégorie",120),
+   unit:nullableText(goal.unit,label+" — unité",80),
+   start:numberValue(goal.start,label+" — valeur initiale"),
+   current:numberValue(goal.current,label+" — valeur actuelle"),
+   target:numberValue(goal.target,label+" — cible"),
+   deadline:dateValue(goal.deadline,label+" — échéance"),
+   description:nullableText(goal.description,label+" — description",2000)
+  };
+ });
+ normalized.healthTrackers=normalized.healthTrackers.map((tracker,index)=>{
+  const label="Indicateur "+(index+1);
+  checkFields(tracker,PLANNER_SCHEMA_V1.fields.healthTracker,label);
+  if(!["number","duration","scale","text"].includes(tracker.type))throw new Error(label+" : type invalide.");
+  return {name:textValue(tracker.name,label),type:tracker.type,unit:nullableText(tracker.unit,label+" — unité",80)};
+ });
+ const stepCount=normalized.goals.reduce((count,goal)=>count+goal.steps.length,0);
+ const totalCount=normalized.goals.length+stepCount+normalized.tasks.length+normalized.habits.length+normalized.healthGoals.length+normalized.healthTrackers.length;
+ if(totalCount>PLANNER_SCHEMA_V1.maxTotalItems)throw new Error("Le plan dépasse la limite globale de "+PLANNER_SCHEMA_V1.maxTotalItems+" éléments.");
+ return {payload:normalized,warnings};
 }
 $("plannerValidate").onclick=()=>{
  const preview=$("plannerImportPreview"),apply=$("plannerApply"),status=$("plannerImportStatus");
