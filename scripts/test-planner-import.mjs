@@ -237,7 +237,7 @@ test("l’aperçu détaille le calibrage et rappelle qu’aucune donnée n’est
 
 
 test("l’aperçu refuse les JSON trop volumineux avant parsing",()=>{
- assert.throws(()=>parse(" ".repeat(1048577)),/taille maximale/);
+ assert.throws(()=>parse("x".repeat(1048577)),/taille maximale/);
 });
 
 test("une écriture non confirmée par relecture est annulée",()=>{
