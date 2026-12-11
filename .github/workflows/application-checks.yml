@@ -30,6 +30,8 @@ jobs:
         run: node --check mobile-app/calendar-loader.js
       - name: Test data integrity helpers
         run: node scripts/test-data-integrity.mjs
+      - name: Test planner import
+        run: node scripts/test-planner-import.mjs
       - name: Test finance integrity helpers
         run: node scripts/test-finance-integrity.mjs
       - name: Test health integrity helpers
