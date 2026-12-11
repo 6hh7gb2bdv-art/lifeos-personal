@@ -1254,7 +1254,9 @@ function plannerValidateImport(value){
   if(!Object.prototype.hasOwnProperty.call(goal,"steps"))throw new Error(label+" : collection steps obligatoire.");
   let steps=normalizeCollection(goal.steps,label+" — étapes");
   if(steps.length>PLANNER_SCHEMA_V1.maxCollectionItems)throw new Error(label+" : trop d’étapes.");
-  return {name:textValue(goal.name,label),area:domainValue(goal.area,label+" — domaine"),deadline:dateValue(goal.deadline,label+" — échéance"),steps:steps.map((step,j)=>normalizeTask(step,label+" — étape "+(j+1),"step"))};
+  const goalArea=domainValue(goal.area,label+" — domaine");
+  const normalizedSteps=steps.map((step,j)=>normalizeTask({...step,area:step.area===undefined||step.area===null||step.area===""?goalArea:step.area},label+" — étape "+(j+1),"step"));
+  return {name:textValue(goal.name,label),area:goalArea,deadline:dateValue(goal.deadline,label+" — échéance"),steps:normalizedSteps};
  });
  normalized.tasks=normalized.tasks.map((task,index)=>normalizeTask(task,"Action "+(index+1),"task"));
  normalized.habits=normalized.habits.map((habit,index)=>{
