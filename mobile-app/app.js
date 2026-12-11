@@ -1409,36 +1409,34 @@ $("plannerValidate").onclick=()=>{
  plannerPendingImport=null;apply.hidden=true;preview.textContent="";
  try{
   const parsed=plannerParseJSON($("plannerJson").value),validated=plannerValidateImport(parsed),p=validated.payload;
-  plannerPendingImport={payload:p,warnings:validated.warnings};
+  plannerPendingImport={payload:p,warnings:validated.warnings,sourceText:$("plannerJson").value};
   const counts=[["Objectifs",p.goals.length],["Étapes",p.goals.reduce((n,g)=>n+g.steps.length,0)],["Actions",p.tasks.length],["Habitudes",p.habits.length],["Objectifs mesurables",p.healthGoals.length],["Indicateurs",p.healthTrackers.length]];
   preview.textContent="Projet : "+(p.project?.title||"Sans titre")+"\n\n"+counts.filter(x=>x[1]).map(x=>x[0]+" : "+x[1]).join("\n")+"\n\nAucune donnée n’a encore été modifiée.";
   if(!counts.some(x=>x[1]))throw new Error("Le JSON ne contient aucun élément à importer.");
   apply.hidden=false;status.textContent="Structure valide. Vérifie le récapitulatif avant l’importation.";
  }catch(error){status.textContent="Import impossible : "+error.message}
 };
-$("plannerApply").onclick=()=>{
- const p=plannerPendingImport?.payload;if(!p)return;
- const now=Date.now();
+$("plannerApply").onclick=async()=>{
+ const pending=plannerPendingImport,p=pending?.payload,button=$("plannerApply");
+ if(!p||button.disabled)return;
+ button.disabled=true;
  try{
-  const newGoals=p.goals.map(g=>({id:now+Math.random(),name:g.name.trim(),area:g.area||"Personnel",deadline:g.deadline||null,steps:g.steps.map(s=>({id:now+Math.random(),text:s.text.trim(),done:false,area:s.area||g.area||"Personnel",priority:s.priority||"normal",deadline:s.deadline||null,time:s.time||null,difficulty:Number(s.difficulty)||2,importance:Number(s.importance)||2,minutes:Number(s.minutes)||30,createdAt:now})),createdAt:now,progress:0}));
-  const newTasks=p.tasks.map(t=>({id:now+Math.random(),text:t.text.trim(),done:false,createdAt:now,completedAt:null,deadline:t.deadline||null,time:t.time||null,priority:t.priority||"normal",area:t.area||"Personnel",difficulty:Number(t.difficulty)||2,importance:Number(t.importance)||2,minutes:Number(t.minutes)||30,xpAwarded:false,xpPenaltyApplied:false}));
-  const newHabits=p.habits.map(h=>({id:now+Math.random(),name:h.name.trim(),area:h.area||"Personnel",time:h.time||null,days:[...new Set(h.days)],createdAt:now,logs:[],xpAwardedDays:[]}));
-  const newHealthGoals=p.healthGoals.map(g=>({id:now+Math.random(),name:g.name.trim(),category:g.category||"Personnalisé",unit:g.unit||"",start:g.start==null?null:Number(g.start),current:g.current==null?null:Number(g.current),target:g.target==null?null:Number(g.target),deadline:g.deadline||null,description:g.description||"",createdAt:now,history:[]}));
-  const newTrackers=p.healthTrackers.map(t=>({id:now+Math.random(),name:t.name.trim(),type:t.type,unit:t.unit||"",createdAt:now,history:[]}));
-  const previousData=data;
-  const nextData={...data,
-   goals:[...newGoals,...(Array.isArray(data.goals)?data.goals:[])],
-   tasks:[...newTasks,...(Array.isArray(data.tasks)?data.tasks:[])],
-   habits:[...newHabits,...(Array.isArray(data.habits)?data.habits:[])],
-   healthGoals:[...newHealthGoals,...(Array.isArray(data.healthGoals)?data.healthGoals:[])],
-   healthTrackers:[...newTrackers,...(Array.isArray(data.healthTrackers)?data.healthTrackers:[])]
-  };
-  data=nextData;
-  try{save()}catch(storageError){data=previousData;throw new Error("Le stockage a refusé l’importation. Les données précédentes ont été conservées.")}
-  plannerPendingImport=null;$("plannerApply").hidden=true;$("plannerImportStatus").textContent="Importation réussie : "+(newGoals.length+newTasks.length+newHabits.length+newHealthGoals.length+newTrackers.length)+" élément(s) ajouté(s).";$("plannerImportPreview").textContent="Les nouveaux éléments sont maintenant dans INES-OS.";
+  if(pending.sourceText!==$("plannerJson").value)throw new Error("Le JSON a changé depuis sa validation. Vérifie-le à nouveau avant l’import.");
+  const validated=plannerValidateImport(p),snapshotData=JSON.parse(JSON.stringify(data));
+  const snapshot={serialized:JSON.stringify(snapshotData),localUpdatedAt};
+  await createLocalRestorePoint("avant importation planificateur",snapshotData);
+  if(snapshot.localUpdatedAt!==localUpdatedAt||snapshot.serialized!==JSON.stringify(data))throw new Error("Les données locales ont changé pendant la création du point de restauration. Recommence l’import.");
+  const built=plannerBuildImport(validated.payload,snapshotData);
+  plannerCommitImport(built.data,snapshot);
+  plannerPendingImport=null;button.hidden=true;
+  $("plannerImportStatus").textContent="Importation réussie : "+built.total+" élément(s) ajouté(s), dont "+built.counts.steps+" étape(s).";
+  $("plannerImportPreview").textContent="Les nouveaux éléments sont enregistrés. Un point de restauration a été créé avant l’import.";
   render();if(currentPage!=="space")page("space");
- }catch(error){$("plannerImportStatus").textContent="Importation interrompue : "+error.message}
+ }catch(error){
+  $("plannerImportStatus").textContent="Importation interrompue : "+error.message;
+ }finally{button.disabled=false}
 };
+
 
 
 /* User-configurable daily sleep and nutrition routines */
