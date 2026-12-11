@@ -9,7 +9,7 @@ function extractFunction(name){
  assert.ok(match, `La fonction ${name} doit exister dans app.js`);
  return match[0];
 }
-const schema=source.match(/const PLANNER_SCHEMA_V1=Object\\.freeze\\(\\{[\\s\\S]*?\\n\\}\\);/);
+const schema=source.match(/const PLANNER_SCHEMA_V1=Object\.freeze\(\{[\s\S]*?\n\}\);/);
 assert.ok(schema,"Le contrat Planner v1 doit être centralisé");
 const sandbox={};
 runInNewContext([
