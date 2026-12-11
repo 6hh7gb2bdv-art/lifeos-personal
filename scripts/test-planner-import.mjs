@@ -85,6 +85,12 @@ test("une collection singleton au format objet reste compatible avec un avertiss
  assert.ok(result.warnings.some(w=>w.includes("conversion en tableau")));
 });
 
+test("les étapes héritent du domaine de leur objectif lorsqu’il est omis",()=>{
+ const payload=basePayload({goals:[{name:"Objectif santé",area:"Santé",steps:[{text:"Étape sans domaine"}]}]});
+ const result=validatePayload(payload);
+ assert.equal(result.payload.goals[0].area,"Santé");
+ assert.equal(result.payload.goals[0].steps[0].area,"Santé");
+});
 test("les calibrages numériques sous forme de chaînes sont normalisés et signalés",()=>{
  const result=validatePayload(basePayload({tasks:[{text:"Action",difficulty:"3",importance:"4",minutes:"45"}]}));
  assert.equal(result.payload.tasks[0].difficulty,3);
