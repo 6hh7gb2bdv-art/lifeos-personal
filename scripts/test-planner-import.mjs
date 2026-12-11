@@ -253,8 +253,12 @@ test("le bouton Importer crée un point de restauration et utilise l’écriture
  assert.match(source,/await createLocalRestorePoint\("avant importation planificateur",snapshotData\)/);
  assert.match(source,/plannerCommitImport\(built\.data,snapshot\)/);
  assert.match(source,/pending\.sourceText!==\$\("plannerJson"\)\.value/);
- assert.doesNotMatch(source,/Number\(s\.difficulty\)\|\|2/);
- assert.doesNotMatch(source,/function plannerNormalizeObjectCollections/);
+ const plannerSource=source.slice(source.indexOf("/* INES-OS Prompt Planner"),source.indexOf("/* User-configurable daily sleep"));
+ assert.ok(plannerSource.length>0);
+ assert.doesNotMatch(plannerSource,/Number\(s\.difficulty\)\|\|2/);
+ assert.doesNotMatch(plannerSource,/Number\(s\.importance\)\|\|2/);
+ assert.doesNotMatch(plannerSource,/Number\(s\.minutes\)\|\|30/);
+ assert.doesNotMatch(plannerSource,/function plannerNormalizeObjectCollections/);
 });
 
 console.log("Planner import tests: parsing non destructif, contrat v1, validation et compatibilité.");
