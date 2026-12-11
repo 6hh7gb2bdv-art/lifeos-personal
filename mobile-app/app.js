@@ -1298,6 +1298,112 @@ function plannerValidateImport(value){
  if(totalCount>PLANNER_SCHEMA_V1.maxTotalItems)throw new Error("Le plan dépasse la limite globale de "+PLANNER_SCHEMA_V1.maxTotalItems+" éléments.");
  return {payload:normalized,warnings};
 }
+function plannerBuildImport(payload,currentState,now=Date.now(),random=Math.random){
+ const current=currentState&&typeof currentState==="object"?currentState:{};
+ const collections=["goals","tasks","habits","healthGoals","healthTrackers"];
+ const usedIds=new Set();
+ collections.forEach(key=>(Array.isArray(current[key])?current[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id))}));
+ let idAttempt=0;
+ const createId=()=>{
+  for(let attempt=0;attempt<100;attempt++){
+   const id=now+random()+idAttempt/1000000;idAttempt++;
+   if(!usedIds.has(String(id))){usedIds.add(String(id));return id}
+  }
+  throw new Error("Impossible de générer un identifiant unique pour l’import.");
+ };
+ const newGoals=payload.goals.map(goal=>({
+  id:createId(),
+  name:goal.name,
+  area:goal.area,
+  deadline:goal.deadline,
+  steps:goal.steps.map(step=>({
+   id:createId(),text:step.text,done:false,area:step.area,priority:step.priority,
+   deadline:step.deadline,time:step.time,difficulty:step.difficulty,
+   importance:step.importance,minutes:step.minutes,createdAt:now
+  })),
+  createdAt:now,progress:0
+ }));
+ const newTasks=payload.tasks.map(task=>({
+  id:createId(),text:task.text,done:false,createdAt:now,completedAt:null,
+  deadline:task.deadline,time:task.time,priority:task.priority,area:task.area,
+  difficulty:task.difficulty,importance:task.importance,minutes:task.minutes,
+  xpAwarded:false,xpPenaltyApplied:false
+ }));
+ const newHabits=payload.habits.map(habit=>({
+  id:createId(),name:habit.name,area:habit.area,time:habit.time,
+  days:[...habit.days],createdAt:now,logs:[],xpAwardedDays:[]
+ }));
+ const newHealthGoals=payload.healthGoals.map(goal=>({
+  id:createId(),name:goal.name,category:goal.category||"Personnalisé",unit:goal.unit||"",
+  start:goal.start,current:goal.current,target:goal.target,deadline:goal.deadline,
+  description:goal.description||"",createdAt:now,history:[]
+ }));
+ const newTrackers=payload.healthTrackers.map(tracker=>({
+  id:createId(),name:tracker.name,type:tracker.type,unit:tracker.unit||"",
+  createdAt:now,history:[]
+ }));
+ const nextData={
+  ...current,
+  goals:[...newGoals,...(Array.isArray(current.goals)?current.goals:[])],
+  tasks:[...newTasks,...(Array.isArray(current.tasks)?current.tasks:[])],
+  habits:[...newHabits,...(Array.isArray(current.habits)?current.habits:[])],
+  healthGoals:[...newHealthGoals,...(Array.isArray(current.healthGoals)?current.healthGoals:[])],
+  healthTrackers:[...newTrackers,...(Array.isArray(current.healthTrackers)?current.healthTrackers:[])]
+ };
+ const counts={
+  goals:newGoals.length,
+  steps:newGoals.reduce((count,goal)=>count+goal.steps.length,0),
+  tasks:newTasks.length,
+  habits:newHabits.length,
+  healthGoals:newHealthGoals.length,
+  healthTrackers:newTrackers.length
+ };
+ return {data:nextData,counts,total:Object.values(counts).reduce((sum,count)=>sum+count,0)};
+}
+function plannerPersistAtomically(nextData,io){
+ if(!io||typeof io.getData!=="function"||typeof io.setData!=="function"||typeof io.getStorage!=="function"||typeof io.setStorage!=="function"||typeof io.removeStorage!=="function"||typeof io.save!=="function")throw new Error("Dépendances de sauvegarde incomplètes.");
+ const previousData=io.getData(),previousJSON=JSON.stringify(previousData),previousTime=io.getUpdatedAt();
+ const previousRaw=io.getStorage(io.key),previousUpdatedRaw=io.getStorage(io.updatedKey);
+ if(io.expectedSnapshot&&(io.expectedSnapshot.localUpdatedAt!==previousTime||io.expectedSnapshot.serialized!==previousJSON))throw new Error("Les données locales ont changé pendant la préparation de l’import. Recommence la vérification.");
+ let candidateJSON;
+ try{candidateJSON=JSON.stringify(nextData);if(typeof candidateJSON!=="string"||!JSON.parse(candidateJSON))throw new Error("État candidat non sérialisable.")}catch(error){throw new Error("Les nouvelles données ne peuvent pas être enregistrées : "+(error.message||"sérialisation invalide"))}
+ try{
+  io.setData(nextData);
+  if(io.save()!==true)throw new Error("L’enregistrement local a échoué.");
+  if(io.getStorage(io.key)!==candidateJSON)throw new Error("La vérification après écriture a échoué.");
+  return true;
+ }catch(error){
+  io.setData(previousData);
+  io.setUpdatedAt(previousTime);
+  let rollbackError=null;
+  try{
+   if(io.getStorage(io.key)!==previousRaw){
+    if(previousRaw===null)io.removeStorage(io.key);else io.setStorage(io.key,previousRaw);
+   }
+   if(previousUpdatedRaw===null)io.removeStorage(io.updatedKey);else io.setStorage(io.updatedKey,previousUpdatedRaw);
+  }catch(restoreError){rollbackError=restoreError}
+  try{if(typeof io.cancelPending==="function")io.cancelPending()}catch(_){}
+  if(rollbackError)throw new Error("Import interrompu : "+(error.message||"échec de sauvegarde")+". Le retour arrière du stockage doit être vérifié : "+(rollbackError.message||"erreur inconnue"));
+  throw new Error("Import interrompu : "+(error.message||"échec de sauvegarde")+". L’état précédent a été rétabli.");
+ }
+}
+function plannerCommitImport(nextData,expectedSnapshot){
+ if(storageWriteBlocked)throw new Error("L’écriture locale est bloquée pour préserver les données existantes.");
+ return plannerPersistAtomically(nextData,{
+  key:KEY,
+  updatedKey:LOCAL_UPDATED_AT_KEY,
+  getData:()=>data,
+  setData:value=>{data=value},
+  getStorage:key=>localStorage.getItem(key),
+  setStorage:(key,value)=>localStorage.setItem(key,value),
+  removeStorage:key=>localStorage.removeItem(key),
+  getUpdatedAt:()=>localUpdatedAt,
+  setUpdatedAt:value=>{localUpdatedAt=value},
+  save:()=>save(),
+  expectedSnapshot,
+  cancelPending:()=>{clearTimeout(cloudSyncTimer);clearTimeout(telegramSyncTimer)}
+ });
+}
 $("plannerValidate").onclick=()=>{
  const preview=$("plannerImportPreview"),apply=$("plannerApply"),status=$("plannerImportStatus");
  plannerPendingImport=null;apply.hidden=true;preview.textContent="";
