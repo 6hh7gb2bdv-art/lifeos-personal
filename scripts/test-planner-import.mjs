@@ -19,7 +19,11 @@ runInNewContext([
  extractFunction("plannerValidateImport"),
  extractFunction("plannerBuildImport"),
  extractFunction("plannerPersistAtomically"),
- "globalThis.contract=plannerContractV1;globalThis.parse=plannerParseJSON;globalThis.validate=plannerValidateImport;globalThis.build=plannerBuildImport;globalThis.persist=plannerPersistAtomically;"
+ extractFunction("plannerNormalizeDuplicateKey"),
+ extractFunction("plannerFindPotentialDuplicates"),
+ extractFunction("plannerImportCounts"),
+ extractFunction("plannerFormatPreview"),
+ "globalThis.contract=plannerContractV1;globalThis.parse=plannerParseJSON;globalThis.validate=plannerValidateImport;globalThis.build=plannerBuildImport;globalThis.persist=plannerPersistAtomically;globalThis.findDuplicates=plannerFindPotentialDuplicates;globalThis.formatPreview=plannerFormatPreview;"
 ].join("\n"),sandbox);
 const contract=sandbox.contract();
 const parse=sandbox.parse;
@@ -210,6 +214,24 @@ test("une modification concurrente après le point de restauration interrompt l�
  const snapshot={serialized:JSON.stringify(initial),localUpdatedAt:"old"};
  memory.state.data={tasks:[{id:"concurrent"}]};
  assert.throws(()=>sandbox.persist({tasks:[{id:"new"}]},{...memory.io,expectedSnapshot:snapshot}),/ont changé/);
+});
+
+
+test("les doublons existants sont détectés sans être supprimés",()=>{
+ const payload=validatePayload(basePayload({tasks:[{text:"Préparer le plan"}]})).payload;
+ const duplicates=sandbox.findDuplicates(payload,{tasks:[{text:"  preparer le plan  "}]});
+ assert.equal(duplicates.length,1);
+ assert.ok(duplicates[0].includes("existe déjà"));
+});
+
+test("l’aperçu détaille le calibrage et rappelle qu’aucune donnée n’est encore modifiée",()=>{
+ const payload=validatePayload(basePayload({tasks:[{text:"Réviser",difficulty:3,importance:4,minutes:60}]})).payload;
+ const preview=sandbox.formatPreview(payload,[],[]);
+ assert.match(preview,/Réviser/);
+ assert.match(preview,/difficulté 3\/4/);
+ assert.match(preview,/importance 4\/4/);
+ assert.match(preview,/60 min/);
+ assert.match(preview,/Aucune donnée n’a encore été modifiée/);
 });
 
 console.log("Planner import tests: parsing non destructif, contrat v1, validation et compatibilité.");
