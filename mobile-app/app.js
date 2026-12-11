@@ -1404,18 +1404,107 @@ function plannerCommitImport(nextData,expectedSnapshot){
   cancelPending:()=>{clearTimeout(cloudSyncTimer);clearTimeout(telegramSyncTimer)}
  });
 }
+function plannerNormalizeDuplicateKey(value){
+ return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
+}
+function plannerFindPotentialDuplicates(payload,currentState){
+ const state=currentState&&typeof currentState==="object"?currentState:{},warnings=[];
+ const duplicate=(label,name,seen)=>{
+  const key=plannerNormalizeDuplicateKey(name);
+  if(!key)return;
+  if(seen.has(key))warnings.push(label+" : « "+name+" » existe déjà ou apparaît plusieurs fois.");
+  else seen.add(key);
+ };
+ const compare=(label,incoming,existing,read)=>{
+  const seen=new Set((Array.isArray(existing)?existing:[]).map(read).map(plannerNormalizeDuplicateKey).filter(Boolean));
+  incoming.forEach(item=>duplicate(label,read(item),seen));
+ };
+ compare("Objectif",payload.goals,[...(state.goals||[]),...(state.completedGoals||[])],item=>item?.name);
+ compare("Action",payload.tasks,state.tasks,item=>item?.text);
+ compare("Habitude",payload.habits,state.habits,item=>item?.name);
+ compare("Objectif mesurable",payload.healthGoals,state.healthGoals,item=>item?.name);
+ compare("Indicateur",payload.healthTrackers,state.healthTrackers,item=>item?.name);
+ const existingGoals=[...(state.goals||[]),...(state.completedGoals||[])];
+ payload.goals.forEach(goal=>{
+  const matching=existingGoals.find(item=>plannerNormalizeDuplicateKey(item?.name)===plannerNormalizeDuplicateKey(goal.name));
+  const seen=new Set((matching?.steps||[]).map(step=>plannerNormalizeDuplicateKey(step?.text)).filter(Boolean));
+  goal.steps.forEach(step=>duplicate("Étape de "+goal.name,step.text,seen));
+ });
+ return warnings.slice(0,20);
+}
+function plannerImportCounts(payload){
+ return {
+  goals:payload.goals.length,
+  steps:payload.goals.reduce((count,goal)=>count+goal.steps.length,0),
+  tasks:payload.tasks.length,
+  habits:payload.habits.length,
+  healthGoals:payload.healthGoals.length,
+  healthTrackers:payload.healthTrackers.length
+ };
+}
+function plannerFormatPreview(payload,normalizations,duplicates){
+ const counts=plannerImportCounts(payload),total=Object.values(counts).reduce((sum,value)=>sum+value,0);
+ const lines=[
+  "Projet : "+payload.project.title,
+  "",
+  "RÉCAPITULATIF",
+  counts.goals+" objectif(s) · "+counts.steps+" étape(s) · "+counts.tasks+" action(s) · "+counts.habits+" habitude(s)",
+  counts.healthGoals+" objectif(s) mesurable(s) · "+counts.healthTrackers+" indicateur(s)",
+  "Total : "+total+" élément(s)",
+  ""
+ ];
+ const append=(title,items,formatter)=>{
+  if(!items.length)return;
+  lines.push(title);
+  items.slice(0,20).forEach((item,index)=>lines.push("• "+formatter(item,index)));
+  if(items.length>20)lines.push("… et "+(items.length-20)+" autre(s).");
+  lines.push("");
+ };
+ append("OBJECTIFS ET ÉTAPES",payload.goals,(goal,index)=>{
+  const label=(index+1)+". "+goal.name+" · "+goal.area+" · échéance : "+(goal.deadline||"non définie");
+  return label+(goal.steps.length?"\n  "+goal.steps.map(step=>"– "+step.text+" · difficulté "+step.difficulty+"/4 · importance "+step.importance+"/4 · "+step.minutes+" min"+(step.deadline?" · "+step.deadline:"")+(step.time?" à "+step.time:"")).join("\n  "):"");
+ });
+ append("ACTIONS",payload.tasks,task=>task.text+" · "+task.area+" · priorité "+task.priority+" · difficulté "+task.difficulty+"/4 · importance "+task.importance+"/4 · "+task.minutes+" min"+(task.deadline?" · "+task.deadline:"")+(task.time?" à "+task.time:""));
+ const dayNames=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+ append("HABITUDES",payload.habits,habit=>habit.name+" · "+habit.area+" · "+habit.days.map(day=>dayNames[day]).join(", ")+(habit.time?" · "+habit.time:""));
+ append("OBJECTIFS MESURABLES",payload.healthGoals,goal=>goal.name+(goal.current!==null?" · actuel : "+goal.current:"")+(goal.target!==null?" · cible : "+goal.target:"")+(goal.unit?" "+goal.unit:"")+(goal.deadline?" · "+goal.deadline:""));
+ append("INDICATEURS",payload.healthTrackers,tracker=>tracker.name+" · "+tracker.type+(tracker.unit?" · "+tracker.unit:""));
+ if(normalizations.length){
+  lines.push("NORMALISATIONS DE COMPATIBILITÉ");
+  normalizations.slice(0,20).forEach(warning=>lines.push("• "+warning));
+  if(normalizations.length>20)lines.push("… et "+(normalizations.length-20)+" autre(s).");
+  lines.push("");
+ }
+ if(duplicates.length){
+  lines.push("DOUBLONS POTENTIELS — À VÉRIFIER");
+  duplicates.forEach(warning=>lines.push("• "+warning));
+  lines.push("Ces éléments ne seront pas supprimés automatiquement : l’opération reste un ajout.");
+  lines.push("");
+ }else{
+  lines.push("Aucun doublon évident détecté.");
+  lines.push("");
+ }
+ lines.push("Aucune donnée n’a encore été modifiée. Vérifie le contenu avant de confirmer l’import.");
+ return lines.join("\n");
+}
 $("plannerValidate").onclick=()=>{
  const preview=$("plannerImportPreview"),apply=$("plannerApply"),status=$("plannerImportStatus");
- plannerPendingImport=null;apply.hidden=true;preview.textContent="";
+ plannerPendingImport=null;apply.hidden=true;apply.disabled=false;preview.textContent="";status.textContent="";
  try{
-  const parsed=plannerParseJSON($("plannerJson").value),validated=plannerValidateImport(parsed),p=validated.payload;
-  plannerPendingImport={payload:p,warnings:validated.warnings,sourceText:$("plannerJson").value};
-  const counts=[["Objectifs",p.goals.length],["Étapes",p.goals.reduce((n,g)=>n+g.steps.length,0)],["Actions",p.tasks.length],["Habitudes",p.habits.length],["Objectifs mesurables",p.healthGoals.length],["Indicateurs",p.healthTrackers.length]];
-  preview.textContent="Projet : "+(p.project?.title||"Sans titre")+"\n\n"+counts.filter(x=>x[1]).map(x=>x[0]+" : "+x[1]).join("\n")+"\n\nAucune donnée n’a encore été modifiée.";
-  if(!counts.some(x=>x[1]))throw new Error("Le JSON ne contient aucun élément à importer.");
-  apply.hidden=false;status.textContent="Structure valide. Vérifie le récapitulatif avant l’importation.";
- }catch(error){status.textContent="Import impossible : "+error.message}
+  const sourceText=$("plannerJson").value;
+  const parsed=plannerParseJSON(sourceText),validated=plannerValidateImport(parsed),p=validated.payload;
+  const counts=plannerImportCounts(p),total=Object.values(counts).reduce((sum,value)=>sum+value,0);
+  if(!total)throw new Error("Le JSON ne contient aucun élément à importer.");
+  const duplicates=plannerFindPotentialDuplicates(p,data);
+  plannerPendingImport={payload:p,warnings:validated.warnings,duplicates,sourceText};
+  preview.textContent=plannerFormatPreview(p,validated.warnings,duplicates);
+  apply.hidden=false;
+  status.textContent="Validation réussie : "+total+" élément(s) prêt(s) à importer"+(validated.warnings.length?" · "+validated.warnings.length+" normalisation(s) signalée(s)":"")+(duplicates.length?" · "+duplicates.length+" doublon(s) potentiel(s)":"")+".";
+ }catch(error){
+  status.textContent="Import impossible : "+error.message;
+ }
 };
+
 $("plannerApply").onclick=async()=>{
  const pending=plannerPendingImport,p=pending?.payload,button=$("plannerApply");
  if(!p||button.disabled)return;
