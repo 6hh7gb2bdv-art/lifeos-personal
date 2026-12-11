@@ -1107,59 +1107,21 @@ $("plannerCopy").onclick=async()=>{
  try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);else{$("plannerPrompt").focus();$("plannerPrompt").select();if(!document.execCommand("copy"))throw new Error("Copie indisponible")};$("plannerCopyStatus").textContent="Prompt copié."}
  catch(_){$("plannerPrompt").focus();$("plannerPrompt").select();$("plannerCopyStatus").textContent="Sélectionne le texte puis copie-le manuellement."}
 };
-function plannerNormalizeObjectCollections(source){
- const keys=["goals","tasks","habits","healthGoals","healthTrackers","steps"];
- let text=source;
- // Convertit un objet isolé ou une suite d'objets en tableau pour les collections attendues.
- for(const key of keys){
-  const pattern=new RegExp('"'+key+'"\\s*:\\s*\\{',"g");
-  const matches=[...text.matchAll(pattern)];
-  for(let m=matches.length-1;m>=0;m--){
-   const match=matches[m],open=match.index+match[0].lastIndexOf("{");
-   const readObject=start=>{
-    let depth=0,inString=false,escaped=false;
-    for(let i=start;i<text.length;i++){
-     const c=text[i];
-     if(inString){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')inString=false;continue}
-     if(c==='"'){inString=true;continue}
-     if(c==="{")depth++;
-     else if(c==="}"&&--depth===0)return i+1;
-    }
-    return -1;
-   };
-   let end=readObject(open);
-   if(end<0)continue;
-   let cursor=end,parts=[text.slice(open,end)];
-   while(true){
-    let p=cursor;while(/\s/.test(text[p]||""))p++;
-    if(text[p]!==",")break;
-    let q=p+1;while(/\s/.test(text[q]||""))q++;
-    if(text[q]!=="{")break;
-    const nextEnd=readObject(q);if(nextEnd<0)break;
-    parts.push(text.slice(q,nextEnd));cursor=nextEnd;
-   }
-   text=text.slice(0,open)+"["+parts.join(",")+"]"+text.slice(cursor);
-  }
- }
- return text;
-}
 function plannerParseJSON(raw){
- let text=String(raw||"").trim().replace(/^\uFEFF/,"");
- text=text.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
- // Normalise les guillemets typographiques et les crochets échappés par certains rendus.
- text=text.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
- text=text.replace(/\\([\[\]])/g,"$1");
- text=plannerNormalizeObjectCollections(text);
- text=text.replace(/("(?:goals|tasks|habits|healthGoals|healthTrackers)"\s*:\s*)(?=,|})/g,"$1[]");
- text=text.replace(/("days"\s*:\s*)(\d+(?:\s*,\s*\d+)+)(?=\s*[}\]])/g,"$1[$2]");
- text=text.replace(/("days"\s*:\s*)([0-6])(?=\s*[},\]])/g,"$1[$2]");
- text=text.replace(/,\s*([}\]])/g,"$1");
+ let text=String(raw??"").trim().replace(/^\uFEFF/,"");
+ if(!text)throw new Error("Colle d’abord un JSON dans le champ d’importation.");
+ if(text.length>PLANNER_SCHEMA_V1.maxJSONBytes)throw new Error("Le JSON dépasse la taille maximale autorisée de 1 Mo.");
+ if(text.startsWith("```")){
+  const match=text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if(!match)throw new Error("Bloc Markdown incomplet. Ferme le bloc de code avant de valider le JSON.");
+  text=match[1].trim();
+ }
  let parsed;
  try{parsed=JSON.parse(text)}catch(error){
   const detail=error&&error.message?error.message:"syntaxe invalide";
-  throw new Error("JSON invalide ("+detail+"). INES-OS a tenté de normaliser les guillemets, crochets et collections simples. Vérifie que chaque collection contient des objets séparés par des virgules.");
+  throw new Error("JSON invalide ("+detail+"). Le contenu n’a pas été modifié automatiquement. Corrige sa syntaxe puis réessaie.");
  }
- if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Le contenu doit être un objet JSON.");
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Le contenu doit être un objet JSON racine.");
  return parsed;
 }
 function plannerValidateImport(value){
