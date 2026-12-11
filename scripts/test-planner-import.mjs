@@ -176,6 +176,7 @@ function memoryIO(initial,options={}){
    cancelPending:()=>{state.cancelled=true}
   }
 }
+}
 
 test("l’import transactionnel persiste l’état candidat et vérifie l’écriture",()=>{
  const initial={tasks:[{id:"old"}]},candidate={tasks:[{id:"new"},{id:"old"}]};
