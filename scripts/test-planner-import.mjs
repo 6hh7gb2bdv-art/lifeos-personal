@@ -235,4 +235,26 @@ test("l’aperçu détaille le calibrage et rappelle qu’aucune donnée n’est
  assert.match(preview,/Aucune donnée n’a encore été modifiée/);
 });
 
+
+test("l’aperçu refuse les JSON trop volumineux avant parsing",()=>{
+ assert.throws(()=>parse(" ".repeat(1048577)),/taille maximale/);
+});
+
+test("une écriture non confirmée par relecture est annulée",()=>{
+ const initial={tasks:[{id:"old"}]},candidate={tasks:[{id:"new"}]};
+ const memory=memoryIO(initial,{save:()=>true});
+ assert.throws(()=>sandbox.persist(candidate,memory.io),/vérification après écriture/);
+ assert.equal(memory.state.data,initial);
+ assert.equal(memory.storage.data,JSON.stringify(initial));
+ assert.equal(memory.state.updatedAt,"before");
+});
+
+test("le bouton Importer crée un point de restauration et utilise l’écriture atomique",()=>{
+ assert.match(source,/await createLocalRestorePoint\("avant importation planificateur",snapshotData\)/);
+ assert.match(source,/plannerCommitImport\(built\.data,snapshot\)/);
+ assert.match(source,/pending\.sourceText!==\$\("plannerJson"\)\.value/);
+ assert.doesNotMatch(source,/Number\(s\.difficulty\)\|\|2/);
+ assert.doesNotMatch(source,/function plannerNormalizeObjectCollections/);
+});
+
 console.log("Planner import tests: parsing non destructif, contrat v1, validation et compatibilité.");
