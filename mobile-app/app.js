@@ -1299,13 +1299,12 @@ function plannerValidateImport(value){
  if(totalCount>PLANNER_SCHEMA_V1.maxTotalItems)throw new Error("Le plan dépasse la limite globale de "+PLANNER_SCHEMA_V1.maxTotalItems+" éléments.");
  return {payload:normalized,warnings};
 }
-function plannerBuildImport(payload,currentState,now,random){
+function plannerBuildImport(payload,currentState,now){
  now=now===undefined?Date.now():now;
- random=typeof random==="function"?random:Math.random;
  const current=currentState&&typeof currentState==="object"?currentState:{};
  const collections=["goals","tasks","habits","healthGoals","healthTrackers","completedGoals","calendarEvents","notes","health"];
  const usedIds=new Set();
- collections.forEach(key=>(Array.isArray(current[key])?current[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id))}));
+ collections.forEach(key=>(Array.isArray(current[key])?current[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id));(Array.isArray(item?.steps)?item.steps:[]).forEach(step=>{if(step?.id!==undefined)usedIds.add(String(step.id))})}));
  ["transactions","savings","completedSavings"].forEach(key=>(Array.isArray(current.finance?.[key])?current.finance[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id))}));
  let idAttempt=0;
  const createId=()=>{
@@ -1384,7 +1383,7 @@ function plannerPersistAtomically(nextData,io){
    if(io.getStorage(io.key)!==previousRaw){
     if(previousRaw===null)io.removeStorage(io.key);else io.setStorage(io.key,previousRaw);
    }
-   if(previousUpdatedRaw===null)io.removeStorage(io.updatedKey);else io.setStorage(io.updatedKey,previousUpdatedRaw);
+   if(io.getStorage(io.updatedKey)!==previousUpdatedRaw){if(previousUpdatedRaw===null)io.removeStorage(io.updatedKey);else io.setStorage(io.updatedKey,previousUpdatedRaw)}
   }catch(restoreError){rollbackError=restoreError}
   try{if(typeof io.cancelPending==="function")io.cancelPending()}catch(_){}
   if(rollbackError)throw new Error("Import interrompu : "+(error.message||"échec de sauvegarde")+". Le retour arrière du stockage doit être vérifié : "+(rollbackError.message||"erreur inconnue"));
