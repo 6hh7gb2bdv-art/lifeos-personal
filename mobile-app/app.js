@@ -1110,7 +1110,8 @@ $("plannerCopy").onclick=async()=>{
 function plannerParseJSON(raw){
  let text=String(raw??"").trim().replace(/^\uFEFF/,"");
  if(!text)throw new Error("Colle d’abord un JSON dans le champ d’importation.");
- if(text.length>PLANNER_SCHEMA_V1.maxJSONBytes)throw new Error("Le JSON dépasse la taille maximale autorisée de 1 Mo.");
+ const inputBytes=typeof TextEncoder!=="undefined"?new TextEncoder().encode(text).length:text.length;
+ if(inputBytes>PLANNER_SCHEMA_V1.maxJSONBytes)throw new Error("Le JSON dépasse la taille maximale autorisée de 1 Mo.");
  if(text.startsWith("```")){
   const match=text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   if(!match)throw new Error("Bloc Markdown incomplet. Ferme le bloc de code avant de valider le JSON.");
@@ -1302,13 +1303,14 @@ function plannerBuildImport(payload,currentState,now,random){
  now=now===undefined?Date.now():now;
  random=typeof random==="function"?random:Math.random;
  const current=currentState&&typeof currentState==="object"?currentState:{};
- const collections=["goals","tasks","habits","healthGoals","healthTrackers"];
+ const collections=["goals","tasks","habits","healthGoals","healthTrackers","completedGoals","calendarEvents","notes","health"];
  const usedIds=new Set();
  collections.forEach(key=>(Array.isArray(current[key])?current[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id))}));
+ ["transactions","savings","completedSavings"].forEach(key=>(Array.isArray(current.finance?.[key])?current.finance[key]:[]).forEach(item=>{if(item?.id!==undefined)usedIds.add(String(item.id))}));
  let idAttempt=0;
  const createId=()=>{
-  for(let attempt=0;attempt<100;attempt++){
-   const id=now+random()+idAttempt/1000000;idAttempt++;
+  for(let attempt=0;attempt<PLANNER_SCHEMA_V1.maxTotalItems*3;attempt++){
+   const id=now+idAttempt++;
    if(!usedIds.has(String(id))){usedIds.add(String(id));return id}
   }
   throw new Error("Impossible de générer un identifiant unique pour l’import.");
@@ -1469,7 +1471,7 @@ function plannerFormatPreview(payload,normalizations,duplicates){
  append("ACTIONS",payload.tasks,task=>task.text+" · "+task.area+" · priorité "+task.priority+" · difficulté "+task.difficulty+"/4 · importance "+task.importance+"/4 · "+task.minutes+" min"+(task.deadline?" · "+task.deadline:"")+(task.time?" à "+task.time:""));
  const dayNames=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
  append("HABITUDES",payload.habits,habit=>habit.name+" · "+habit.area+" · "+habit.days.map(day=>dayNames[day]).join(", ")+(habit.time?" · "+habit.time:""));
- append("OBJECTIFS MESURABLES",payload.healthGoals,goal=>goal.name+(goal.current!==null?" · actuel : "+goal.current:"")+(goal.target!==null?" · cible : "+goal.target:"")+(goal.unit?" "+goal.unit:"")+(goal.deadline?" · "+goal.deadline:""));
+ append("OBJECTIFS MESURABLES",payload.healthGoals,goal=>goal.name+(goal.category?" · "+goal.category:"")+(goal.start!==null?" · départ : "+goal.start:"")+(goal.current!==null?" · actuel : "+goal.current:"")+(goal.target!==null?" · cible : "+goal.target:"")+(goal.unit?" "+goal.unit:"")+(goal.deadline?" · "+goal.deadline:"")+(goal.description?" · "+goal.description:""));
  append("INDICATEURS",payload.healthTrackers,tracker=>tracker.name+" · "+tracker.type+(tracker.unit?" · "+tracker.unit:""));
  if(normalizations.length){
   lines.push("NORMALISATIONS DE COMPATIBILITÉ");
