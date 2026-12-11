@@ -1016,6 +1016,46 @@ const entries=data.notes.filter(n=>n&&typeof n==="object"&&!Array.isArray(n)).sl
 
 
 /* INES-OS Prompt Planner — prompt assembly and safe JSON import */
+const PLANNER_SCHEMA_V1=Object.freeze({
+ format:"INES-OS-PLANNER",
+ version:1,
+ operation:"append",
+ domains:["Personnel","Santé","Travail","Création","Relations","Finances","Apprentissage"],
+ priorities:["high","normal","low"],
+ difficulties:[1,2,3,4],
+ importances:[1,2,3,4],
+ minutePresets:[15,30,60,90,120],
+ minuteMin:1,
+ minuteMax:1440,
+ maxJSONBytes:1048576,
+ maxCollectionItems:200,
+ maxTotalItems:500,
+ collections:["goals","tasks","habits","healthGoals","healthTrackers"],
+ fields:{
+  project:["title"],
+  goal:["name","area","deadline","steps"],
+  step:["text","area","priority","deadline","time","difficulty","importance","minutes"],
+  task:["text","area","priority","deadline","time","difficulty","importance","minutes"],
+  habit:["name","area","time","days"],
+  healthGoal:["name","category","unit","start","current","target","deadline","description"],
+  healthTracker:["name","type","unit"]
+ }
+});
+function plannerContractV1(){
+ const domains=PLANNER_SCHEMA_V1.domains.join("|");
+ const priorities=PLANNER_SCHEMA_V1.priorities.join("|");
+ return {
+  schemaVersion:PLANNER_SCHEMA_V1.version,
+  format:PLANNER_SCHEMA_V1.format,
+  operation:PLANNER_SCHEMA_V1.operation,
+  project:{title:"string"},
+  goals:[{name:"string",area:domains,deadline:"YYYY-MM-DD|null",steps:[{text:"string",area:domains,priority:priorities,deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"integer 1..4",importance:"integer 1..4",minutes:"positive integer 1..1440"}]}],
+  tasks:[{text:"string",area:domains,priority:priorities,deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"integer 1..4",importance:"integer 1..4",minutes:"positive integer 1..1440"}],
+  habits:[{name:"string",area:domains,time:"HH:MM|null",days:"array of unique weekday integers 0..6 (Sunday=0)"}],
+  healthGoals:[{name:"string",category:"string",unit:"string|null",start:"finite number|null",current:"finite number|null",target:"finite number|null",deadline:"YYYY-MM-DD|null",description:"string|null"}],
+  healthTrackers:[{name:"string",type:"number|duration|scale|text",unit:"string|null"}]
+ };
+}
 let plannerPendingImport=null;
 function plannerSelected(name){return [...document.querySelectorAll('input[name="'+name+'"]:checked')].map(x=>x.value)}
 function plannerContextSnapshot(sections){
@@ -1032,7 +1072,7 @@ $("plannerGenerate").onclick=()=>{
  const outputs=plannerSelected("plannerOutput");
  if(!outputs.length){$("plannerCopyStatus").textContent="Sélectionne au moins une catégorie à générer.";return}
  const context=plannerContextSnapshot(plannerSelected("plannerContext"));
- const contract={schemaVersion:1,format:"INES-OS-PLANNER",operation:"append",project:{title:"string"},goals:[{name:"string",area:"Personnel|Santé|Travail|Création|Relations|Finances|Apprentissage",deadline:"YYYY-MM-DD|null",steps:[{text:"string",area:"string",priority:"high|normal|low",deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"1-4",importance:"1-4",minutes:"number"}]}],tasks:[{text:"string",area:"string",priority:"high|normal|low",deadline:"YYYY-MM-DD|null",time:"HH:MM|null",difficulty:"1-4",importance:"1-4",minutes:"number"}],habits:[{name:"string",area:"string",time:"HH:MM|null",days:"array of weekday numbers, Monday=1 and Sunday=0"}],healthGoals:[{name:"string",category:"string",unit:"string|null",start:"number|null",current:"number|null",target:"number|null",deadline:"YYYY-MM-DD|null",description:"string|null"}],healthTrackers:[{name:"string",type:"number|duration|scale|text",unit:"string|null"}]};
+ const contract=plannerContractV1();
  const prompt=[
  "Tu es un architecte de planification personnelle et de projets. Tu transformes une intention en système d'exécution concret, réaliste et cohérent pour INES-OS.",
  "PROJET : "+project,
