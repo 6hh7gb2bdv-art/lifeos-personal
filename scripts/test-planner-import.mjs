@@ -17,7 +17,9 @@ runInNewContext([
  extractFunction("plannerContractV1"),
  extractFunction("plannerParseJSON"),
  extractFunction("plannerValidateImport"),
- "globalThis.contract=plannerContractV1;globalThis.parse=plannerParseJSON;globalThis.validate=plannerValidateImport;"
+ extractFunction("plannerBuildImport"),
+ extractFunction("plannerPersistAtomically"),
+ "globalThis.contract=plannerContractV1;globalThis.parse=plannerParseJSON;globalThis.validate=plannerValidateImport;globalThis.build=plannerBuildImport;globalThis.persist=plannerPersistAtomically;"
 ].join("\n"),sandbox);
 const contract=sandbox.contract();
 const parse=sandbox.parse;
@@ -135,4 +137,79 @@ test("les wrappers et collections de premier niveau sont vérifiés",()=>{
  assert.ok(converted.warnings.some(w=>w.includes("conversion en tableau")));
  assert.throws(()=>validatePayload(basePayload({tasks:"Action"})),/doit être un tableau/);
 });
+
+test("la construction de l’import préserve les données existantes et compte les étapes",()=>{
+ const current={tasks:[{id:"old-task"}],goals:[{id:"old-goal"}],habits:[],healthGoals:[],healthTrackers:[],futureModule:{kept:true}};
+ const payload=basePayload({goals:[{name:"Objectif",steps:[{text:"Étape",difficulty:3,importance:4,minutes:60}]}],tasks:[{text:"Action"}]});
+ const normalized=validatePayload(payload).payload;
+ let sequence=0;
+ const built=sandbox.build(normalized,current,1000,()=>++sequence/1000);
+ assert.equal(built.counts.goals,1);
+ assert.equal(built.counts.steps,1);
+ assert.equal(built.counts.tasks,1);
+ assert.equal(built.total,3);
+ assert.equal(built.data.goals.length,2);
+ assert.equal(built.data.tasks.length,2);
+ assert.equal(built.data.futureModule.kept,true);
+ assert.equal(current.goals.length,1,"la source ne doit pas être mutée");
+ const ids=[built.data.goals[0].id,built.data.goals[0].steps[0].id,built.data.tasks[0].id].map(String);
+ assert.equal(new Set(ids).size,ids.length);
+});
+
+function memoryIO(initial,options={}){
+ const storage={data:JSON.stringify(initial),updated:"before"};
+ const state={data:initial,updatedAt:"before",cancelled:false};
+ return {
+  state,storage,
+  io:{
+   key:"data",updatedKey:"updated",
+   getData:()=>state.data,setData:value=>{state.data=value},
+   getStorage:key=>storage[key]??null,
+   setStorage:(key,value)=>{storage[key]=value},
+   removeStorage:key=>{delete storage[key]},
+   getUpdatedAt:()=>state.updatedAt,setUpdatedAt:value=>{state.updatedAt=value},
+   save:options.save||(()=>{storage.data=JSON.stringify(state.data);storage.updated="after";state.updatedAt="after";return true}),
+   cancelPending:()=>{state.cancelled=true}
+  }
+}
+
+test("l’import transactionnel persiste l’état candidat et vérifie l’écriture",()=>{
+ const initial={tasks:[{id:"old"}]},candidate={tasks:[{id:"new"},{id:"old"}]};
+ const memory=memoryIO(initial);
+ assert.equal(sandbox.persist(candidate,memory.io),true);
+ assert.equal(memory.state.data,candidate);
+ assert.equal(memory.storage.data,JSON.stringify(candidate));
+ assert.equal(memory.state.updatedAt,"after");
+});
+
+test("un échec de sauvegarde restaure les données, le stockage et l’horodatage",()=>{
+ const initial={tasks:[{id:"old"}]},candidate={tasks:[{id:"new"}]};
+ const memory=memoryIO(initial,{save:()=>{
+  memory.storage.data=JSON.stringify(candidate);
+  memory.storage.updated="after";
+  memory.state.updatedAt="after";
+  return false;
+ }});
+ assert.throws(()=>sandbox.persist(candidate,memory.io),/état précédent a été rétabli/);
+ assert.equal(memory.state.data,initial);
+ assert.equal(memory.storage.data,JSON.stringify(initial));
+ assert.equal(memory.storage.updated,"before");
+ assert.equal(memory.state.updatedAt,"before");
+ assert.equal(memory.state.cancelled,true);
+});
+
+test("un état candidat non sérialisable est rejeté avant toute mutation",()=>{
+ const initial={tasks:[]},memory=memoryIO(initial),candidate={};candidate.self=candidate;
+ assert.throws(()=>sandbox.persist(candidate,memory.io),/sérialisés|sérialisable/);
+ assert.equal(memory.state.data,initial);
+ assert.equal(memory.storage.data,JSON.stringify(initial));
+});
+
+test("une modification concurrente après le point de restauration interrompt l’import",()=>{
+ const initial={tasks:[{id:"old"}]},memory=memoryIO(initial);
+ const snapshot={serialized:JSON.stringify(initial),localUpdatedAt:"old"};
+ memory.state.data={tasks:[{id:"concurrent"}]};
+ assert.throws(()=>sandbox.persist({tasks:[{id:"new"}]},{...memory.io,expectedSnapshot:snapshot}),/ont changé/);
+});
+
 console.log("Planner import tests: parsing non destructif, contrat v1, validation et compatibilité.");
