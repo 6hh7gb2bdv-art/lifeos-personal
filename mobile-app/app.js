@@ -1302,8 +1302,8 @@ $("plannerValidate").onclick=()=>{
  const preview=$("plannerImportPreview"),apply=$("plannerApply"),status=$("plannerImportStatus");
  plannerPendingImport=null;apply.hidden=true;preview.textContent="";
  try{
-  const parsed=plannerParseJSON($("plannerJson").value),p=plannerValidateImport(parsed);
-  plannerPendingImport=p;
+  const parsed=plannerParseJSON($("plannerJson").value),validated=plannerValidateImport(parsed),p=validated.payload;
+  plannerPendingImport={payload:p,warnings:validated.warnings};
   const counts=[["Objectifs",p.goals.length],["Étapes",p.goals.reduce((n,g)=>n+g.steps.length,0)],["Actions",p.tasks.length],["Habitudes",p.habits.length],["Objectifs mesurables",p.healthGoals.length],["Indicateurs",p.healthTrackers.length]];
   preview.textContent="Projet : "+(p.project?.title||"Sans titre")+"\n\n"+counts.filter(x=>x[1]).map(x=>x[0]+" : "+x[1]).join("\n")+"\n\nAucune donnée n’a encore été modifiée.";
   if(!counts.some(x=>x[1]))throw new Error("Le JSON ne contient aucun élément à importer.");
@@ -1311,7 +1311,7 @@ $("plannerValidate").onclick=()=>{
  }catch(error){status.textContent="Import impossible : "+error.message}
 };
 $("plannerApply").onclick=()=>{
- const p=plannerPendingImport;if(!p)return;
+ const p=plannerPendingImport?.payload;if(!p)return;
  const now=Date.now();
  try{
   const newGoals=p.goals.map(g=>({id:now+Math.random(),name:g.name.trim(),area:g.area||"Personnel",deadline:g.deadline||null,steps:g.steps.map(s=>({id:now+Math.random(),text:s.text.trim(),done:false,area:s.area||g.area||"Personnel",priority:s.priority||"normal",deadline:s.deadline||null,time:s.time||null,difficulty:Number(s.difficulty)||2,importance:Number(s.importance)||2,minutes:Number(s.minutes)||30,createdAt:now})),createdAt:now,progress:0}));
