@@ -943,8 +943,8 @@ function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="calendar")renderCalendarPage();
-if(currentPage==="space"){renderAnnualHabitStats()}
-if(currentPage==="home")renderAttributeRadar();
+if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
+if(currentPage==="home")renderAttributeRadar("home");
 renderProgression();
 if(currentPage==="home"){
 const today=parisCalendarDay();const openTasks=data.tasks.filter(t=>isHomeTaskVisibleToday(t,today)).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
@@ -2314,14 +2314,15 @@ function renderHomeHabits(){
  $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,index})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
  document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
 }
-function renderAttributeRadar(){
+function renderAttributeRadar(prefix=""){ 
  const domains=["Santé","Travail","Création","Finances","Apprentissage","Relations"];
  const totals=domains.map(domain=>data.attributeHistory.filter(e=>e.domain===domain).reduce((sum,e)=>sum+(Number(e.points)||0),0));
  const values=totals.map(points=>Math.round(100*points/(points+120)));
  const cx=210,cy=155,r=106;
  const points=values.map((v,i)=>{const a=(-Math.PI/2)+(i*Math.PI/3),rr=r*v/100;return (cx+Math.cos(a)*rr).toFixed(1)+","+(cy+Math.sin(a)*rr).toFixed(1)}).join(" ");
- $("radarShape").setAttribute("points",points);
- $("attributeDetails").innerHTML=domains.map((domain,i)=>'<div class="attribute-row"><div><span>'+domain+'</span><strong>'+values[i]+'</strong></div><div class="bar"><span style="width:'+values[i]+'%"></span></div><small>'+totals[i].toLocaleString("fr-FR")+' points cumulés</small></div>').join("");
+ const shapeId=prefix+"radarShape",detailsId=prefix+"attributeDetails";
+ $(shapeId).setAttribute("points",points);
+ $(detailsId).innerHTML=domains.map((domain,i)=>'<div class="attribute-row"><div><span>'+domain+'</span><strong>'+values[i]+'</strong></div><div class="bar"><span style="width:'+values[i]+'%"></span></div><small>'+totals[i].toLocaleString("fr-FR")+' points cumulés</small></div>').join("");
 }
 function renderAnnualHabitStats(){
  const today=localDay(),year=Number(today.slice(0,4)),yearStart=year+"-01-01";
