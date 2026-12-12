@@ -1077,6 +1077,12 @@ body[data-page="calendar"]{--tab-accent:#63c8d8;--tab-soft:rgba(99,200,216,.12);
 #home .home-priorities-block #homeTasks{background:transparent!important;}
 #home .home-priorities-block .add{margin-top:13px;}
 #home .home-priorities-block .add input{min-width:0;}
+#home .home-deadline-icon{display:inline-block;font-size:1.05em;font-weight:400;line-height:1;vertical-align:-.02em;margin-right:5px;color:var(--tab-accent)}
+#home .deadline-title{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1;cursor:pointer}
+#home .deadline-title input[type="checkbox"]{flex:0 0 19px;width:19px;height:19px;min-width:19px;margin-top:1px}
+#home .deadline-title strong{min-width:0;overflow-wrap:anywhere}
+#home .deadline-head{align-items:flex-start}
+#home .deadline-item:has(.deadline-title input:checked) .deadline-title strong{text-decoration:line-through;color:var(--text-secondary)}
 @media(max-width:560px){#home .home-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#home .home-dashboard-panel{padding:12px;border-radius:18px}#home .home-panel-heading h2{font-size:17px}#home .home-panel-summary{font-size:9px}#home .home-dashboard-panel .habit-row{font-size:12px;flex-wrap:wrap}#home .home-dashboard-panel .habit-row small{width:100%;padding-left:28px}#home .home-dashboard-panel .deadline-head{display:block}#home .home-dashboard-panel .deadline-time{display:block;margin-top:4px}#home .home-dashboard-panel .deadline-status{font-size:9px}}
 </style>
 
@@ -1928,7 +1934,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
   <div id="homeHabits"></div>
  </section>
  <section class="home-dashboard-panel">
-  <div class="home-panel-heading"><h2><span aria-hidden="true">▣</span> Échéances</h2><span id="homeDeadlineSummary" class="home-panel-summary">À venir</span></div>
+  <div class="home-panel-heading"><h2><span aria-hidden="true" class="home-deadline-icon">□</span> Échéances</h2><span id="homeDeadlineSummary" class="home-panel-summary">À venir</span></div>
   <div id="homeDeadlines"></div>
  </section>
 </div>
