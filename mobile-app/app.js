@@ -943,7 +943,8 @@ function render(){
 if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="calendar")renderCalendarPage();
-if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
+if(currentPage==="space"){renderAnnualHabitStats()}
+if(currentPage==="home")renderAttributeRadar();
 renderProgression();
 if(currentPage==="home"){
 const today=parisCalendarDay();const openTasks=data.tasks.filter(t=>isHomeTaskVisibleToday(t,today)).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
