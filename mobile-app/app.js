@@ -642,6 +642,7 @@ function renderHomeDeadlines(){
   ...data.goals.filter(g=>g.deadline).map(g=>({type:"Objectif",name:g.name,deadline:g.deadline,start:g.createdAt,progress:Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0)})),
   ...data.tasks.filter(t=>!t.done&&!t.abandonedAt&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
  ].sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,5);
+ const deadlineSummary=$("homeDeadlineSummary");if(deadlineSummary)deadlineSummary.textContent=entries.length+" à venir";
  $("homeDeadlines").innerHTML=entries.length?entries.map(e=>{const m=deadlineMetrics(e.start,e.deadline);return '<div class="deadline-item"><div class="deadline-head"><strong>'+safe(e.name)+'</strong><span class="deadline-time">'+m.label+'</span></div><div class="deadline-status">'+e.type+(e.progress!==null?' · '+e.progress+' % accompli':'')+'</div>'+deadlineBar(e.start,e.deadline)+'</div>'}).join(""):'<p class="muted">Aucune échéance à suivre. Ajoute une date à un objectif ou à une action pour afficher son compte à rebours.</p>';
 }
 
@@ -944,13 +945,14 @@ if(currentPage==="home"){renderHomeHabits();renderHomeDeadlines()}
 if(currentPage==="work")renderHabits();
 if(currentPage==="calendar")renderCalendarPage();
 if(currentPage==="space"){renderAnnualHabitStats();renderAttributeRadar()}
-if(currentPage==="home")renderAttributeRadar("home");
+
 renderProgression();
 if(currentPage==="home"){
 const today=parisCalendarDay();const openTasks=data.tasks.filter(t=>isHomeTaskVisibleToday(t,today)).sort((a,b)=>{const p={high:0,normal:1,low:2};return (p[a.priority]??1)-(p[b.priority]??1)||(a.deadline||"9999").localeCompare(b.deadline||"9999")});
 const openMilestones=data.goals.flatMap((g,gi)=>(Array.isArray(g.steps)?g.steps:[]).map((s,si)=>({g,gi,s,si})).filter(x=>isHomeGoalStepVisibleToday(x.g,x.s,today)));
 const taskMarkup=openTasks.map(taskHTML).join("");
 const milestoneMarkup=openMilestones.map(({g,gi,s,si})=>{const difficulty=Math.max(1,Math.min(5,Number(s.difficulty)||2));const stepDeadline=s.deadline||g.deadline;const remaining=stepDeadline?deadlineMetrics(s.createdAt||g.createdAt,stepDeadline).label:"Échéance non définie";const priority=s.priority==="high"?"Haute":s.priority==="low"?"Basse":"Normale";return '<div class="task"><input type="checkbox" data-home-step="'+gi+':'+si+'"><div style="flex:1;min-width:0"><small style="display:block;color:var(--blue);font-size:10px;margin-bottom:3px">'+safe(g.name)+'</small><span>'+safe(s.text)+'</span><small style="display:block;color:var(--muted);font-size:10px;margin-top:5px">Difficulté '+difficulty+'/5 · '+(s.minutes||30)+' min · '+priority+' · '+safe(remaining)+(s.time?' · '+safe(s.time):'')+'</small></div><button class="delete" type="button" data-home-step-edit="'+gi+':'+si+'" aria-label="Modifier l’étape">✎</button></div>'}).join("");
+const priorityCount=$("homePriorityCount");if(priorityCount){const count=openTasks.length+openMilestones.length;priorityCount.textContent=count+" action"+(count>1?"s":"");}
 $("homeTasks").innerHTML=(taskMarkup+milestoneMarkup)?'<div class="home-priority-scroll" aria-label="Toutes les actions et étapes à réaliser">'+taskMarkup+milestoneMarkup+'</div>':'<p class="muted">Aucune priorité. Ajoute une action ou une étape à un objectif.</p>';
 bindTasks();
 document.querySelectorAll("[data-home-step]").forEach(x=>x.onchange=()=>{const [gi,si]=x.dataset.homeStep.split(":").map(Number);const g=data.goals[gi];if(g&&g.steps&&g.steps[si]){toggleGoalStep(g,g.steps[si],x.checked);save();render()}});
@@ -2311,6 +2313,8 @@ function toggleHabitCompletion(habit,checked,today){if(!habitScheduledOn(habit,t
 function renderHomeHabits(){
  const sortedHabits=data.habits.map((habit,index)=>({habit,index})).sort((a,b)=>(a.habit.time||"99:99").localeCompare(b.habit.time||"99:99"));
  const today=localDay(),scheduled=sortedHabits.filter(x=>habitScheduledOn(x.habit,today));
+ const completed=scheduled.filter(({habit})=>Array.isArray(habit.logs)&&habit.logs.includes(today)).length;
+ const habitSummary=$("homeHabitSummary");if(habitSummary)habitSummary.textContent=completed+" / "+scheduled.length+" terminées";
  $("homeHabits").innerHTML=scheduled.length?scheduled.map(({habit,index})=>{const done=Array.isArray(habit.logs)&&habit.logs.includes(today);return '<div class="habit-row"><label><input type="checkbox" data-home-habit="'+index+'" '+(done?'checked':'')+'><span>'+safe(habit.name)+'</span></label><small>'+(habit.time?safe(habit.time)+' · ':'')+(done?'Fait':'À faire')+'</small></div>'}).join(""):'<p class="muted">Aucune habitude définie. Ajoute tes routines dans Mes actions → Routine.</p>';
  document.querySelectorAll("[data-home-habit]").forEach(box=>box.onchange=()=>{const habit=data.habits[Number(box.dataset.homeHabit)];if(!habit)return;toggleHabitCompletion(habit,box.checked,today);render()});
 }
