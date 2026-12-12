@@ -639,11 +639,12 @@ function deadlineBar(startValue,deadline){
 }
 function renderHomeDeadlines(){
  const entries=[
-  ...data.goals.filter(g=>g.deadline).map(g=>({type:"Objectif",name:g.name,deadline:g.deadline,start:g.createdAt,progress:Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0)})),
-  ...data.tasks.filter(t=>!t.done&&!t.abandonedAt&&t.deadline).map(t=>({type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
+  ...data.goals.filter(g=>g.deadline).map(g=>({kind:"goal",id:g.id,type:"Objectif",name:g.name,deadline:g.deadline,start:g.createdAt,progress:Array.isArray(g.steps)&&g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):(Number(g.progress)||0)})),
+  ...data.tasks.filter(t=>!t.done&&!t.abandonedAt&&t.deadline).map(t=>({kind:"task",id:t.id,type:"Action",name:t.text,deadline:t.deadline,start:t.createdAt,progress:null}))
  ].sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,5);
  const deadlineSummary=$("homeDeadlineSummary");if(deadlineSummary)deadlineSummary.textContent=entries.length+" à venir";
- $("homeDeadlines").innerHTML=entries.length?entries.map(e=>{const m=deadlineMetrics(e.start,e.deadline);return '<div class="deadline-item"><div class="deadline-head"><strong>'+safe(e.name)+'</strong><span class="deadline-time">'+m.label+'</span></div><div class="deadline-status">'+e.type+(e.progress!==null?' · '+e.progress+' % accompli':'')+'</div>'+deadlineBar(e.start,e.deadline)+'</div>'}).join(""):'<p class="muted">Aucune échéance à suivre. Ajoute une date à un objectif ou à une action pour afficher son compte à rebours.</p>';
+ $("homeDeadlines").innerHTML=entries.length?entries.map(e=>{const m=deadlineMetrics(e.start,e.deadline);const checkbox=e.kind==="task"?'<input type="checkbox" data-check="'+safe(String(e.id))+'" aria-label="Terminer l’action '+safe(e.name)+'">':'<input type="checkbox" data-home-deadline-goal="'+safe(String(e.id))+'" aria-label="Marquer l’objectif '+safe(e.name)+' comme accompli">';return '<div class="deadline-item"><div class="deadline-head"><label class="deadline-title">'+checkbox+'<strong>'+safe(e.name)+'</strong></label><span class="deadline-time">'+m.label+'</span></div><div class="deadline-status">'+e.type+(e.progress!==null?' · '+e.progress+' % accompli':'')+'</div>'+deadlineBar(e.start,e.deadline)+'</div>'}).join(""):'<p class="muted">Aucune échéance à suivre. Ajoute une date à un objectif ou à une action pour afficher son compte à rebours.</p>';
+ document.querySelectorAll("[data-home-deadline-goal]").forEach(box=>box.onchange=()=>{const i=data.goals.findIndex(g=>String(g.id)===box.dataset.homeDeadlineGoal);if(i>=0)completeGoal(i)});
 }
 
 /* Sélecteurs natifs iOS pour les dates et heures en édition */
