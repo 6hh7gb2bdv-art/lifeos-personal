@@ -1822,6 +1822,33 @@ nav button{flex:1 1 0!important;min-width:0!important}
 .calendar-grid .calendar-dot{display:block!important;width:5px!important;height:5px!important;min-width:5px!important;min-height:5px!important;border-radius:50%!important;flex:0 0 5px!important}
 @media(max-width:390px){.calendar-grid .calendar-cell{min-height:48px!important;padding:5px 2px!important}.calendar-grid .calendar-day-number{font-size:11px!important}.calendar-grid .calendar-dots{margin-top:6px!important}}
 
+
+/* Phase 3 — dashboard mobile and touch verification */
+#home .radar-card{overflow:hidden}
+#home .radar-wrap{width:100%;max-width:380px;margin-inline:auto}
+#home .radar-wrap svg{display:block;width:100%;height:auto;max-width:100%}
+#home .attribute-details{grid-template-columns:repeat(2,minmax(0,1fr))}
+#home .attribute-row{overflow-wrap:anywhere}
+#home .home-priority-scroll{
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+}
+#home :is(.task,.habit-row) button,
+#home :is(.task,.habit-row) input{touch-action:manipulation}
+#home :is(button,input,select):focus-visible{
+  outline:2px solid var(--tab-accent);
+  outline-offset:3px;
+}
+@media(max-width:420px){
+  #home .radar-card{padding:12px 8px}
+  #home .attribute-details{grid-template-columns:minmax(0,1fr)}
+  #home .home-priority-scroll{max-height:min(48svh,420px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #home .home-priority-scroll{scroll-behavior:auto}
+}
+
 /* Dashboard hierarchy */
 #home .dashboard-section{margin-top:26px;margin-bottom:12px}
 #home .progress-hero{margin-bottom:22px}
