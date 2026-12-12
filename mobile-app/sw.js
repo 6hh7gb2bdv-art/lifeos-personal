@@ -1,4 +1,4 @@
-const CACHE = "ines-os-cloud-account-v6";
+const CACHE = "ines-os-cloud-account-v7";
 
 const FILES = [
   "./",
@@ -50,6 +50,25 @@ self.addEventListener("fetch", event => {
         .catch(() => caches.match(event.request).then(cached =>
           cached || caches.match("./index.html")
         ))
+    );
+    return;
+  }
+
+  const isAppScript = url.pathname.endsWith("/app.js") ||
+    url.pathname.endsWith("/calendar-core.mjs") ||
+    url.pathname.endsWith("/calendar-loader.js");
+
+  if (isAppScript) {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(event.request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
