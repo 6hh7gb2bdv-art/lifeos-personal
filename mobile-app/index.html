@@ -1942,7 +1942,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 </section>
 
-<section class="view" id="work"><h1 class="page-title">Mes <em>actions.</em></h1><p class="muted">Routines, actions et objectifs réunis dans un espace organisé.</p><details class="work-accordion"><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
+<section class="view" id="work"><h1 class="page-title">Mes <em>actions.</em></h1><details class="work-accordion"><summary>Routine <span>Habitudes quotidiennes</span></summary><div class="accordion-body">
 <p class="muted">Enregistre tes habitudes, coche celles réalisées et observe ta régularité sur sept jours.</p>
 <form class="card form" id="habitForm"><input id="habitName" maxlength="70" placeholder="Nouvelle habitude — ex. : lire 20 minutes" required><select id="habitArea"><option>Santé</option><option>Travail</option><option>Création</option><option>Finances</option><option>Apprentissage</option><option>Relations</option></select><div><label class="stat" for="habitTime">Heure prévue (facultative)</label><input id="habitTime" type="time"></div><div class="habit-days"><span class="stat">Jours de répétition</span><div><label><input type="checkbox" name="habitDay" value="1" checked><span>Lun</span></label><label><input type="checkbox" name="habitDay" value="2" checked><span>Mar</span></label><label><input type="checkbox" name="habitDay" value="3" checked><span>Mer</span></label><label><input type="checkbox" name="habitDay" value="4" checked><span>Jeu</span></label><label><input type="checkbox" name="habitDay" value="5" checked><span>Ven</span></label><label><input type="checkbox" name="habitDay" value="6" checked><span>Sam</span></label><label><input type="checkbox" name="habitDay" value="0" checked><span>Dim</span></label></div></div><button class="primary">Ajouter à ma routine</button></form>
 <div class="card analytics" style="margin-top:12px"><div class="chart-head"><span class="stat">Régularité des 7 derniers jours</span><strong id="habitWeekTotal">0 / 0</strong></div><div id="habitChart" class="chart" aria-label="Graphique des habitudes réalisées sur les sept derniers jours"></div><div id="habitChartLabels" class="chart-labels"></div></div>
@@ -2007,14 +2007,14 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <section class="view" id="journal">
 <h1 class="page-title">Mon <em>journal.</em></h1>
-<p class="muted">Dépose une trace de ta journée. Observe sans te juger.</p>
+
 <form class="card form" id="journalForm"><textarea id="note" rows="5" placeholder=""></textarea><button class="primary">Enregistrer</button></form>
 <div id="notes"></div>
 </section>
 
 <section class="view" id="health">
-<div class="eyebrow">DONNÉES PERSONNELLES</div><h1 class="page-title">Ma <em>santé.</em></h1>
-<p class="muted">Activité, sommeil et récupération.</p>
+<h1 class="page-title">Ma <em>santé.</em></h1>
+
 <div class="health-routine-grid">
  <article class="health-routine-card sleep-routine" aria-labelledby="sleepRoutineTitle">
   <div class="health-routine-heading"><span class="routine-icon" aria-hidden="true">☾</span><h2 id="sleepRoutineTitle">Sommeil</h2></div>
@@ -2103,8 +2103,8 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </section>
 
 <section class="view" id="finance">
-<div class="eyebrow">CAPITALISATION</div><h1 class="page-title">Mon <em>épargne.</em></h1>
-<p class="muted">Transforme tes projets en objectifs chiffrés. INES-OS suit le chemin jusqu’au montant visé ; ta banque reste la référence pour tes comptes et tes opérations.</p>
+<h1 class="page-title">Mon <em>épargne.</em></h1>
+
 <div class="grid" style="margin-top:18px"><div class="card"><span class="stat">Capital épargné</span><strong class="number" id="financeSaved">0 €</strong></div><div class="card"><span class="stat">Objectifs cumulés</span><strong class="number" id="financeTarget">0 €</strong></div><div class="card"><span class="stat">Reste à atteindre</span><strong class="number" id="financeRemaining">0 €</strong></div><div class="card"><span class="stat">Progression globale</span><strong class="number" id="financeProgress">0 %</strong></div></div>
 <div class="section"><div class="eyebrow">NOUVEAU CAP</div><h2>Créer un objectif d’épargne</h2></div>
 <form class="card form" id="savingForm"><input id="savingName" placeholder="Ex. : financer mon permis" maxlength="90" required><label class="stat" for="savingTarget">Montant à atteindre (€)</label><input id="savingTarget" type="number" min="1" step="0.01" placeholder="Ex. : 2500" required><label class="stat" for="savingCurrent">Déjà épargné (€)</label><input id="savingCurrent" type="number" min="0" step="0.01" placeholder="0" value="0" required><label class="stat" for="savingDeadline">Date cible (facultative)</label><input id="savingDeadline" type="date"><button class="primary">Créer mon objectif</button></form>
