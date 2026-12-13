@@ -1978,6 +1978,162 @@ body[data-page] > nav button.active {
   background: var(--tab-soft) !important;
   color: var(--tab-accent) !important;
 }
+
+
+/* INES-OS — Phase 2: creation forms in accessible mobile bottom sheets */
+html.ines-sheet-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.ines-sheet-open {
+  position: fixed;
+  top: var(--ines-sheet-scroll-top, 0px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.ines-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12010;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  overscroll-behavior: contain;
+}
+
+.ines-sheet-backdrop[hidden] {
+  display: none !important;
+}
+
+.ines-bottom-sheet {
+  box-sizing: border-box;
+  width: min(100%, 680px);
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 1px solid var(--tab-border);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--panel-raised);
+  box-shadow: var(--surface-shadow-raised);
+  touch-action: pan-y;
+}
+
+.ines-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  margin-bottom: 12px;
+}
+
+.ines-sheet-header h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+.ines-sheet-close,
+.ines-sheet-trigger {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--tab-border);
+  border-radius: 50%;
+  background: var(--tab-soft);
+  color: var(--tab-accent);
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ines-sheet-trigger {
+  margin-left: 8px;
+  font-size: 18px;
+}
+
+#work .work-accordion > summary > .ines-sheet-trigger {
+  position: relative;
+  z-index: 1;
+}
+
+#finance .ines-sheet-section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  align-items: center;
+  column-gap: 8px;
+}
+
+#finance .ines-sheet-section-heading > .eyebrow {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#finance .ines-sheet-section-heading > h2 {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+#finance .ines-sheet-section-heading > .ines-sheet-trigger {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+
+#ines-bottom-sheet-routine #habitForm,
+#ines-bottom-sheet-actions #taskForm,
+#ines-bottom-sheet-objectives #goalForm,
+#ines-bottom-sheet-savings #savingForm {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+#ines-bottom-sheet-routine #habitForm.card,
+#ines-bottom-sheet-objectives #goalForm.card,
+#ines-bottom-sheet-savings #savingForm.card {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.ines-bottom-sheet .form {
+  gap: 10px;
+}
+
+@media (max-width: 390px) {
+  .ines-bottom-sheet {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
 </style>
 </head>
 <body data-page="home">
@@ -2688,5 +2844,197 @@ if ("serviceWorker" in navigator) {
   setupCanvas();
 })();
 </script>
+
+
+<script id="ui-bottom-sheet-runtime">
+(() => {
+  "use strict";
+
+  const definitions = [
+    { key: "routine", formId: "habitForm", fieldId: "habitName", title: "Créer une habitude", triggerLabel: "Créer une habitude", summary: "Routine" },
+    { key: "actions", formId: "taskForm", fieldId: "taskInput", title: "Créer une action", triggerLabel: "Créer une action", summary: "Actions" },
+    { key: "objectives", formId: "goalForm", fieldId: "goalInput", title: "Créer un objectif", triggerLabel: "Créer un objectif", summary: "Objectifs" },
+    { key: "savings", formId: "savingForm", fieldId: "savingName", title: "Créer un objectif d’épargne", triggerLabel: "Créer un objectif d’épargne" }
+  ];
+
+  let activeSheet = null;
+  let lockedScrollY = 0;
+
+  function createElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function lockBackgroundScroll() {
+    lockedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.documentElement.classList.add("ines-sheet-open");
+    document.body.style.setProperty("--ines-sheet-scroll-top", "-" + lockedScrollY + "px");
+    document.body.classList.add("ines-sheet-open");
+  }
+
+  function unlockBackgroundScroll() {
+    document.body.classList.remove("ines-sheet-open");
+    document.documentElement.classList.remove("ines-sheet-open");
+    document.body.style.removeProperty("--ines-sheet-scroll-top");
+    window.scrollTo(0, lockedScrollY);
+  }
+
+  function closeSheet(sheet, restoreFocus = true) {
+    if (!sheet || sheet.overlay.hidden) return;
+    sheet.overlay.hidden = true;
+    sheet.overlay.setAttribute("aria-hidden", "true");
+    sheet.trigger.setAttribute("aria-expanded", "false");
+    if (activeSheet === sheet) activeSheet = null;
+    unlockBackgroundScroll();
+    if (restoreFocus && sheet.trigger && sheet.trigger.isConnected) {
+      window.requestAnimationFrame(() => {
+        try { sheet.trigger.focus({ preventScroll: true }); }
+        catch (_) { sheet.trigger.focus(); }
+      });
+    }
+  }
+
+  function openSheet(sheet) {
+    if (activeSheet && activeSheet !== sheet) closeSheet(activeSheet, false);
+    if (sheet.overlay.hidden) {
+      lockBackgroundScroll();
+      sheet.overlay.hidden = false;
+      sheet.overlay.setAttribute("aria-hidden", "false");
+      sheet.trigger.setAttribute("aria-expanded", "true");
+      activeSheet = sheet;
+    }
+    window.requestAnimationFrame(() => {
+      try { sheet.closeButton.focus({ preventScroll: true }); }
+      catch (_) { sheet.closeButton.focus(); }
+    });
+  }
+
+  function addFocusHandling(sheet) {
+    sheet.dialog.addEventListener("keydown", event => {
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(sheet.dialog.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
+  function createSheet(definition, form, trigger) {
+    const overlay = createElement("div", "ines-sheet-backdrop");
+    overlay.id = "ines-bottom-sheet-" + definition.key;
+    overlay.hidden = true;
+    overlay.setAttribute("aria-hidden", "true");
+
+    const dialog = createElement("section", "ines-bottom-sheet");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "ines-bottom-sheet-title-" + definition.key);
+
+    const header = createElement("div", "ines-sheet-header");
+    const title = createElement("h2", "", definition.title);
+    title.id = "ines-bottom-sheet-title-" + definition.key;
+
+    const closeButton = createElement("button", "ines-sheet-close", "×");
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Fermer " + definition.title);
+
+    const content = createElement("div", "ines-sheet-content");
+    header.append(title, closeButton);
+    dialog.append(header, content);
+    overlay.append(dialog);
+    document.body.append(overlay);
+    content.append(form);
+
+    const sheet = { definition, overlay, dialog, closeButton, trigger };
+    trigger.setAttribute("aria-controls", overlay.id);
+    closeButton.addEventListener("click", () => closeSheet(sheet));
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeSheet(sheet);
+    });
+    addFocusHandling(sheet);
+
+    const field = document.getElementById(definition.fieldId);
+    form.addEventListener("submit", event => {
+      const submittedValue = field ? String(field.value || "").trim() : "";
+      if (!submittedValue || !form.checkValidity()) return;
+      if (definition.key === "routine" &&
+          !form.querySelector('input[name="habitDay"]:checked')) return;
+      window.setTimeout(() => {
+        if (field && String(field.value || "").trim() === "") closeSheet(sheet);
+      }, 0);
+    }, true);
+
+    trigger.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      openSheet(sheet);
+    });
+
+    return sheet;
+  }
+
+  function addTrigger(host, definition) {
+    const trigger = createElement("button", "ines-sheet-trigger", "+");
+    trigger.type = "button";
+    trigger.setAttribute("aria-label", definition.triggerLabel);
+    trigger.setAttribute("title", definition.triggerLabel);
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-expanded", "false");
+
+    if (definition.summary) {
+      const details = Array.from(document.querySelectorAll("#work details.work-accordion"))
+        .find(item => item.querySelector("summary")?.textContent.trim().startsWith(definition.summary));
+      const summary = details && details.querySelector("summary");
+      if (!summary) throw new Error("INES-OS Bottom Sheet: section introuvable — " + definition.summary);
+      summary.append(trigger);
+    } else {
+      host.classList.add("ines-sheet-section-heading");
+      host.append(trigger);
+    }
+    return trigger;
+  }
+
+  function initialize() {
+    if (!document.body || document.body.dataset.inesBottomSheetsReady === "true") return;
+    document.body.dataset.inesBottomSheetsReady = "true";
+
+    const financeHeading = Array.from(document.querySelectorAll("#finance .section"))
+      .find(section => section.querySelector("h2")?.textContent.trim() === "Créer un objectif d’épargne");
+    if (!financeHeading) throw new Error("INES-OS Bottom Sheet: en-tête Épargne introuvable.");
+
+    definitions.forEach(definition => {
+      const form = document.getElementById(definition.formId);
+      if (!form) throw new Error("INES-OS Bottom Sheet: formulaire introuvable — " + definition.formId);
+      const trigger = addTrigger(definition.summary ? null : financeHeading, definition);
+      createSheet(definition, form, trigger);
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && activeSheet) {
+        event.preventDefault();
+        closeSheet(activeSheet);
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
+})();
+</script>
+
 </body>
 </html>
