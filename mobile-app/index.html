@@ -147,6 +147,7 @@ h1,.page-title{color:var(--text-primary)}
 .hero-combo-center{align-self:center;order:2;margin:2px 0 -8px;position:relative;z-index:1}
 .progress-hero>.hero-xp{order:1}
 .progress-hero>.hero-ring-wrap{order:3}
+.progress-hero>.hero-streak{order:4}
 .progress-hero{
  background:
   radial-gradient(ellipse at 50% 48%,var(--tab-soft),transparent 58%),
@@ -1892,6 +1893,7 @@ nav button{flex:1 1 0!important;min-width:0!important}
 <header><div class="brand"><div class="logo">INES<span>-OS</span></div><div class="tagline">Face à un Rembrandt, difficile de dire : pourquoi pas moi&nbsp;?</div></div><div class="header-controls"><button id="spaceShortcut" class="space-shortcut" type="button" aria-label="Ouvrir Mon espace" title="Mon espace"><span aria-hidden="true">◌</span></button></div></header>
 
 <section class="view active" id="home">
+<div hidden><span id="rankName"></span><span id="levelLabel"></span></div>
 <div class="progress-hero">
  <div class="hero-xp">
   <div class="hero-xp-label"><strong><span id="xpTotal">0</span> XP</strong></div>
