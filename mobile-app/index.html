@@ -2134,6 +2134,16 @@ body.ines-sheet-open {
     padding-right: 12px;
   }
 }
+
+#work .work-accordion.ines-has-sheet-trigger > summary::after {
+  content: "⌄";
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#work .work-accordion.ines-has-sheet-trigger[open] > summary::after {
+  content: "⌃";
+}
 </style>
 </head>
 <body data-page="home">
@@ -2997,6 +3007,7 @@ if ("serviceWorker" in navigator) {
         .find(item => item.querySelector("summary")?.textContent.trim().startsWith(definition.summary));
       const summary = details && details.querySelector("summary");
       if (!summary) throw new Error("INES-OS Bottom Sheet: section introuvable — " + definition.summary);
+      details.classList.add("ines-has-sheet-trigger");
       summary.append(trigger);
     } else {
       host.classList.add("ines-sheet-section-heading");
