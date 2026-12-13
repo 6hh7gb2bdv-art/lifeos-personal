@@ -144,6 +144,9 @@ h1,.page-title{color:var(--text-primary)}
 .hero-ring-progress{filter:drop-shadow(0 0 5px rgba(0,212,255,.32))}
 .hero-ring-center strong{color:var(--text-primary);text-shadow:0 2px 22px var(--tab-glow)}
 .hero-combo{color:var(--tab-accent);border-color:var(--tab-border);background:var(--tab-soft)}
+.hero-combo-center{align-self:center;order:2;margin:2px 0 -8px;position:relative;z-index:1}
+.progress-hero>.hero-xp{order:1}
+.progress-hero>.hero-ring-wrap{order:3}
 .progress-hero{
  background:
   radial-gradient(ellipse at 50% 48%,var(--tab-soft),transparent 58%),
@@ -1890,14 +1893,11 @@ nav button{flex:1 1 0!important;min-width:0!important}
 
 <section class="view active" id="home">
 <div class="progress-hero">
- <div class="hero-topline">
-  <div class="hero-rank"><span id="rankName">Rang I · Initiation</span><strong id="levelLabel">LVL 01</strong></div>
-  <span class="hero-state hero-combo" id="comboBadge">COMBO ×1.0</span>
- </div>
  <div class="hero-xp">
   <div class="hero-xp-label"><strong><span id="xpTotal">0</span> XP</strong></div>
   <div class="hero-xp-track"><span id="xpBar"></span></div>
  </div>
+ <span class="hero-state hero-combo hero-combo-center" id="comboBadge">COMBO ×1.0</span>
  <div class="hero-ring-wrap" id="heroRingWrap">
   <svg class="hero-ring" viewBox="0 0 220 220" role="img" aria-label="Progression XP vers le niveau suivant">
    <circle class="hero-ring-track" cx="110" cy="110" r="94"/>
@@ -1909,7 +1909,6 @@ nav button{flex:1 1 0!important;min-width:0!important}
 </div>
 <div class="home-priorities-block">
  <div class="home-panel-heading"><h2>Priorités</h2><span id="homePriorityCount" class="home-count">0 action</span></div>
- <p class="home-panel-subtitle">Ce qui compte le plus aujourd’hui</p>
  <div id="homeTasks"></div>
  <form class="add" id="quick">
   <input id="quickInput" placeholder="Ajouter une action…" maxlength="100" required>
@@ -1934,7 +1933,6 @@ nav button{flex:1 1 0!important;min-width:0!important}
   <div id="homeHabits"></div>
  </section>
  <section class="home-dashboard-panel">
-  <div class="home-panel-heading"><h2>Échéances</h2><span id="homeDeadlineSummary" class="home-panel-summary">À venir</span></div>
   <div id="homeDeadlines"></div>
  </section>
 </div>
