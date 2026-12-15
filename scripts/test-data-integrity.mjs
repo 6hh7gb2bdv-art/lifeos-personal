@@ -158,6 +158,6 @@ assert.equal(buildWithoutHash.schemaVersion, 1, "exports without WebCrypto must 
 assert.equal(buildWithoutHash.integrity, undefined);
 
 assert.match(html, /for\(let count=Math\.min\(RESTORE_POINT_LIMIT,ordered\.length\);count>=1;count--\)/, "localStorage fallback should shrink the recovery ring when quota is limited");
-assert.match(html, /if\(localUpdatedAt!==snapshotTime\|\|JSON\.stringify\(data\)!==JSON\.stringify\(localSnapshot\)\)/, "cloud replacement must abort if local edits occur during checkpoint creation");
+assert.match(html, /if\(hasLocalMutatedSince\(expectedMutationVersion\)\|\|localUpdatedAt!==snapshotTime\|\|JSON\.stringify\(data\)!==JSON\.stringify\(localSnapshot\)\)/, "cloud replacement must abort if local edits occur during checkpoint creation");
 
 console.log("Data integrity tests passed: versioned backups, restore history, rollback, cloud replacement, local recovery and Paris dates.");
