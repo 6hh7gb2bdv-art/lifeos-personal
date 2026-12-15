@@ -228,6 +228,7 @@ const CLOUD_REVISION_KEY=KEY+"-cloud-revision-v1";
 let cloudRevisionAt=storageGet(CLOUD_REVISION_KEY)||storageGet(LOCAL_UPDATED_AT_KEY)||new Date().toISOString();
 const hasLocalRecords=[data.tasks,data.goals,data.completedGoals,data.habits,data.calendarEvents,data.notes,data.health,data.healthGoals,data.healthTrackers,data.attributeHistory].some(value=>Array.isArray(value)&&value.length>0)||Object.keys(data.healthRoutineLogs||{}).length>0||Number(data.progression?.xp)>0||(data.progression?.events||[]).length>0||(Number.isFinite(Number(data.healthRoutines?.sleep?.targetHours))&&Number(data.healthRoutines.sleep.targetHours)!==8)||Object.values(data.healthRoutines?.food||{}).some(value=>Number(value)>0);
 let localUpdatedAt=storageGet(LOCAL_UPDATED_AT_KEY)||(hasLocalRecords?"1970-01-01T00:00:00.000Z":new Date().toISOString());
+let localMutationVersion=0;
 if(!Number.isFinite(Date.parse(localUpdatedAt)))localUpdatedAt=new Date().toISOString();
 try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage local non persistant",error)}
 let cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncQueued=false,accountMode="register";
@@ -337,19 +338,23 @@ function normalizeCloudState(value){
  if(!Array.isArray(state.progression.events))state.progression.events=[];
  return state;
 }
-async function applyCloudSnapshot(cloudData,updatedAt){
+async function applyCloudSnapshot(cloudData,updatedAt,expectedMutationVersion=localMutationVersion){
  const nextData=normalizeCloudState(cloudData),snapshotTime=localUpdatedAt,localSnapshot=JSON.parse(JSON.stringify(data));
+ if(hasLocalMutatedSince(expectedMutationVersion))throw new Error("Des modifications locales sont intervenues pendant la récupération cloud. La version locale est conservée.");
  if(JSON.stringify(localSnapshot)!==JSON.stringify(nextData)){
   await createLocalRestorePoint("avant remplacement par version cloud",localSnapshot);
-  if(localUpdatedAt!==snapshotTime||JSON.stringify(data)!==JSON.stringify(localSnapshot))throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
+  if(hasLocalMutatedSince(expectedMutationVersion)||localUpdatedAt!==snapshotTime||JSON.stringify(data)!==JSON.stringify(localSnapshot))throw new Error("Les données locales ont changé pendant la sauvegarde de sécurité. Le remplacement cloud a été interrompu.");
  }
+ if(hasLocalMutatedSince(expectedMutationVersion))throw new Error("Une modification locale est arrivée avant le remplacement cloud. La version locale est conservée.");
  localStorage.setItem(KEY,JSON.stringify(nextData));
  data=nextData;
  localUpdatedAt=Number.isFinite(Date.parse(updatedAt))?new Date(updatedAt).toISOString():new Date().toISOString();
  try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt);localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt=localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage cloud non persistant",error)}
  render();
 }
+function hasLocalMutatedSince(version){return localMutationVersion!==version}
 function markLocalMutation(){
+ localMutationVersion++;
  const previous=Date.parse(localUpdatedAt)||0;
  localUpdatedAt=new Date(Math.max(Date.now(),previous+1)).toISOString();
  try{localStorage.setItem(LOCAL_UPDATED_AT_KEY,localUpdatedAt)}catch(error){console.warn("INES-OS: horodatage non persistant; synchronisation différée",error)}
@@ -405,10 +410,11 @@ async function pushLocalCloudState(){
   if(cloudSyncQueued){cloudSyncQueued=false;scheduleCloudSync(250)}
  }
 }
-async function reconcileCloudSession(){
+async function reconcileCloudSession(expectedMutationVersion=localMutationVersion){
  if(!accountToken())return;
  if(!navigator.onLine){accountSetStatus("Hors ligne");return}
  if(cloudSyncBusy){cloudSyncQueued=true;return}
+ const mutationVersionAtStart=expectedMutationVersion;
  cloudSyncBusy=true;
  accountSetStatus("Synchronisation...");
  let shouldPush=false;
@@ -426,15 +432,19 @@ async function reconcileCloudSession(){
   const remoteTime=Date.parse(result.updatedAt)||0;
   const localTime=Date.parse(localUpdatedAt)||0;
   if(result.updatedAt){cloudRevisionAt=result.updatedAt;try{localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}catch(error){console.warn("INES-OS: révision cloud non persistante",error)}}
+  if(hasLocalMutatedSince(mutationVersionAtStart)){
+   shouldPush=true;
+   accountSetStatus("Modifications locales conservées. Synchronisation...");
+  }else{
   const localHasData=cloudStateHasData(data),remoteHasData=cloudStateHasData(result.data);
   if(remoteHasData&&!localHasData){
-   await applyCloudSnapshot(result.data,result.updatedAt);
+   await applyCloudSnapshot(result.data,result.updatedAt,mutationVersionAtStart);
    accountSetStatus("Données cloud restaurées.");
   }else if(localHasData&&!remoteHasData){
    shouldPush=true;
   }else if(remoteHasData&&localHasData&&remoteTime>localTime){
    preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-   await applyCloudSnapshot(result.data,result.updatedAt);
+   await applyCloudSnapshot(result.data,result.updatedAt,mutationVersionAtStart);
    accountSetStatus("Version cloud plus récente. Une copie locale est exportable.");
   }else if(!remoteHasData||localTime>remoteTime){
    shouldPush=true;
@@ -442,12 +452,16 @@ async function reconcileCloudSession(){
    const localJSON=JSON.stringify(data),remoteJSON=JSON.stringify(normalizeCloudState(result.data));
    if(localJSON!==remoteJSON){
     preserveCloudConflict(data,localUpdatedAt,result.updatedAt);
-    await applyCloudSnapshot(result.data,result.updatedAt);
+    await applyCloudSnapshot(result.data,result.updatedAt,mutationVersionAtStart);
     accountSetStatus("Conflit à horodatage identique. Une copie locale est exportable.");
    }else accountSetStatus("Synchronisé");
   }
+  }
  }catch(error){
-  accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
+  if(hasLocalMutatedSince(mutationVersionAtStart)){
+   shouldPush=true;
+   accountSetStatus("Modifications locales conservées. Synchronisation...");
+  }else accountSetStatus(navigator.onLine?(error.message||"Synchronisation impossible"):"Hors ligne");
  }finally{
   cloudSyncBusy=false;
  }
@@ -484,6 +498,7 @@ function initAccountUI(){
   if(accountMode==="register"&&Array.from(password).length<12){accountSetMessage("12 caractères minimum requis pour un nouveau compte");return}
   if(accountMode==="login"&&!password){accountSetMessage("Saisis ton mot de passe");return}
   const submit=$("accountSubmit");submit.disabled=true;
+  const authMutationVersion=localMutationVersion;
   accountSetMessage("");accountSetStatus("Synchronisation...");
   try{
    const path=accountMode==="register"?"/api/account/register":"/api/account/login";
@@ -496,10 +511,15 @@ function initAccountUI(){
    if(accountMode==="login"){
     if(result.updatedAt){cloudRevisionAt=result.updatedAt;localStorage.setItem(CLOUD_REVISION_KEY,cloudRevisionAt)}
     accountRender();
-    await reconcileCloudSession();
+    await reconcileCloudSession(authMutationVersion);
    }else{
-    await applyCloudSnapshot(result.data, result.updatedAt||localUpdatedAt);
-    accountSetStatus("Synchronisé");
+    if(hasLocalMutatedSince(authMutationVersion)){
+     accountSetStatus("Modifications locales conservées. Synchronisation...");
+     await pushLocalCloudState();
+    }else{
+     await applyCloudSnapshot(result.data,result.updatedAt||localUpdatedAt,authMutationVersion);
+     accountSetStatus("Synchronisé");
+    }
     accountRender();
    }
    $("accountPassword").value="";
@@ -553,7 +573,13 @@ const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 function page(id){if(!id||id===currentPage)return;playSFX("nav");currentPage=id;document.body.dataset.page=id;document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render();scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>page(b.dataset.page));
 $("spaceShortcut").onclick=()=>page("space");
-function addTask(value,details={}){let text=value.trim();if(!text)return;data.tasks.unshift({id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,time:details.time||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false});save();render()}
+function addTask(value,details={}){
+ const text=String(value||"").trim();if(!text)return false;
+ const task={id:Date.now()+Math.random(),text,done:false,createdAt:Date.now(),completedAt:null,deadline:details.deadline||null,time:details.time||null,priority:details.priority||"normal",area:details.area||"Personnel",difficulty:details.difficulty||2,importance:details.importance||2,minutes:details.minutes||30,xpAwarded:false,xpPenaltyApplied:false};
+ data.tasks.unshift(task);
+ if(!save()){data.tasks.shift();return false}
+ render();return true;
+}
 function addAttributeEvent(id,domain,points,source,date=Date.now()){if(!domain||domain==="Personnel"||data.attributeHistory.some(e=>e.id===id))return;data.attributeHistory.push({id,domain,points:Math.max(0,Number(points)||0),source,date})}
 function awardTask(t){if(!t||t.xpAwarded)return;const reward=taskXP(t);data.progression.xp=Math.max(0,Number(data.progression.xp)||0)+reward;t.xpAwarded=true;t.xpAwardedAmount=reward;addAttributeEvent("task-"+t.id,t.area,8+Math.max(1,Math.min(4,Number(t.difficulty)||2))*4+Math.max(1,Math.min(4,Number(t.importance)||2))*3,"task",t.completedAt||Date.now());logXP("gain",reward,"Action terminée : "+t.text)}
 function taskXP(t){return Math.round(8+(Number(t.difficulty)||2)*5+(Number(t.importance)||2)*4+Math.min(12,Math.ceil((Number(t.minutes)||30)/15)*2))}
