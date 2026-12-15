@@ -100,7 +100,7 @@ assert.ok(hasDataMatch, "cloud data detector must exist");
 const cloudStateHasData = new Function(hasDataMatch[0] + "; return cloudStateHasData;")();
 assert.equal(cloudStateHasData({ tasks: [], goals: [], notes: [], health: [] }), false, "empty local installations must not be treated as user data");
 assert.equal(cloudStateHasData({ tasks: [{ id: "local" }], goals: [] }), true, "existing local records must be recognized");
-assert.match(html, /if\(accountMode==="login"\)\s*\{[\s\S]*?await reconcileCloudSession\(\)/, "login must reconcile local and cloud state instead of blindly applying cloud data");
+assert.match(html, /if\(accountMode==="login"\)\s*\{[\s\S]*?await reconcileCloudSession\(authMutationVersion\)/, "login must reconcile local and cloud state using the mutation version captured before authentication");
 assert.match(worker, /Array\.from\(password\)\.length < 12/, "new cloud accounts must require stronger passwords");
 assert.match(html, /accountMode==="register"&&Array\.from\(password\)\.length<12/, "registration UI must enforce the new password rule");
 assert.match(html, /hasLocalRecords\?\s*"1970-01-01T00:00:00\.000Z"/, "legacy local data without a timestamp must not appear newer than cloud data by default");
